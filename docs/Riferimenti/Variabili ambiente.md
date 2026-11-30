@@ -22,6 +22,16 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | `APP_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_API_BASE_URL` | `.env.example` | sì |
 | `ARCA_API_KEY` | `.env.example` | sì |
+| `ARCA_RAPPORTINI_AUTO` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_RAPPORTINO_ARTICOLO` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_RAPPORTINO_CD_DO` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_RAPPORTINO_PREZZO` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_CREATE_DOC_PATH` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_PASSWORD` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_RETRIES` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_TIMEOUT_MS` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_USER` | `.env.example`, `.env.docker.example` | sì |
 | `DB_TRACE` | — | sì |
 | `EMAIL_AUTOMATICHE_DISATTIVATE` | `.env.example`, `.env.docker.example` | sì |
 | `EMAIL_FROM` | `.env.example`, `.env.docker.example` | sì |
@@ -50,6 +60,7 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | `IMAP_USER` | `.env.docker.example` | sì |
 | `JWT_SECRET` | `.env.example`, `.env.docker.example` | sì |
 | `NODE_ENV` | — | sì |
+| `NOME` | — | sì |
 | `OPENROUTER_API_KEY` | `.env.docker.example` | sì |
 | `OPENROUTER_MODEL` | — | sì |
 | `PORT` | `.env.example` | — |

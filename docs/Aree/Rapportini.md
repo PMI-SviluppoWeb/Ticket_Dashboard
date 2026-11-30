@@ -64,14 +64,18 @@ ancora attivo.
 
 ### Stati
 
-`bozza → confermato`; da `confermato` si può tornare `bozza`. `esportato` non è
-modificabile. `esportato`/`errore` esistono nello schema ma non hanno un
-percorso applicativo che li imposta.
+`bozza → confermato → esportato`. Da `confermato` si può tornare `bozza` solo
+finché il documento non è stato creato in Arca. `esportato` è bloccato.
+L'invio ad Arca parte alla conferma; se fallisce il rapportino resta
+`confermato` con `arca_stato=errore` e si può ritentare.
 
 ### Arca
 
-Colonne `arca_stato`, `arca_riferimento`, `arca_inviato_il`, `arca_errore`;
-default `da_configurare`; pulsante "Invia ad Arca" disabilitato.
+L'integrazione crea il documento **V05 – Esecuzione Lavoro** con
+`CreateDocEng`. Alla conferma del rapportino l'app invia una riga per operatore
+(articolo `INT`), salva `id_dotes`/`numero_doc` e porta il rapportino a
+`esportato`. Dettagli, payload e variabili in
+[[Integrazioni/Arca - Rapportini|Arca - Rapportini]].
 
 ## Permessi
 
@@ -89,8 +93,12 @@ default `da_configurare`; pulsante "Invia ad Arca" disabilitato.
 >   avvisa che il totale corretto prevale sul dettaglio.
 > - Si genera solo per `CHIUSO`, non per `RISOLTO`.
 > - La stampa/PDF usa `window.print()`.
+> - Se il rapportino è già stato inviato ad Arca, il ticket non è eliminabile
+>   finché il documento resta in Arca: il mapping ticket ↔ documento vive solo
+>   nell'app.
 
 ## Collegamenti
 
+- [[Integrazioni/Arca - Rapportini|Arca - Rapportini]]
 - [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
 - [[Aree/Ticket|Ticket]] · [[Aree/Report ore|Report ore]] · [[Aree/Clienti|Clienti]]

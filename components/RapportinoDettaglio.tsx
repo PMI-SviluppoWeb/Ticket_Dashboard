@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, CheckCircleIcon, LoaderIcon } from "@/components/icons";
 import {
+  ARCA_STATO_CLASSE,
+  ARCA_STATO_LABEL,
   RAPPORTINO_STATO_CLASSE,
   RAPPORTINO_STATO_LABEL,
   dataBreve,
@@ -13,6 +15,17 @@ import type { Rapportino } from "@/lib/types";
 
 interface Props {
   rapportino: Rapportino;
+  arcaConfigurato: boolean;
+  arcaAuto: "confirm" | "off";
+}
+
+interface EsitoArcaUI {
+  ok: boolean;
+  stato: string;
+  idDotes?: string;
+  numeroDoc?: string;
+  errore?: string;
+  giaInviato?: boolean;
 }
 
 function Riga({
@@ -31,22 +44,27 @@ function Riga({
   );
 }
 
-export default function RapportinoDettaglio({ rapportino }: Props) {
+export default function RapportinoDettaglio({
+  rapportino,
+  arcaConfigurato,
+  arcaAuto,
+}: Props) {
   const [r, setR] = useState<Rapportino>(rapportino);
   const [attivita, setAttivita] = useState(r.attivita ?? "");
   const [note, setNote] = useState(r.note_aggiuntive ?? "");
   const [ore, setOre] = useState(String(Math.floor(r.minuti_totali / 60)));
   const [minuti, setMinuti] = useState(String(r.minuti_totali % 60));
   const [salvando, setSalvando] = useState(false);
+  const [arcaBusy, setArcaBusy] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
-  const [salvato, setSalvato] = useState(false);
+  const [messaggio, setMessaggio] = useState<string | null>(null);
 
   const esportato = r.stato === "esportato";
 
   const patch = async (body: Record<string, unknown>) => {
     setSalvando(true);
     setErrore(null);
-    setSalvato(false);
+    setMessaggio(null);
     try {
       const res = await fetch(`/api/rapportini/${r.id}`, {
         method: "PATCH",
@@ -55,6 +73,7 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
       });
       const data = (await res.json().catch(() => ({}))) as {
         rapportino?: Rapportino;
+        arca?: EsitoArcaUI;
         error?: string;
       };
       if (!res.ok || !data.rapportino) {
@@ -65,12 +84,62 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
       setNote(data.rapportino.note_aggiuntive ?? "");
       setOre(String(Math.floor(data.rapportino.minuti_totali / 60)));
       setMinuti(String(data.rapportino.minuti_totali % 60));
-      setSalvato(true);
-      setTimeout(() => setSalvato(false), 2500);
+      if (data.arca) {
+        if (data.arca.ok) {
+          setMessaggio(
+            data.arca.giaInviato
+              ? "Rapportino già inviato ad Arca."
+              : `Rapportino inviato ad Arca${
+                  data.arca.numeroDoc ? ` (n. ${data.arca.numeroDoc})` : ""
+                }.`
+          );
+        } else if (data.arca.errore) {
+          setErrore(data.arca.errore);
+        } else {
+          setMessaggio("Rapportino salvato.");
+        }
+      } else {
+        setMessaggio(
+          body.stato === "confermato"
+            ? "Rapportino confermato."
+            : "Rapportino salvato."
+        );
+      }
     } catch (err) {
       setErrore(err instanceof Error ? err.message : "Errore nel salvataggio.");
     } finally {
       setSalvando(false);
+    }
+  };
+
+  const inviaArca = async () => {
+    setArcaBusy(true);
+    setErrore(null);
+    setMessaggio(null);
+    try {
+      const res = await fetch(`/api/rapportini/${r.id}/arca`, {
+        method: "POST",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        rapportino?: Rapportino;
+        arca?: EsitoArcaUI;
+        error?: string;
+      };
+      if (data.rapportino) setR(data.rapportino);
+      if (!res.ok || !data.arca?.ok) {
+        throw new Error(
+          data.arca?.errore ?? data.error ?? "Invio ad Arca non riuscito."
+        );
+      }
+      setMessaggio(
+        `Rapportino inviato ad Arca${
+          data.arca.numeroDoc ? ` (n. ${data.arca.numeroDoc})` : ""
+        }.`
+      );
+    } catch (err) {
+      setErrore(err instanceof Error ? err.message : "Invio ad Arca non riuscito.");
+    } finally {
+      setArcaBusy(false);
     }
   };
 
@@ -88,6 +157,18 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
   const totaleMinuti =
     Math.max(0, parseInt(ore, 10) || 0) * 60 +
     Math.max(0, Math.min(59, parseInt(minuti, 10) || 0));
+
+  const inviato = r.arca_stato === "inviato" || !!r.arca_id_dotes;
+  const inCorsoRecente =
+    r.arca_stato === "in_corso" &&
+    !!r.arca_ultimo_tentativo &&
+    Date.now() - new Date(r.arca_ultimo_tentativo).getTime() < 10 * 60_000;
+  const puoInviare =
+    r.stato === "confermato" &&
+    arcaConfigurato &&
+    !inviato &&
+    !inCorsoRecente &&
+    !arcaBusy;
 
   return (
     <div className="flex-1 overflow-y-auto bg-crema px-6 py-5 print:h-auto print:overflow-visible print:bg-white print:p-0">
@@ -112,32 +193,100 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
               <button
                 type="button"
                 onClick={() => void patch({ stato: "confermato" })}
-                disabled={salvando}
+                disabled={salvando || arcaBusy}
                 className="cursor-pointer rounded-control bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Conferma rapportino
+                {arcaAuto === "confirm" && arcaConfigurato
+                  ? "Conferma e invia ad Arca"
+                  : "Conferma rapportino"}
               </button>
             )}
             {!esportato && r.stato === "confermato" && (
               <button
                 type="button"
                 onClick={() => void patch({ stato: "bozza" })}
-                disabled={salvando}
+                disabled={salvando || arcaBusy}
                 className="cursor-pointer rounded-control border border-crema-contorno bg-white px-3 py-1.5 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Riporta in bozza
               </button>
             )}
-            <button
-              type="button"
-              disabled
-              title="Integrazione Arca non ancora configurata"
-              className="cursor-not-allowed rounded-control border border-crema-contorno bg-crema-scuro px-3 py-1.5 text-xs font-medium text-caldo-testo opacity-60"
-            >
-              Invia ad Arca
-            </button>
           </div>
         </div>
+
+        {/* Stato invio ad Arca */}
+        <section className="rounded-panel border border-crema-contorno bg-white p-4 print:hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold uppercase tracking-wide text-caldo-testo">
+                Arca
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                  ARCA_STATO_CLASSE[r.arca_stato] ?? ARCA_STATO_CLASSE.da_configurare
+                }`}
+              >
+                {ARCA_STATO_LABEL[r.arca_stato] ?? r.arca_stato}
+              </span>
+              {r.arca_numero_doc && (
+                <span className="tabular text-xs font-semibold text-inchiostro">
+                  Documento n. {r.arca_numero_doc}
+                </span>
+              )}
+            </div>
+            {r.arca_inviato_il && (
+              <span className="text-[11px] text-caldo-testo">
+                Inviato il {dataBreve(r.arca_inviato_il)}
+              </span>
+            )}
+          </div>
+
+          {r.arca_errore && (
+            <p className="mt-2 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-2 text-[11px] text-stato-urgenza-testo">
+              {r.arca_errore}
+            </p>
+          )}
+
+          {!arcaConfigurato && (
+            <p className="mt-2 text-[11px] text-caldo-testo">
+              Per inviare ad Arca configura <code>ARCA_WEB_BASE_URL</code>,{" "}
+              <code>ARCA_WEB_USER</code> e <code>ARCA_WEB_PASSWORD</code> nel server.
+            </p>
+          )}
+
+          {r.stato === "bozza" && (
+            <p className="mt-2 text-[11px] text-caldo-testo">
+              Conferma il rapportino per creare il documento V05 in Arca.
+            </p>
+          )}
+
+          {r.stato === "confermato" && !inviato && arcaConfigurato && (
+            inCorsoRecente ? (
+              <p className="mt-2 flex items-center gap-2 text-[11px] text-caldo-testo">
+                <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                Invio in corso…
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void inviaArca()}
+                disabled={!puoInviare}
+                className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {arcaBusy ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
+                {r.arca_stato === "errore" || r.arca_stato === "in_corso"
+                  ? "Riprova invio"
+                  : "Invia ad Arca"}
+              </button>
+            )
+          )}
+
+          {inviato && (
+            <p className="mt-2 text-[11px] text-stato-ok-testo">
+              Documento creato in Arca. Il rapportino è bloccato.
+            </p>
+          )}
+        </section>
 
         {errore && (
           <p
@@ -147,9 +296,9 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
             {errore}
           </p>
         )}
-        {salvato && (
+        {messaggio && (
           <p className="flex items-center gap-2 rounded-control border border-stato-ok-bordo bg-stato-ok-bg p-3 text-sm text-stato-ok-testo print:hidden">
-            <CheckCircleIcon className="h-4 w-4" /> Rapportino salvato.
+            <CheckCircleIcon className="h-4 w-4" /> {messaggio}
           </p>
         )}
 
@@ -275,7 +424,10 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
           </section>
 
           <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-crema-bordo pt-3 text-[10px] text-caldo-testo">
-            <span>Stato invio ERP: Arca — da configurare</span>
+            <span>
+              Stato invio ERP: {ARCA_STATO_LABEL[r.arca_stato] ?? r.arca_stato}
+              {r.arca_numero_doc ? ` · n. ${r.arca_numero_doc}` : ""}
+            </span>
             <span>Ultimo aggiornamento: {dataBreve(r.data_aggiornamento)}</span>
           </footer>
         </article>
@@ -359,7 +511,9 @@ export default function RapportinoDettaglio({ rapportino }: Props) {
 
         {esportato && (
           <p className="rounded-control border border-stato-ok-bordo bg-stato-ok-bg p-3 text-sm text-stato-ok-testo print:hidden">
-            Rapportino esportato verso l&apos;ERP: non è più modificabile.
+            {r.arca_stato === "inviato"
+              ? "Rapportino inviato ad Arca: non è più modificabile."
+              : "Rapportino esportato verso l'ERP: non è più modificabile."}
           </p>
         )}
       </div>

@@ -166,6 +166,19 @@ export interface TicketListResult {
 
 export type StatoRapportino = "bozza" | "confermato" | "esportato" | "errore";
 
+// Stato dell'invio del rapportino ad Arca (creazione documento V05).
+// - da_configurare: mancano ARCA_WEB_* nel server
+// - da_inviare: pronto, non ancora inviato
+// - in_corso: POST in corso (claim atomico)
+// - inviato: documento creato, con id_dotes/numero_doc salvati
+// - errore: ultimo tentativo fallito (si puo' ritentare)
+export type StatoArcaRapportino =
+  | "da_configurare"
+  | "da_inviare"
+  | "in_corso"
+  | "inviato"
+  | "errore";
+
 // Dettaglio ore per operatore (snapshot al momento della generazione).
 export interface RapportinoVoce {
   operatore: string;
@@ -203,11 +216,18 @@ export interface Rapportino {
   note_aggiuntive: string | null;
   minuti_totali: number;
   voci: RapportinoVoce[];
-  // Invio all'ERP Arca (non ancora configurato).
-  arca_stato: string;
+  // Invio all'ERP Arca (documento V05).
+  arca_stato: StatoArcaRapportino;
   arca_riferimento: string | null;
   arca_inviato_il: string | null;
   arca_errore: string | null;
+  // Snapshot del codice cliente usato e identificativi del documento creato.
+  arca_cd_cf: string | null;
+  arca_id_dotes: string | null;
+  arca_numero_doc: string | null;
+  arca_esercizio: string | null;
+  arca_tentativi: number;
+  arca_ultimo_tentativo: string | null;
   creato_da: string | null;
 }
 
@@ -314,6 +334,8 @@ export interface Cliente {
   provincia: string | null;
   cap: string | null;
   partita_iva: string | null;
+  // Codice anagrafica Arca (cd_cf). null per clienti non sincronizzati.
+  arca_cd_cf: string | null;
   note: string | null;
   attivo: boolean;
   data_creazione: string;

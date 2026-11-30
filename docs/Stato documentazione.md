@@ -17,12 +17,12 @@ commit: 81b3f92
 | Voce | Valore |
 | --- | --- |
 | Ultimo commit di codice | `81b3f92` |
-| HEAD al momento della generazione | `1b6b824` |
+| HEAD al momento della generazione | `2fea9fa` |
 | Data generazione | 2026-11-25 |
-| Grafo costruito al commit | `81b3f929` (2026-11-25) |
-| Grafo | 2655 nodi · 7390 archi · 127 community |
-| Articoli wiki in `_grafo/` | 140 |
-| Note curate | 33 |
+| Grafo costruito al commit | `2fea9fae` (2026-11-25) |
+| Grafo | 2743 nodi · 7646 archi · 131 community |
+| Articoli wiki in `_grafo/` | 144 |
+| Note curate | 34 |
 | Link rotti | 0 |
 
 ## Note curate e anzianita'
@@ -45,7 +45,7 @@ commit: 81b3f92
 | [[Aree/Questionario pubblico|Questionario pubblico]] | `81b3f92` | allineata |
 | [[Aree/Rapportini|Rapportini]] | `81b3f92` | allineata |
 | [[Aree/Report ore|Report ore]] | `81b3f92` | allineata |
-| [[Aree/Ticket|Ticket]] | `81b3f92` | allineata |
+| [[Aree/Ticket|Ticket]] | `2fea9fa` | allineata |
 | [[Flussi/API macchina Hermes|API macchina Hermes]] | `81b3f92` | allineata |
 | [[Flussi/Chiusura e rapportino|Chiusura e rapportino]] | `81b3f92` | allineata |
 | [[Flussi/Email a ticket|Email a ticket]] | `81b3f92` | allineata |
@@ -53,6 +53,7 @@ commit: 81b3f92
 | [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] | `81b3f92` | allineata |
 | [[Flussi/Sync clienti|Sync clienti]] | `81b3f92` | allineata |
 | [[Glossario|Glossario]] | `81b3f92` | allineata |
+| [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] | `2fea9fa` | allineata |
 | [[MIGRAZIONE-API-ARCA|MIGRAZIONE-API-ARCA]] | `81b3f92` | allineata |
 | [[Modello dati/Panoramica e ER|Panoramica e ER]] | `81b3f92` | allineata |
 | [[Operatività/Backup e ripristino|Backup e ripristino]] | `81b3f92` | allineata |

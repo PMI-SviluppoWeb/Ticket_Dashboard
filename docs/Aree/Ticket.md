@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 81b3f92
+verificato_al_commit: 2fea9fa
 created: 2026-11-25
 ---
 
@@ -19,9 +19,47 @@ alla chiusura con rapportino.
 | Cosa | Dove |
 | --- | --- |
 | Dettaglio pagina | `app/tickets/[id]/page.tsx` → `components/TicketPage.tsx` |
-| Assistente AI nel ticket | `components/AssistenteTicket.tsx` |
-| Lista ticket | dashboard `/` e altre viste che usano `lib/tickets.ts` |
+| Header sticky | `components/ticket/TicketHeader.tsx` |
+| Conversazione | `components/ticket/TicketConversazione.tsx` |
+| Chiusura (ticket chiusi) | `components/ticket/TicketChiusura.tsx` |
+| Card richiudibile | `components/ticket/Sezione.tsx` |
+| Assistente AI | `components/AssistenteTicket.tsx` (modalità `embedded`) |
 | SLA admin | `app/admin/sla/page.tsx` |
+
+## Layout del dettaglio
+
+Il dettaglio è diviso in **header sticky + colonna principale + rail**:
+
+- **Header**: numero, titolo, stato, priorità, SLA, azioni (`Rispondi`,
+  `Chiudi ticket`, `Riapri ticket`, menu `⋯` con dettagli sistema ed Elimina).
+  La modifica di **stato / priorità / operatore** sta qui, con un solo `Salva`.
+- **Assistente AI**: striscia a tutta larghezza, chiusa di default.
+- **Colonna principale**: Conversazione (sempre aperta) e **Note e allegati**
+  con due segmenti: *Interne* (nota libera) e *Tecniche* (form + elenco +
+  allegati). Il form della nota si apre solo su richiesta.
+- **Rail**: **Tempo** (timer e date), **Cliente** (contatti + `Dati ERP`
+  richiudibile), **Email** (form + log, chiusa di default e aperta da
+  `Rispondi`).
+
+**Ticket chiuso**: header in sola lettura con `Riapri ticket`; il rail mostra
+la card **Chiusura** (data, tempo effettivo, rapportino e stato invio Arca) al
+posto di Lavorazione; composer, form note ed email restano disponibili solo in
+lettura o nascosti. I contatti si possono ancora correggere.
+
+## Salvataggi
+
+Sono separati di proposito:
+
+| Azione | Campi |
+| --- | --- |
+| Salva (header) | stato, priorità, operatore |
+| Salva contatti (Cliente) | referente, telefono, email |
+| Salva nota (Interne) | `tickets.note` |
+| Salva nota tecnica | nota + allegati |
+
+Prima un unico `handleSaveAll` scriveva stato, priorità, operatore, note e
+contatti insieme: un salvataggio poteva modificare sezioni che l'utente non
+stava guardando.
 
 ## API
 
@@ -114,8 +152,8 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 ## Punti d'attenzione
 
 > [!warning] Comportamenti non ovvi
-> - Un ticket chiuso **non è immutabile lato API**: la UI disabilita i
->   controlli, ma `PATCH` accetta modifiche e può riaprirlo.
+> - Un ticket chiuso **non è immutabile lato API**: la UI nasconde i form, ma
+>   `PATCH` accetta modifiche e può riaprirlo.
 > - `PATCH/DELETE` di una nota usano solo `noteId` e **non verificano** che la
 >   nota appartenga al ticket nell'URL.
 > - Un non-admin che passa `operatore=TUTTI` vede i ticket di tutti: il default
@@ -129,6 +167,8 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   adesso, non dalle voci del cronometro; il rapportino privilegia
 >   `tempo_effettivo`, poi le voci, poi lo stimato.
 > - Il rapportino si genera solo per `CHIUSO`, non per `RISOLTO`.
+> - La cronologia email e il rapportino stanno nella rail: su schermi stretti
+>   vanno raggiunti scorrendo, non c'è un tab separato.
 
 ## Collegamenti
 

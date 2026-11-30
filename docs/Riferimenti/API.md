@@ -14,7 +14,7 @@ commit: 81b3f92
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (91). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (92). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -93,6 +93,7 @@ Route HTTP dell'app (91). Salvo le eccezioni pubbliche (login, questionario, web
 | /api/questionario | GET, POST | `app/api/questionario/route.ts` |
 | /api/rapportini | GET, POST | `app/api/rapportini/route.ts` |
 | /api/rapportini/[id] | GET, PATCH, DELETE | `app/api/rapportini/[id]/route.ts` |
+| /api/rapportini/[id]/arca | POST | `app/api/rapportini/[id]/arca/route.ts` |
 | /api/report/ore | GET | `app/api/report/ore/route.ts` |
 | /api/sla | GET, PATCH | `app/api/sla/route.ts` |
 | /api/stats | GET | `app/api/stats/route.ts` |

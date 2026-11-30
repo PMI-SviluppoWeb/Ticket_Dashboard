@@ -3,7 +3,7 @@ import type { Cliente } from "./types";
 
 const ROW_FIELDS = `
   id, ragione_sociale, nome_contatto, email, telefono, indirizzo,
-  citta, provincia, cap, partita_iva, note, attivo, data_creazione
+  citta, provincia, cap, partita_iva, arca_cd_cf, note, attivo, data_creazione
 `;
 
 // Gli id cliente sono eterogenei: le righe seed sono 'CLI-001'...'CLI-005',

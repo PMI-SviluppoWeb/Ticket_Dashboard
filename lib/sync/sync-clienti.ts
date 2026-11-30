@@ -85,6 +85,14 @@ export async function syncClienti(): Promise<SyncResult> {
     errors: [],
   };
 
+  // Il worker Docker parte prima di Next: la colonna potrebbe non essere
+  // ancora stata creata dalla migrazione dell'app. L'ALTER e' idempotente.
+  try {
+    await syncDb.exec("ALTER TABLE clienti ADD COLUMN arca_cd_cf TEXT");
+  } catch {
+    /* colonna gia' presente */
+  }
+
   try {
     // 1. Recupera i dati dalla sorgente
     console.log(`📥 Recupero clienti da ${syncConfig.source}...`);

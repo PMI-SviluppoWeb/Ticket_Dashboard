@@ -91,6 +91,10 @@ alimenta anche l'inventario IT. Vedi [[Aree/Questionario pubblico|Questionario p
 > - La sync è **solo Arca → app**: non crea/modifica clienti su Arca e non
 >   elimina i clienti scomparsi dalla sorgente.
 > - Il join anagrafica/contatti usa `cd_cf`, non `id_cf`.
+> - `clienti.id` è `id_cf`; il codice **`cd_cf`** usato da CreateDocEng è
+>   conservato in `clienti.arca_cd_cf` e popolato dalla sync. Se manca, i
+>   rapportini non possono essere inviati ad Arca: rieseguire
+>   `npm run sync-clienti`.
 > - I clienti nuovi compaiono nelle select entro ~2 minuti per la cache HTTP.
 > - La scheda associa i ticket con doppia logica: `cliente_id` **oppure**
 >   `cliente = ragione_sociale`. Una rinomina può rompere il fallback per nome.
@@ -104,3 +108,4 @@ alimenta anche l'inventario IT. Vedi [[Aree/Questionario pubblico|Questionario p
 
 - [[Flussi/Sync clienti|Sync clienti]] · [[Aree/Questionario pubblico|Questionario pubblico]]
 - [[Aree/Ticket|Ticket]] · [[Aree/Progetti|Progetti]] · [[Aree/Rapportini|Rapportini]]
+- [[Integrazioni/Arca - Rapportini|Arca - Rapportini]]

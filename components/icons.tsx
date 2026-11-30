@@ -107,6 +107,16 @@ export function GripVerticalIcon({ className }: IconProps) {
   );
 }
 
+export function MoreHorizontalIcon({ className }: IconProps) {
+  return (
+    <Svg className={className}>
+      <circle cx="5" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}
+
 export function AlertTriangleIcon({ className }: IconProps) {
   return (
     <Svg className={className}>

@@ -268,6 +268,7 @@ Indice rapido:
 | `provincia` | TEXT |
 | `cap` | TEXT |
 | `partita_iva` | TEXT |
+| `arca_cd_cf` | TEXT |
 | `note` | TEXT |
 | `attivo` | INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0,1)) |
 | `data_creazione` | TEXT NOT NULL |
@@ -500,6 +501,12 @@ Indice rapido:
 | `arca_riferimento` | TEXT |
 | `arca_inviato_il` | TEXT |
 | `arca_errore` | TEXT |
+| `arca_cd_cf` | TEXT |
+| `arca_id_dotes` | TEXT |
+| `arca_numero_doc` | TEXT |
+| `arca_esercizio` | TEXT |
+| `arca_tentativi` | INTEGER NOT NULL DEFAULT 0 |
+| `arca_ultimo_tentativo` | TEXT |
 | `creato_da` | TEXT |
 
 ## registro_attivita

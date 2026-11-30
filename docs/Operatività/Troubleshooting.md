@@ -65,6 +65,18 @@ created: 2026-11-25
 | `429` | 120 richieste/min superate | rallentare il bot |
 | Ticket non visibile | non è `canale=whatsapp` | usare un ticket creato dal bot |
 
+## Arca e rapportini
+
+| Sintomo | Causa | Cosa fare |
+| --- | --- | --- |
+| `Arca non configurata` | mancano `ARCA_WEB_*` | impostare base URL, utente e password nel `.env` |
+| `Cliente senza codice Arca (cd_cf)` | cliente non sincronizzato | `npm run sync-clienti` |
+| `Il rapportino non ha ore` | `minuti_totali = 0` | correggere ore/note e riprovare |
+| Arca 401/403 | utente o `LicF_Web_Documenti` | verificare utente/licenza, non ritentare a vuoto |
+| Arca 404 sul path | percorso diverso nella versione | controllare `/swagger` e `ARCA_WEB_CREATE_DOC_PATH` |
+| `errorCount > 0` | documento rifiutato | leggere `errorList`, correggere e riprovare |
+| Timeout dopo invio | risposta persa, documento forse creato | controllare Arca con `RAP-…`/ticket prima di ritentare |
+
 ## App e deploy
 
 | Sintomo | Causa | Cosa fare |

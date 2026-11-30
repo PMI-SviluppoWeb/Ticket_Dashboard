@@ -4,6 +4,8 @@ import {
   eliminaRapportino,
   getRapportino,
 } from "@/lib/rapportini";
+import { arcaAutoMode } from "@/lib/arca-config";
+import { inviaRapportinoAdArca, rispostaInvioArca } from "@/lib/arca-rapportini";
 import { richiediOperatore } from "@/lib/auth";
 import type { RapportinoInput } from "@/lib/types";
 
@@ -48,7 +50,21 @@ export async function PATCH(
     if (!esito.ok) {
       return NextResponse.json({ error: esito.error }, { status: 400 });
     }
-    return NextResponse.json({ rapportino: esito.rapportino });
+
+    // L'invio ad Arca parte alla conferma del rapportino. Il documento V05
+    // viene creato con CreateDocEng; se Arca fallisce il rapportino resta
+    // confermato e si puo' ritentare dal dettaglio.
+    let arca;
+    if (body.stato === "confermato" && arcaAutoMode() === "confirm") {
+      arca = await inviaRapportinoAdArca(params.id, {
+        operatoreId: auth.operatore.id,
+      });
+    }
+
+    return NextResponse.json({
+      rapportino: arca?.rapportino ?? esito.rapportino,
+      ...(arca ? { arca: rispostaInvioArca(arca) } : {}),
+    });
   } catch (err) {
     console.error("PATCH /api/rapportini/[id]", err);
     return NextResponse.json({ error: "Errore interno del server." }, { status: 500 });

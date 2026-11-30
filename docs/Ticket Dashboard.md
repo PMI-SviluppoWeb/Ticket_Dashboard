@@ -55,6 +55,10 @@ agenti AI.
 - [[Flussi/Google Calendar|Google Calendar]] — attività → evento Google (una direzione)
 - [[Flussi/API macchina Hermes|API macchina Hermes]] — bot WhatsApp con chiave API
 
+## Integrazioni
+
+- [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] — creazione documento V05 con CreateDocEng
+
 ## Riferimenti e modello dati
 
 - [[Modello dati/Panoramica e ER|Panoramica e ER]] — gruppi di tabelle e relazioni

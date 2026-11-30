@@ -23,7 +23,16 @@ const ETICHETTE: Record<Azione, string> = {
 
 // Assistente dentro il ticket: propone, non modifica nulla. La bozza e le
 // note vanno copiate/revisionate dall'operatore.
-export default function AssistenteTicket({ ticketId }: { ticketId: string }) {
+//
+// `embedded`: quando e' dentro una card richiudibile (Sezione) non disegna la
+// propria cornice ne' il proprio titolo.
+export default function AssistenteTicket({
+  ticketId,
+  embedded = false,
+}: {
+  ticketId: string;
+  embedded?: boolean;
+}) {
   const [azione, setAzione] = useState<Azione | null>(null);
   const [loading, setLoading] = useState<Azione | null>(null);
   const [risultato, setRisultato] = useState("");
@@ -69,16 +78,18 @@ export default function AssistenteTicket({ ticketId }: { ticketId: string }) {
   }
 
   return (
-    <section className="rounded-panel border border-crema-contorno bg-white p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-caldo-testo">
-          <SparklesIcon className="h-4 w-4" />
-          Assistente
-        </p>
-        <p className="text-[11px] text-caldo-testo">Propone; non modifica nulla.</p>
-      </div>
+    <div className={embedded ? "" : "rounded-panel border border-crema-contorno bg-white p-4"}>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-caldo-testo">
+            <SparklesIcon className="h-4 w-4" />
+            Assistente
+          </p>
+          <p className="text-[11px] text-caldo-testo">Propone; non modifica nulla.</p>
+        </div>
+      )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className={`flex flex-wrap gap-2 ${embedded ? "" : "mt-3"}`}>
         {(Object.keys(ETICHETTE) as Azione[]).map((a) => (
           <button
             key={a}
@@ -141,6 +152,6 @@ export default function AssistenteTicket({ ticketId }: { ticketId: string }) {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }

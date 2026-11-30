@@ -3,12 +3,14 @@ import { getCliente } from "./clienti";
 import { getTicket } from "./tickets";
 import { registra } from "./registro";
 import { EMAIL_PLACEHOLDER } from "./contatti";
+import { statoArcaIniziale } from "./arca-config";
 import "server-only";
 import type {
   Cliente,
   Rapportino,
   RapportinoInput,
   RapportinoVoce,
+  StatoArcaRapportino,
   StatoRapportino,
   Ticket,
 } from "./types";
@@ -24,8 +26,8 @@ import type {
 //  - le NOTE aggiuntive dell'operatore,
 //  - i riferimenti del ticket.
 //
-// L'invio ad Arca e' predisposto con le colonne arca_*, ma non configurato:
-// lo stato resta "da_configurare" finche' non arriva l'integrazione.
+// L'invio ad Arca (documento V05) parte alla conferma del rapportino. Lo
+// stato e i riferimenti del documento creato vivono nelle colonne arca_*.
 // ===========================================================================
 
 interface RapportinoRow {
@@ -59,6 +61,12 @@ interface RapportinoRow {
   arca_riferimento: string | null;
   arca_inviato_il: string | null;
   arca_errore: string | null;
+  arca_cd_cf: string | null;
+  arca_id_dotes: string | null;
+  arca_numero_doc: string | null;
+  arca_esercizio: string | null;
+  arca_tentativi: number | string | null;
+  arca_ultimo_tentativo: string | null;
   creato_da: string | null;
 }
 
@@ -75,7 +83,8 @@ const SELECT_RAPPORTINI = `SELECT id, ticket_id, cliente_id, numero, stato,
   cliente_provincia, cliente_cap, cliente_email, cliente_telefono, ticket_numero,
   modulo_software, sommario, descrizione, attivita, note_aggiuntive,
   minuti_totali, voci, arca_stato, arca_riferimento, arca_inviato_il,
-  arca_errore, creato_da FROM rapportini`;
+  arca_errore, arca_cd_cf, arca_id_dotes, arca_numero_doc, arca_esercizio,
+  arca_tentativi, arca_ultimo_tentativo, creato_da FROM rapportini`;
 
 function parseVoci(testo: string | null): RapportinoVoce[] {
   if (!testo) return [];
@@ -124,10 +133,16 @@ function aTipo(r: RapportinoRow): Rapportino {
     note_aggiuntive: r.note_aggiuntive,
     minuti_totali: Number(r.minuti_totali) || 0,
     voci: parseVoci(r.voci),
-    arca_stato: r.arca_stato,
+    arca_stato: r.arca_stato as StatoArcaRapportino,
     arca_riferimento: r.arca_riferimento,
     arca_inviato_il: r.arca_inviato_il,
     arca_errore: r.arca_errore,
+    arca_cd_cf: r.arca_cd_cf,
+    arca_id_dotes: r.arca_id_dotes,
+    arca_numero_doc: r.arca_numero_doc,
+    arca_esercizio: r.arca_esercizio,
+    arca_tentativi: Number(r.arca_tentativi ?? 0) || 0,
+    arca_ultimo_tentativo: r.arca_ultimo_tentativo,
     creato_da: r.creato_da,
   };
 }
@@ -316,7 +331,13 @@ export async function generaRapportinoDaTicket(
            sommario = @sommario,
            descrizione = @descrizione,
            minuti_totali = @minuti_totali,
-           voci = @voci
+           voci = @voci,
+           arca_stato = CASE
+             WHEN arca_stato = 'da_configurare' AND @arca_configurato = 1
+               THEN 'da_inviare'
+             ELSE arca_stato
+           END,
+           arca_cd_cf = COALESCE(@arca_cd_cf, arca_cd_cf)
          WHERE id = @id`
       )
       .run({
@@ -340,6 +361,8 @@ export async function generaRapportinoDaTicket(
         descrizione: ticket.descrizione_dettagliata,
         minuti_totali: minuti,
         voci: JSON.stringify(ore.voci),
+        arca_configurato: statoArcaIniziale() === "da_inviare" ? 1 : 0,
+        arca_cd_cf: cliente?.arca_cd_cf ?? null,
       });
     const aggiornato = await getRapportino(esistente.id);
     if (!aggiornato) return { ok: false, error: "Rapportino non aggiornato." };
@@ -356,7 +379,7 @@ export async function generaRapportinoDaTicket(
          cliente_citta, cliente_provincia, cliente_cap, cliente_email,
          cliente_telefono, ticket_numero, modulo_software, sommario,
          descrizione, attivita, note_aggiuntive, minuti_totali, voci,
-         arca_stato, creato_da
+         arca_stato, arca_cd_cf, creato_da
        ) VALUES (
          @id, @ticket_id, @cliente_id, @numero, 'bozza', @now,
          @now, @data_chiusura, @operatore_id, @operatore,
@@ -364,7 +387,7 @@ export async function generaRapportinoDaTicket(
          @cliente_citta, @cliente_provincia, @cliente_cap, @cliente_email,
          @cliente_telefono, @ticket_numero, @modulo_software, @sommario,
          @descrizione, @attivita, NULL, @minuti_totali, @voci,
-         'da_configurare', @creato_da
+         @arca_stato, @arca_cd_cf, @creato_da
        )`
     )
     .run({
@@ -391,6 +414,8 @@ export async function generaRapportinoDaTicket(
       attivita: attivitaDaTicket(ticket),
       minuti_totali: minuti,
       voci: JSON.stringify(ore.voci),
+      arca_stato: statoArcaIniziale(),
+      arca_cd_cf: cliente?.arca_cd_cf ?? null,
       creato_da: opts.operatoreId ?? null,
     });
 

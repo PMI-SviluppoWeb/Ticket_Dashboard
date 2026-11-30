@@ -17,7 +17,8 @@
     "docs:stato": "tsx scripts/docs/stato.ts",
     "worker": "npx tsx scripts/start-worker.ts",
     "poll-mail": "tsx scripts/poll-mail.ts",
-    "sync-clienti": "npx tsx scripts/sync-clienti.ts"
+    "sync-clienti": "npx tsx scripts/sync-clienti.ts",
+    "arca:dry-run": "tsx scripts/arca-rapportino-dry-run.ts"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",

@@ -6,6 +6,8 @@ import { BookIcon, LoaderIcon, SearchIcon } from "@/components/icons";
 import PageHeader from "@/components/PageHeader";
 import SectionBar from "@/components/SectionBar";
 import {
+  ARCA_STATO_CLASSE,
+  ARCA_STATO_LABEL,
   RAPPORTINO_STATO_CLASSE,
   RAPPORTINO_STATO_LABEL,
   dataBreve,
@@ -52,7 +54,7 @@ export default function RapportiniPage() {
       <div className="mx-auto max-w-5xl">
         <PageHeader
           titolo="Rapportini"
-          sottotitolo="Documenti generati alla chiusura dei ticket: ore lavorate, note e dati cliente. L'invio ad Arca è predisposto ma non ancora configurato."
+          sottotitolo="Documenti generati alla chiusura dei ticket: ore lavorate, note e dati cliente. L'invio ad Arca parte alla conferma del rapportino."
           conteggio={rapportini.length}
         />
 
@@ -170,6 +172,15 @@ export default function RapportiniPage() {
                           }`}
                         >
                           {RAPPORTINO_STATO_LABEL[r.stato] ?? r.stato}
+                        </span>
+                        <span
+                          className={`mt-1 flex w-fit items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                            ARCA_STATO_CLASSE[r.arca_stato] ??
+                            ARCA_STATO_CLASSE.da_configurare
+                          }`}
+                        >
+                          {ARCA_STATO_LABEL[r.arca_stato] ?? r.arca_stato}
+                          {r.arca_numero_doc ? ` · ${r.arca_numero_doc}` : ""}
                         </span>
                       </td>
                       <td className="px-5 py-3 text-right">

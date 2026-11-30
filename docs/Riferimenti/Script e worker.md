@@ -18,6 +18,7 @@ commit: 81b3f92
 
 | File | Descrizione dal codice |
 | --- | --- |
+| `scripts/arca-rapportino-dry-run.ts` | =========================================================================== Dry-run del payload CreateDocEng. NON invia nulla ad Arca.  Uso:   npx tsx scripts/arca-rapportino-dry-run.ts <id-o-numero-rapportino>  Utile per controllare cd_cf, data documento,… |
 | `scripts/backup-turso.ts` | Backup del database Turso di produzione PRIMA di una migrazione.  Produce un file SQL autonomo (schema + dati) in backups/, ripristinabile con il Turso CLI o con qualunque client SQLite:    turso db shell <database> < backups/<file>.sql  Lo script e' di… |
 | `scripts/create-test-ticket-2.js` | Ticket 2 - IN_CORSO |
 | `scripts/create-test-ticket.js` | Create ticket |

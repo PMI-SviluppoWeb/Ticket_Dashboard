@@ -50,15 +50,16 @@ Le voci per operatore sono solo quelle chiuse.
 ## Stati
 
 ```
-bozza → confermato
-confermato → bozza
-esportato (non modificabile; percorso non ancora attivo)
+bozza → confermato → esportato
+confermato → bozza (finché non è stato creato in Arca)
 ```
 
 ## Arca
 
-Le colonne `arca_*` sono predisposte; `arca_stato` parte da `da_configurare`.
-L'invio non è implementato: il pulsante in UI è disabilitato.
+Alla conferma parte la creazione del documento **V05** in Arca. In caso di
+successo il rapportino diventa `esportato`; in caso di errore resta
+`confermato` con `arca_stato=errore` e si può ritentare dal dettaglio.
+Vedi [[Integrazioni/Arca - Rapportini|Arca - Rapportini]].
 
 ## Punti d'attenzione
 
@@ -69,7 +70,9 @@ L'invio non è implementato: il pulsante in UI è disabilitato.
 >   lo generano.
 > - Il totale manuale può non coincidere con la somma delle voci: il totale
 >   corretto prevale e la UI lo dice.
-> - Eliminare il ticket elimina anche il rapportino.
+> - Eliminare il ticket elimina anche il rapportino, **ma** l'eliminazione è
+>   bloccata se il rapportino è stato inviato ad Arca (il documento esiste
+>   ancora).
 
 ## Dove guardare
 

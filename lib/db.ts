@@ -149,6 +149,9 @@ CREATE TABLE IF NOT EXISTS clienti (
   provincia        TEXT,
   cap              TEXT,
   partita_iva      TEXT,
+  -- Codice anagrafica Arca (cd_cf, es. C001579). L'id della riga e' id_cf:
+  -- CreateDocEng vuole invece il codice, quindi va conservato a parte.
+  arca_cd_cf       TEXT,
   note             TEXT,
   attivo           INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0,1)),
   data_creazione   TEXT NOT NULL
@@ -694,6 +697,14 @@ CREATE TABLE IF NOT EXISTS rapportini (
   arca_riferimento        TEXT,
   arca_inviato_il         TEXT,
   arca_errore             TEXT,
+  -- Snapshot del codice cliente e del documento creato in Arca. Il legame
+  -- ticket <-> rapportino Arca vive solo qui: CreateDocEng non lo espone.
+  arca_cd_cf              TEXT,
+  arca_id_dotes           TEXT,
+  arca_numero_doc         TEXT,
+  arca_esercizio          TEXT,
+  arca_tentativi          INTEGER NOT NULL DEFAULT 0,
+  arca_ultimo_tentativo   TEXT,
   creato_da               TEXT
 );
 
@@ -848,6 +859,16 @@ async function initSchema(): Promise<void> {
     // --- Fase 6: configurazione dell'agente modificabile in ogni momento ---
     "ALTER TABLE agenti ADD COLUMN istruzioni_default TEXT",
     "ALTER TABLE agenti ADD COLUMN messaggio_iniziale TEXT",
+    // --- Integrazione Arca: codice cliente per CreateDocEng e stato invio ---
+    // Additive e idempotenti: il DB di produzione esiste gia'. `arca_cd_cf`
+    // su clienti viene popolato dalla sync (dbo_CF.cd_cf).
+    "ALTER TABLE clienti ADD COLUMN arca_cd_cf TEXT",
+    "ALTER TABLE rapportini ADD COLUMN arca_cd_cf TEXT",
+    "ALTER TABLE rapportini ADD COLUMN arca_id_dotes TEXT",
+    "ALTER TABLE rapportini ADD COLUMN arca_numero_doc TEXT",
+    "ALTER TABLE rapportini ADD COLUMN arca_esercizio TEXT",
+    "ALTER TABLE rapportini ADD COLUMN arca_tentativi INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE rapportini ADD COLUMN arca_ultimo_tentativo TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -881,6 +902,8 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE agenti_proposte ADD COLUMN progetto_id TEXT",
     "CREATE INDEX IF NOT EXISTS idx_agenti_proposte_conversazione ON agenti_proposte (conversazione_id, data_creazione)",
     "CREATE INDEX IF NOT EXISTS idx_agenti_proposte_operatore ON agenti_proposte (proposta_da, stato, data_creazione)",
+    // Monitor invio Arca: si cercano i rapportini per stato invio.
+    "CREATE INDEX IF NOT EXISTS idx_rapportini_arca_stato ON rapportini (arca_stato, data_creazione DESC)",
   ];
   for (const sql of indiciAggiuntivi) {
     try {

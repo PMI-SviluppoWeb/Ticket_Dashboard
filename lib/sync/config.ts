@@ -77,6 +77,8 @@ export const syncConfig: SyncConfig = {
       provincia: "provincia",
       cap: "cap",
       partita_iva: "partitaiva",
+      // Serve a CreateDocEng: l'app usa id_cf come id, ma Arca vuole cd_cf.
+      arca_cd_cf: "cd_cf",
       note: "note_cf",
     },
   },

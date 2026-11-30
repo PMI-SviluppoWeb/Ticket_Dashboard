@@ -11,7 +11,7 @@ import { emailAssegnazione, emailChiusura } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
 import { completaContatti, emailValida, EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { casellaPerTicket } from "@/lib/caselle";
-import { generaRapportinoDaTicket } from "@/lib/rapportini";
+import { generaRapportinoDaTicket, getRapportinoPerTicket } from "@/lib/rapportini";
 import type { Priorita, StatoTicket, Ticket, TicketUpdate, TechnicalNote } from "@/lib/types";
 
 const UPLOADS_DIR = join(process.cwd(), "uploads");
@@ -295,6 +295,24 @@ export async function DELETE(
   // Eliminazione definitiva (ticket + figli + file su disco): solo admin.
   const auth = await richiediOperatore(request, { ruolo: "admin" });
   if (!auth.ok) return auth.risposta;
+
+  // Il legame ticket <-> documento Arca vive solo nell'app (CreateDocEng non
+  // espone i campi helpdesk). Eliminando il ticket si perderebbe il mapping
+  // di un documento che esiste davvero in Arca: meglio fermarsi.
+  const rapportino = await getRapportinoPerTicket(params.id);
+  if (rapportino && (rapportino.arca_stato === "inviato" || rapportino.arca_id_dotes)) {
+    return NextResponse.json(
+      {
+        error:
+          `Il ticket ha un rapportino inviato ad Arca` +
+          (rapportino.arca_numero_doc
+            ? ` (documento n. ${rapportino.arca_numero_doc})`
+            : "") +
+          ". Elimina prima il documento in Arca o conserva il ticket.",
+      },
+      { status: 409 }
+    );
+  }
 
   const ok = await deleteTicket(params.id, { operatoreId: auth.operatore.id });
   if (!ok) {
