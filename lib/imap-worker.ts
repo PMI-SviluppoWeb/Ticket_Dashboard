@@ -466,6 +466,15 @@ export async function pollOnce(): Promise<void> {
   } catch (err) {
     console.error("[IMAP] Errore durante il poll:", err);
   } finally {
+    // Heartbeat: senza questo il worker logga solo al primo avvio, quando
+    // arriva un'email o quando c'e' un errore. Con `--since` i log potevano
+    // sembrare vuoti anche se il worker era vivo e stava pollando.
+    const stato = Array.from(connessioni.entries())
+      .map(([id, conn]) => `${id.slice(0, 8)}=UID ${conn.highWaterMark}`)
+      .join(", ");
+    console.log(
+      `[IMAP] Poll completato${stato ? `: ${stato}` : " (nessuna casella)"}.`
+    );
     isPolling = false;
   }
 }

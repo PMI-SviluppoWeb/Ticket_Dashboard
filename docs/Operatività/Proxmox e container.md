@@ -167,6 +167,11 @@ docker stats
 docker exec ticket-dashboard ps -ef | grep -E 'tsx|start-worker|next'
 ```
 
+> [!note] Heartbeat del worker
+> Il worker IMAP scrive `[IMAP] Poll completato: …=UID …` a ogni ciclo.
+> Se non compare per più di due intervalli di poll, il worker è fermo o non
+> riesce a leggere le caselle: controlla processo e log senza `--since`.
+
 > [!warning] Healthcheck e worker
 > L'healthcheck del container controlla solo HTTP su Next. Se il worker email muore, il container può restare “healthy”: controllare i log e i processi quando le email non arrivano.
 
