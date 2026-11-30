@@ -73,6 +73,7 @@ flowchart LR
 - Classificatore: `lib/email-classifier.ts`
 - Worker: [[Architettura/Runtime e processi|Runtime e processi]]
 - Area: [[Aree/Email e Inbox|Email e Inbox]]
+- Email che non arrivano: [[Operatività/Recuperare email non importate|Recuperare email non importate]]
 
 ## Punti d'attenzione
 

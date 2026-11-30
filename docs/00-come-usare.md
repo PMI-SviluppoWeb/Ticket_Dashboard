@@ -97,6 +97,26 @@ di un commit.
 3. Linkala dalla nota pertinente e, se è una nuova area, da [[Ticket Dashboard]].
 4. Esegui `npm run docs:stato` e correggi eventuali link rotti.
 
+## Regola: documentare subito le procedure
+
+Ogni volta che scopriamo o eseguiamo una procedura che potrebbe servire di nuovo
+(container Proxmox, env, deploy, integrazioni, recupero email, backup,
+troubleshooting), va creata una nota nel progetto Obsidian **nello stesso
+momento**, non “dopo”.
+
+- Procedure operative → `Operatività/`
+- Integrazioni esterne → `Integrazioni/`
+- Flussi tra aree → `Flussi/`
+- Scelte di architettura → `Architettura/`
+
+La nota deve contenere: scopo, prerequisiti, comandi copiabili, verifica,
+errori tipici e collegamenti. Poi va linkata da [[Ticket Dashboard]] o dalla
+nota di area/flusso pertinente.
+
+> [!tip] Regola pratica
+> Se una cosa ti ha fatto perdere tempo, va scritta: la prossima volta deve
+> costare zero. Esempio: [[Operatività/Proxmox e container|Proxmox e container]].
+
 ## Se Obsidian non vede la cartella
 
 La junction è un collegamento di Windows. Se Obsidian non la mostra:

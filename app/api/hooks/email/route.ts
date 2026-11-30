@@ -69,13 +69,49 @@ function verificaSegreto(request: Request): { ok: true } | { ok: false; status: 
   return { ok: true };
 }
 
+// Domini personali: non si usa il dominio per associare un cliente, altrimenti
+// un mittente gmail.com verrebbe agganciato al primo cliente che usa Gmail.
+const DOMINI_PERSONALI = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.it",
+  "yahoo.com",
+  "hotmail.it",
+  "hotmail.com",
+  "outlook.it",
+  "outlook.com",
+  "live.it",
+  "live.com",
+  "libero.it",
+  "virgilio.it",
+  "tiscali.it",
+  "icloud.com",
+  "me.com",
+]);
+
 async function trovaCliente(email: string): Promise<{ id: string; nome: string } | null> {
-  const row = await db
-    .prepare("SELECT id, ragione_sociale FROM clienti WHERE email = ? AND attivo = 1")
-    .get(email);
-  return row
-    ? { id: String(row.id), nome: String(row.ragione_sociale) }
-    : null;
+  const pulita = email.trim().toLowerCase();
+  const esatto = await db
+    .prepare(
+      "SELECT id, ragione_sociale FROM clienti WHERE lower(email) = ? AND attivo = 1"
+    )
+    .get(pulita);
+  if (esatto) {
+    return { id: String(esatto.id), nome: String(esatto.ragione_sociale) };
+  }
+
+  // Fallback per dominio: commerciale@cliente.it deve riconoscere il cliente
+  // anche se in anagrafica c'e' info@cliente.it. Si accetta solo se il dominio
+  // corrisponde a UN solo cliente attivo e non e' un provider personale.
+  const dominio = pulita.split("@")[1] ?? "";
+  if (!dominio || DOMINI_PERSONALI.has(dominio)) return null;
+  const righe = await db
+    .prepare(
+      "SELECT id, ragione_sociale FROM clienti WHERE lower(email) LIKE ? AND attivo = 1 LIMIT 2"
+    )
+    .all(`%@${dominio}`);
+  if (righe.length !== 1) return null;
+  return { id: String(righe[0].id), nome: String(righe[0].ragione_sociale) };
 }
 
 async function idOperatorePerNome(nome: string | null): Promise<string | null> {

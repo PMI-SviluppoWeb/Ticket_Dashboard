@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - runtime
-aggiornato: 2026-11-25
-commit: 81b3f92
+aggiornato: 2026-11-30
+commit: 537f3a2
 ---
 
 
@@ -24,6 +24,7 @@ commit: 81b3f92
 | `scripts/create-test-ticket.js` | Create ticket |
 | `scripts/debug-imap.ts` | Controlla cosa c'e' davvero nella casella env: UID non letti e relativi oggetti, per capire se la email di test e' arrivata e perche' il worker non la vede. |
 | `scripts/debug-stato.ts` | — |
+| `scripts/diagnostica-cursori.ts` | =========================================================================== Diagnostica del cursore IMAP delle caselle configurate.  Sola lettura: elenca UIDVALIDITY, cursore salvato, max UID reale e quante email sono "davanti" al cursore. Serve a scoprire… |
 | `scripts/diagnostica-email.ts` | — |
 | `scripts/docs/esporta-grafo.ts` | =========================================================================== Rigenera il grafo del codice con graphify e copia il wiki in docs/_grafo/.  graphify e' uno strumento esterno: se non e' installato la documentazione curata e i riferimenti restano… |
 | `scripts/docs/genera-riferimenti.ts` | =========================================================================== Genera le note di RIFERIMENTO della documentazione Obsidian.  Fonte di verita' e' sempre il codice: pagine, route API, moduli lib, script/worker, tabelle del DB e variabili… |
@@ -34,6 +35,7 @@ commit: 81b3f92
 | `scripts/migrate-sqlite-to-turso.cjs` | Migrazione one-shot: copia i dati da data/tickets.db (SQLite) a Turso (libSQL). Preserva gli id esistenti, quindi URL e riferimenti restano validi.  Uso: node scripts/migrate-sqlite-to-turso.cjs Richiede che .env.local contenga TURSO_DATABASE_URL e… |
 | `scripts/poll-mail.ts` | Carica l'ambiente PRIMA di importare i worker: i moduli leggono le env in modo lazy, ma le connessioni usano i valori al momento della chiamata. |
 | `scripts/pulizia-email.ts` | Pulizia dei ticket nati da email (tipicamente la vecchia casella di .env che riceveva posta promozionale).  SICUREZZA: di default NON cancella nulla. Mostra solo l'anteprima.    npx tsx scripts/pulizia-email.ts   npx tsx scripts/pulizia-email.ts --da… |
+| `scripts/riallinea-cursore-casella.ts` | =========================================================================== Riallinea manualmente il cursore UID di una casella IMAP.  USARE CON Cautela: impostare il cursore troppo indietro fa riprocessare email vecchie (il webhook deduplica per… |
 | `scripts/start-hermes-gateway.ps1` | — |
 | `scripts/start-services.sh` | — |
 | `scripts/start-worker-docker.ts` | Vedi scripts/start-worker.ts: stesso processo, loop indipendenti. |

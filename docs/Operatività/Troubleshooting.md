@@ -25,6 +25,7 @@ created: 2026-11-25
 | --- | --- | --- |
 | Webhook `503` | `WEBHOOK_SECRET` mancante | impostarlo in `.env` (app e worker) |
 | Email non arriva | worker spento / casella non abilitata | `npm run worker`, `/admin/email`, tab inbox |
+| Email in casella ma non in app | cursore IMAP oltre il massimo, UIDVALIDITY, cartella non INBOX o casella non assegnata | [[Operatività/Recuperare email non importate\|Recuperare email non importate]] |
 | IMAP bloccato | un UID fallisce e il cursore non avanza | guardare i log, correggere e riavviare |
 | Gmail `401/403` | refresh token scaduto/revocato | ricollegare l'account da `/admin/email` |
 | Form caselle disabilitato | manca `ENCRYPTION_KEY` | impostarla (≥32 caratteri) e riavviare |
@@ -83,6 +84,7 @@ created: 2026-11-25
 | --- | --- | --- |
 | Allegati spariti dopo rebuild | `uploads/` non montato | volume nel compose |
 | Container unhealthy | dipendenze/worker/porta | `docker compose logs`, `ps` |
+| Env modificato ma non applicato | container non ricreato | [[Operatività/Proxmox e container\|Proxmox e container]] |
 | CORS bloccato | middleware consente solo porta 3000 | usare stesso origin o proxy |
 | Conteggi cruscotto diversi | fusi orari (Rome vs processo) | verificare il periodo e l'ambiente |
 | Modifica non subito visibile | cache client 30 s | attendere o ricaricare |

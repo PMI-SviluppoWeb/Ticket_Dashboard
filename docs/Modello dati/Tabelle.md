@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-11-25
-commit: 81b3f92
+aggiornato: 2026-11-30
+commit: 537f3a2
 ---
 
 

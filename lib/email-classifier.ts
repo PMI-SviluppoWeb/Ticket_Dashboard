@@ -121,7 +121,7 @@ export function regoleTriage(opts: {
   if (/(^|[^a-z])(no-?reply|do-?not-?reply|mailer-daemon|postmaster|bounce)([^a-z]|$)/i.test(from)) {
     return { esito: "ignora", confidenza: 0.98, motivo: "Mittente automatico o di sistema." };
   }
-  if (/(^|[^a-z])(newsletter|marketing|promo|promozioni|commerciale)([^a-z]|$)/i.test(from)) {
+  if (/(^|[^a-z])(newsletter|marketing|promo|promozioni)([^a-z]|$)/i.test(from)) {
     return { esito: "ignora", confidenza: 0.95, motivo: "Mittente di marketing o newsletter." };
   }
   if (/out of office|fuori sede|risposta automatica|automatic reply|undelivered|delivery status|newsletter|unsubscribe/i.test(subject)) {

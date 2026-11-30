@@ -14,6 +14,11 @@ created: 2026-11-25
 Stack: un container `ticket-dashboard` (Next + worker email/sync) su porta
 **3001**.
 
+> [!tip] Entrare nel server e cambiare l'env
+> Per Proxmox/LXC, nome del container Docker, modifica di
+> `/opt/secrets/ticket-dashboard.env`, ricreazione e verifica:
+> [[Operatività/Proxmox e container|Proxmox e container]].
+
 ## Come avviene
 
 - Push su `main` → GitHub Actions con runner **self-hosted** (container Proxmox).

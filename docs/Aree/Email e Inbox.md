@@ -119,8 +119,24 @@ sempre un refresh token.
 >   endpoint di download**.
 > - L'IMAP cerca tutti gli UID > cursore, non solo i non letti: così non perde
 >   mail lette da altri client.
+> - Un cliente noto viene riconosciuto anche per **dominio** (es.
+>   `commerciale@cliente.it` con `info@cliente.it` in anagrafica), ma solo se il
+>   dominio è univoco e non è un provider personale.
 > - Il rate limit di questionario/API macchina è in memoria; solo il login è su DB.
 > - CORS: il middleware consente `localhost:3000`, l'app gira su `3001`.
+
+## Cursore IMAP
+
+Il worker legge solo gli UID **maggiori** del cursore salvato in
+`caselle_email.ultimo_uid`. Se il cursore finisce **oltre il massimo UID**
+della casella (ripristino da backup, due worker che si sovrascrivono, valore
+manuale), il worker non importa più nulla.
+
+Diagnosi e recupero: [[Operatività/Recuperare email non importate|Recuperare email non importate]].
+
+> [!warning] Un solo worker per casella
+> Non avviare `npm run worker`/`poll-mail` in locale contro le caselle di
+> produzione: il DB Turso è condiviso e il cursore può essere sovrascritto.
 
 ## Collegamenti
 

@@ -369,6 +369,24 @@ async function pollCasella(id: string, conn: Connessione): Promise<void> {
     // doppioni; il webhook deduplica comunque per message-id.
     const searchResult = await client.search({ all: true });
     const tutte = searchResult === false ? [] : searchResult;
+
+    // Cursore davanti al massimo UID: con UIDVALIDITY invariata e' un valore
+    // impossibile (es. casella ripristinata da backup o due worker che si
+    // sovrascrivono il cursore). Senza questo riallineamento il worker
+    // cercherebbe per sempre UID > 1820 in una casella ferma a 1757 e non
+    // importerebbe piu' nulla. Le email non importate restano da recuperare
+    // manualmente: qui si riparte dal massimo per non perdere le future.
+    const maxUid = tutte.length ? Math.max(...tutte) : 0;
+    if (conn.highWaterMark > maxUid) {
+      console.warn(
+        `[IMAP] Cursore ${conn.highWaterMark} oltre il massimo ${maxUid} per ${id}: ` +
+          "riallineo al massimo. Le email non importate tra i due valori vanno recuperate manualmente."
+      );
+      conn.highWaterMark = maxUid;
+      highWaterMarkPerCasella.set(id, maxUid);
+      await salvaCursoreCasella(id, maxUid, conn.uidValidita);
+    }
+
     const newUids = tutte.filter((uid) => uid > conn.highWaterMark);
 
     if (newUids.length === 0) {

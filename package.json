@@ -17,6 +17,8 @@
     "docs:stato": "tsx scripts/docs/stato.ts",
     "worker": "npx tsx scripts/start-worker.ts",
     "poll-mail": "tsx scripts/poll-mail.ts",
+    "diagnostica-cursori": "tsx scripts/diagnostica-cursori.ts",
+    "cursore:riallinea": "tsx scripts/riallinea-cursore-casella.ts",
     "sync-clienti": "npx tsx scripts/sync-clienti.ts",
     "arca:dry-run": "tsx scripts/arca-rapportino-dry-run.ts"
   },

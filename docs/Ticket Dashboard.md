@@ -70,6 +70,8 @@ agenti AI.
 
 - [[Operatività/Setup locale|Setup locale]] — `.env`, dev, worker
 - [[Operatività/Deploy Docker|Deploy Docker]] — immagine, compose, verifiche
+- [[Operatività/Proxmox e container|Proxmox e container]] — LXC, Docker, env e log
+- [[Operatività/Recuperare email non importate|Recuperare email non importate]] — cursore IMAP e backfill
 - [[Operatività/Backup e ripristino|Backup e ripristino]] — Turso
 - [[Operatività/Troubleshooting|Troubleshooting]] — problemi ricorrenti
 
