@@ -62,11 +62,11 @@ export function arcaConfig(): ArcaConfig {
     password: testo(process.env.ARCA_WEB_PASSWORD),
     createDocPath:
       testo(process.env.ARCA_WEB_CREATE_DOC_PATH) ||
-      "/factory/api_internal/dotes/createDocuments",
+      "/factory/api_internal/dotes/CreateDocuments",
     cdDo: testo(process.env.ARCA_RAPPORTINO_CD_DO) || "V05",
     articolo: testo(process.env.ARCA_RAPPORTINO_ARTICOLO) || "INT",
     prezzo: Number.isFinite(prezzoRaw) && prezzoRaw > 0 ? prezzoRaw : null,
-    timeoutMs: numero(process.env.ARCA_WEB_TIMEOUT_MS, 12_000, 2_000, 60_000),
+    timeoutMs: numero(process.env.ARCA_WEB_TIMEOUT_MS, 30_000, 2_000, 60_000),
     retries: numero(process.env.ARCA_WEB_RETRIES, 2, 0, 3),
   };
 }

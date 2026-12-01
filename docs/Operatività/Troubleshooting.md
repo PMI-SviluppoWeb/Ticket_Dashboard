@@ -5,7 +5,7 @@ aliases:
   - FAQ operativa
 tags:
   - operativita
-verificato_al_commit: 81b3f92
+verificato_al_commit: c2cd2e7
 created: 2026-11-25
 ---
 
@@ -77,6 +77,7 @@ created: 2026-11-25
 | Arca 404 sul path | percorso diverso nella versione | controllare `/swagger` e `ARCA_WEB_CREATE_DOC_PATH` |
 | `errorCount > 0` | documento rifiutato | leggere `errorList`, correggere e riprovare |
 | Timeout dopo invio | risposta persa, documento forse creato | controllare Arca con `RAP-…`/ticket prima di ritentare |
+| `Arca HTTP 500` dopo ~30 s | pool SQL di ArcaWeb esaurito | riciclare l'application pool ArcaWeb su SRV2022; dettagli in [[Integrazioni/Arca - Rapportini\|Arca - Rapportini]] |
 
 ## App e deploy
 

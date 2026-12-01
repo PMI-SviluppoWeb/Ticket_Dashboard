@@ -36,7 +36,7 @@ function config(baseUrl: string, retries = 0) {
     baseUrl,
     user: "mock",
     password: "mock",
-    createDocPath: "/factory/api_internal/dotes/createDocuments",
+    createDocPath: "/factory/api_internal/dotes/CreateDocuments",
     timeoutMs: 2_000,
     retries,
   };
@@ -115,6 +115,63 @@ test("CreateDocEng: 500 viene ritentato, poi successo", async () => {
       const esito = await postCreateDocument(config(baseUrl, 2), documento);
       assert.equal(esito.ok, true);
       assert.equal(esito.risposta?.numeroDoc, "53");
+    }
+  );
+  assert.equal(richieste, 2);
+});
+
+test("CreateDocEng: handshake ArcadyaSessionId e invio col cookie", async () => {
+  let richieste = 0;
+  let cookieSeconda = "";
+  await withServer(
+    (req, res) => {
+      richieste += 1;
+      if (richieste === 1) {
+        res.writeHead(200, {
+          "Content-Type": "text/plain",
+          "Set-Cookie": "ArcadyaSessionId=abc123; path=/",
+        });
+        res.end("Authorized.");
+        return;
+      }
+      cookieSeconda = String(req.headers.cookie ?? "");
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify([
+          {
+            id_dotesnew: 1234,
+            errorCount: 0,
+            errorList: [],
+            data: { numerodoc: "60" },
+          },
+        ])
+      );
+    },
+    async (baseUrl) => {
+      const esito = await postCreateDocument(config(baseUrl), documento);
+      assert.equal(esito.ok, true);
+      assert.equal(esito.risposta?.numeroDoc, "60");
+    }
+  );
+  assert.equal(richieste, 2);
+  assert.match(cookieSeconda, /ArcadyaSessionId=abc123/);
+});
+
+test("CreateDocEng: Authorized anche col cookie produce errore chiaro", async () => {
+  let richieste = 0;
+  await withServer(
+    (_req, res) => {
+      richieste += 1;
+      res.writeHead(200, {
+        "Content-Type": "text/plain",
+        "Set-Cookie": "ArcadyaSessionId=xyz; path=/",
+      });
+      res.end("Authorized.");
+    },
+    async (baseUrl) => {
+      const esito = await postCreateDocument(config(baseUrl), documento);
+      assert.equal(esito.ok, false);
+      assert.match(esito.errore ?? "", /percorso|sessione/i);
     }
   );
   assert.equal(richieste, 2);

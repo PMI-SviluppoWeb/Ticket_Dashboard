@@ -7,7 +7,7 @@ import type { Rapportino } from "./types";
 // senza credenziali e senza toccare Arca.
 //
 // Contratto (nota Obsidian `Arca Web/Rapportino - Creazione via API.md`):
-//   POST /factory/api_internal/dotes/createDocuments
+//   POST /factory/api_internal/dotes/CreateDocuments
 //   { newdocs: [{ cd_do, cd_cf, datadoc, notepiede, set_dorig: [...] }] }
 //   risposta: [{ id_dotesnew, errorCount, errorList, data: { numerodoc, ... } }]
 //

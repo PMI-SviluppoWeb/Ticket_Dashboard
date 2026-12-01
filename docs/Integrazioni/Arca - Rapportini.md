@@ -7,7 +7,7 @@ aliases:
 tags:
   - integrazione
   - area/rapportini
-verificato_al_commit: 2fea9fa
+verificato_al_commit: c2cd2e7
 created: 2026-11-25
 ---
 
@@ -57,6 +57,19 @@ Risposta:
   riconciliazione.
 - `errorCount > 0` significa documento **non** creato: leggere `errorList`.
 - `401` = credenziali/licenza, non ritentare. `5xx`/timeout = ritentare.
+- La rotta corretta è **`/factory/api_internal/dotes/CreateDocuments`**
+  (maiuscole iniziali: il sorgente ArcaWeb `factory/api_internal/DOTes.js`
+  registra `router.post('/CreateDocuments', …)`; lo swagger nel commento del
+  file riporta per errore la forma minuscola).
+
+> [!important] Autenticazione a due passi (cookie di sessione)
+> Con Basic, la prima chiamata **non** esegue il BIZ: risponde `200
+> Authorized.` (text/plain) e imposta il cookie `ArcadyaSessionId`. Solo la
+> chiamata successiva, con **Basic + Cookie**, esegue la creazione e restituisce
+> il JSON. Il client dell'app (`lib/arca-rapportini-client.ts`) gestisce
+> l'handshake da solo: se riceve `Authorized.` ripete la richiesta col cookie.
+> Se resta `Authorized.` anche col cookie, il problema è il percorso API o la
+> sessione/utente.
 
 ## Mapping nell'app
 
@@ -102,12 +115,12 @@ Stati `arca_stato`: `da_configurare`, `da_inviare`, `in_corso`, `inviato`,
 ARCA_WEB_BASE_URL=http://srv2022/PMISOFTWARE
 ARCA_WEB_USER=utente-web
 ARCA_WEB_PASSWORD=••••••••
-ARCA_WEB_CREATE_DOC_PATH=/factory/api_internal/dotes/createDocuments
+ARCA_WEB_CREATE_DOC_PATH=/factory/api_internal/dotes/CreateDocuments
 ARCA_RAPPORTINI_AUTO=confirm          # confirm | off
 ARCA_RAPPORTINO_CD_DO=V05
 ARCA_RAPPORTINO_ARTICOLO=INT
 # ARCA_RAPPORTINO_PREZZO=80
-ARCA_WEB_TIMEOUT_MS=12000
+ARCA_WEB_TIMEOUT_MS=30000   # ArcaWeb può impiegare >12s; max 60000
 ARCA_WEB_RETRIES=2
 ```
 
@@ -149,6 +162,47 @@ ARCA_WEB_RETRIES=2
 | HTTP 401/403 | credenziali o `LicF_Web_Documenti` |
 | `errorCount > 0` | leggere `errorList`: `cd_do`, `cd_cf`, riga senza articolo, ecc. |
 | HTTP 404 sul path | percorso diverso nella versione ArcaWeb: verificare `/swagger` e `ARCA_WEB_CREATE_DOC_PATH` |
+| `Arca non ha risposto entro … ms` | ArcaWeb lento o sotto carico: misurare la latenza dall'host dell'app, alzare `ARCA_WEB_TIMEOUT_MS` (fino a 60000) e ricreare il container |
+| `Arca HTTP 500` dopo ~30 s | pool di connessioni SQL di ArcaWeb esaurito: vedi sotto, riciclare l'application pool |
+| `Risposta Arca non JSON (HTTP 200): Authorized.` | handshake di sessione non completato: il client deve ripetere la richiesta col cookie `ArcadyaSessionId`; se persiste, percorso API errato (`CreateDocuments` con le maiuscole) |
+| Risposta JSON vuota `[]` | `LicF_Web_Documenti` non attivo per l'utente |
+
+## 500 dopo ~30 s: pool SQL ArcaWeb esaurito
+
+Sintomo: invio del rapportino fallito con `Arca HTTP 500` (ProblemDetails con
+`Id`) dopo circa 30 s; le chiamate leggere (es. POST con `newdocs` vuoto)
+rispondono invece subito. Sul Dev, dove il dettaglio è esposto, l'eccezione è:
+
+```text
+System.InvalidOperationException: Timeout scaduto. Il tempo disponibile è
+scaduto prima di aver ottenuto la connessione dal pool... tutte le connessioni
+dal pool erano in uso ed era già stata raggiunta la dimensione massima del pool.
+   at Arca.Services.BLS.BLSService.Check()
+   at Arca.Services.Middleware.ArcaMiddleware.Invoke(...)
+```
+
+Non è un problema di payload, credenziali o rete: ArcaWeb non ha connessioni SQL
+liberamente disponibili (leak o `Max Pool Size` troppo basso).
+
+Rimedio immediato, su `SRV2022`:
+
+1. IIS Manager → **Application Pools** → pool di `PMISOFTWARE` → **Recycle**.
+2. In alternativa, da PowerShell **amministratore**:
+   ```powershell
+   & "$env:windir\System32\inetsrv\appcmd.exe" list apppool
+   & "$env:windir\System32\inetsrv\appcmd.exe" recycle apppool "<nome-pool>"
+   ```
+   Evitare `iisreset` se basta il recycle del singolo pool.
+3. Riprovare **una** volta l'invio del rapportino.
+
+Se il problema si ripete:
+
+- tenere `ARCA_WEB_RETRIES=0` finché non è stabile (ogni tentativo fallito può
+  peggiorare l'esaurimento);
+- aumentare `Max Pool Size` nella connection string di `appsettings.json` di
+  ArcaWeb (es. `Max Pool Size=200`) e riciclare il pool;
+- segnalare a Wolters Kluwer: possibile mancato rilascio delle connessioni in
+  `BLSService.Check` / `SqlConnectionFactory`.
 
 ## Limiti noti
 

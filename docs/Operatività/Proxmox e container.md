@@ -9,7 +9,7 @@ tags:
   - operativita
   - docker
   - proxmox
-verificato_al_commit: 537f3a2
+verificato_al_commit: c2cd2e7
 created: 2026-11-30
 ---
 
@@ -198,6 +198,7 @@ ARCA_WEB_BASE_URL=http://srv2022/PMISOFTWARE
 ARCA_WEB_USER=Enzo
 ARCA_WEB_PASSWORD=••••••••
 # ARCA_RAPPORTINO_PREZZO=80
+ARCA_WEB_TIMEOUT_MS=30000
 ```
 
 - `ARCA_WEB_BASE_URL` può essere omessa se `ARCA_API_BASE_URL` è presente: l'app toglie `/api`.
@@ -212,6 +213,17 @@ docker exec ticket-dashboard tsx scripts/arca-rapportino-dry-run.ts RAP-953978
 
 Se il dry-run dice `Cliente senza codice Arca (cd_cf)`, il problema è l'anagrafica, non le credenziali.
 
+Se compare `Arca non ha risposto entro … ms`, misura la latenza di ArcaWeb
+**dall'interno del container** (una 401 va bene: conta il tempo di risposta):
+
+```bash
+docker exec ticket-dashboard sh -c \
+  "time wget -q -S -O /dev/null http://srv2022/PMISOFTWARE/api 2>&1 | head"
+```
+
+Se supera i 12s, alza `ARCA_WEB_TIMEOUT_MS` (default 30000, max 60000) e ricrea
+il container con la procedura del punto 5.
+
 ## 10. Problemi frequenti
 
 | Sintomo | Causa | Soluzione |
@@ -223,6 +235,7 @@ Se il dry-run dice `Cliente senza codice Arca (cd_cf)`, il problema è l'anagraf
 | `localhost` non raggiunge Arca | dentro il container `localhost` è il container | usare host/IP o `host.docker.internal` |
 | Worker non processa email | worker morto, UID fallito, UIDVALIDITY cambiata, email fuori INBOX, cursore oltre il massimo | [[Operatività/Recuperare email non importate\|Recuperare email non importate]] |
 | `403/401` su ArcaWeb | utente/password o `LicF_Web_Documenti` | verificare utente e licenza |
+| `Arca non ha risposto entro … ms` | ArcaWeb lento (>12s) o path errato | misurare la latenza dal container; alzare `ARCA_WEB_TIMEOUT_MS` e ricreare |
 
 ## 11. Checklist cambio env
 
