@@ -2,74 +2,159 @@
 title: Arca - Rapportini
 aliases:
   - Integrazione Arca
-  - CreateDocEng
+  - API Arca
+  - dbo_DOTes
   - Rapportino V05
 tags:
   - integrazione
   - area/rapportini
-verificato_al_commit: c2cd2e7
+verificato_al_commit: 4019b80
 created: 2026-11-25
 ---
 
 # Arca - Rapportini
 
-Come l'app crea in automatico il **rapportino di chiusura** in Arca usando il
-BIZ **CreateDocEng** (documento **V05 – Esecuzione Lavoro**).
+Come l'app crea in automatico il **rapportino di chiusura** in Arca usando la
+**API pubblica** (`X-Api-Key`) e le entità `dbo_DOTes` / `dbo_DORig`
+(documento **V05 – Esecuzione Lavoro**).
 
 > [!info] Fonte
-> Nota Obsidian `Arca Web/Rapportino - Creazione via API.md`, verificata in sola
-> lettura su `SRV2022\SQLEXPRESS` / `ADB_PMISOFTWARE` e sul codice ArcaWeb
-> 1.19.41. Questa nota riporta solo ciò che serve all'app.
+> Verificato il 2026-12-01 sullo swagger `Arca public API` e con un test reale
+> su `PMISOFTWARE`: testa creata con numero/esercizio/tipo assegnati da Arca,
+> riga inserita e `DOTotali` calcolato dai trigger; documento di test poi
+> cancellato. Il vecchio percorso CreateDocEng (Basic + sessione) è legacy.
 
-## Contratto Arca
+## Contratto API pubblica
+
+Tutte le chiamate usano:
 
 ```http
-POST {ARCA_WEB_BASE_URL}{ARCA_WEB_CREATE_DOC_PATH}
-Authorization: Basic base64(ARCA_WEB_USER:ARCA_WEB_PASSWORD)
+X-Api-Key: <ARCA_API_KEY>
 Content-Type: application/json
 ```
 
-Payload:
+Base: `ARCA_API_BASE_URL`, con `/api` finale (es.
+`http://srv2022/PMISOFTWARE/api`).
+
+### 1. Default della testa
+
+```http
+GET {base}/dbo_DOTes_Defaults(Cd_Do='V05',Cd_CF='C001750',DataDoc=2026-11-30T00:00:00Z)
+```
+
+- `DataDoc` richiede il suffisso `Z`.
+- Risposta: `{ "value": [ { ...default } ] }`.
+
+### 2. Testa documento
+
+```http
+POST {base}/dbo_DOTes
+```
+
+Body: tutti i default restituiti al punto 1 (esclusi i campi `@odata.*`) con
+override:
 
 ```json
 {
-  "newdocs": [{
-    "cd_do": "V05",
-    "cd_cf": "C001579",
-    "datadoc": "2026-11-24T00:00:00",
-    "notepiede": "RAP-953983 · Ticket TICK-953983 — ...",
-    "set_dorig": [
-      { "cd_ar": "INT", "qta": 1.5, "noteriga": "Intervento - Mirko Pandolfi" }
-    ]
-  }]
+  "cd_do": "V05",
+  "cd_cf": "C001750",
+  "datadoc": "2026-11-30T00:00:00",
+  "notepiede": "RAP-953986 · Ticket TICK-953986 — …"
 }
 ```
 
-Risposta:
+Risposta (array con l'entità creata):
 
 ```json
-[{ "id_dotesnew": 24710, "errorCount": 0, "errorList": [],
-   "data": { "numerodoc": "    52    ", "esanno": "2026" } }]
+[{
+  "id_dotes": 28717,
+  "numerodoc": "    53    ",
+  "esanno": "2026",
+  "cd_mgesercizio": "2026",
+  "tipodocumento": "D",
+  "esecutivo": true
+}]
 ```
 
-- Non si passano numerazione, totali, esercizio o flag: li calcola Arca.
-- `id_dotesnew` e `numerodoc` vanno salvati: servono per il mapping e per la
-  riconciliazione.
-- `errorCount > 0` significa documento **non** creato: leggere `errorList`.
-- `401` = credenziali/licenza, non ritentare. `5xx`/timeout = ritentare.
-- La rotta corretta è **`/factory/api_internal/dotes/CreateDocuments`**
-  (maiuscole iniziali: il sorgente ArcaWeb `factory/api_internal/DOTes.js`
-  registra `router.post('/CreateDocuments', …)`; lo swagger nel commento del
-  file riporta per errore la forma minuscola).
+Arca assegna **numero, esercizio, tipo documento** e crea la riga `DOTotali`.
 
-> [!important] Autenticazione a due passi (cookie di sessione)
-> Con Basic, la prima chiamata **non** esegue il BIZ: risponde `200
-> Authorized.` (text/plain) e imposta il cookie `ArcadyaSessionId`. Solo la
-> chiamata successiva, con **Basic + Cookie**, esegue la creazione e restituisce
-> il JSON. Il client dell'app (`lib/arca-rapportini-client.ts`) gestisce
-> l'handshake da solo: se riceve `Authorized.` ripete la richiesta col cookie.
-> Se resta `Authorized.` anche col cookie, il problema è il percorso API o la
-> sessione/utente.
+### 3. Default della riga
+
+```http
+GET {base}/dbo_dorig_defaults?Cd_DO=V05&Cd_CF=C001750&DataDoc=2026-11-30T00:00:00Z
+    &Cd_LS_1=LVEND&Cd_LS_2=LIST1&Cd_VL=EUR&Cambio=1&Cd_AR=INT&Qta=1
+```
+
+Risposta: `cd_aliquota` (es. `"22 "`), `cd_cgconto` (es. `"07010101004 "`),
+`cd_armisura`, `id_lsarticolo`, `prezzo`, `descrizione`, `decimali`,
+`decimaliprzun`, ecc.
+
+### 4. Riga documento
+
+```http
+POST {base}/dbo_DORig
+```
+
+Campi usati dall'app:
+
+```json
+{
+  "id_dotes": 28717,
+  "cd_do": "V05",
+  "cd_cf": "C001750",
+  "datadoc": "2026-11-30T00:00:00",
+  "cd_ar": "INT",
+  "qta": 1,
+  "cd_armisura": "HR",
+  "fattoretoum1": 1,
+  "cd_cgconto": "07010101004",
+  "cd_aliquota": "22",
+  "cd_ls_1": "LVEND",
+  "cd_ls_2": "LIST1",
+  "cd_vl": "EUR",
+  "cambio": 1,
+  "id_lsarticolo": 1894,
+  "decimali": 2,
+  "decimaliprzun": 3,
+  "prezzounitariov": 80,
+  "prezzoaddizionalev": 0,
+  "scontoriga": "",
+  "scontoaddizionale": "",
+  "provvigioneriga_1": "",
+  "provvigioneriga_2": "",
+  "tipopc": "",
+  "tiporigarif": "",
+  "noteriga": "Intervento",
+  "descrizione": "Intervento Tecnico",
+  "contabile": true,
+  "esecutivo": true,
+  "importiivati": false,
+  "omaggio": 1,
+  "riga": 1
+}
+```
+
+Risposta `201` con l'entità creata (`id_dorig`). I trigger aggiornano
+`DOTotali`.
+
+> [!important] Regole verificate
+> - `omaggio` deve essere **1**: il vincolo `CK_DORig_Omaggio` rifiuta 0.
+> - `cd_aliquota` e `cd_cgconto` sono **obbligatori** quando il prezzo totale
+>   non è 0 (trigger `DORig_atrg_brd`): vanno presi da `dbo_dorig_defaults`.
+> - `DOTotali` è **solo lettura**: lo calcolano i trigger; non va scritto.
+> - La numerazione si consuma anche se poi il documento viene cancellato: un
+>   buco nei numeri è normale e non eliminabile via API.
+
+### Ripulire un documento creato per errore
+
+```http
+DELETE {base}/dbo_DORig({id_dorig})
+DELETE {base}/dbo_DOTes/({id_dotes})
+```
+
+Attenzione: nel DELETE della testa le parentesi fanno parte del percorso
+(`/dbo_DOTes/(28717)`). Cancellare prima le righe, poi la testa. Il client lo fa
+automaticamente se un inserimento riga fallisce.
 
 ## Mapping nell'app
 
@@ -80,12 +165,10 @@ Risposta:
 | `notepiede` | numero rapportino + ticket + attività/note |
 | `set_dorig` | una riga per operatore (`voci`), ore = minuti/60 |
 | `cd_ar` | `ARCA_RAPPORTINO_ARTICOLO`, default `INT` |
-| `prezzounitariov` | `ARCA_RAPPORTINO_PREZZO`; se assente, listino Arca |
+| `prezzounitariov` | `ARCA_RAPPORTINO_PREZZO`; se assente, `prezzo` dei default |
 
 Il legame ticket ↔ documento Arca vive **solo** nell'app:
 `rapportini.ticket_id`, `arca_id_dotes`, `arca_numero_doc`, `arca_cd_cf`.
-CreateDocEng non espone i campi helpdesk (`xRDTicket.NumRapportino`,
-`DORig.xId_RDTicket`).
 
 ## Flusso
 
@@ -93,128 +176,78 @@ CreateDocEng non espone i campi helpdesk (`xRDTicket.NumRapportino`,
 2. La sync clienti popola `arca_cd_cf` (se manca, l'invio si ferma con un
    errore chiaro).
 3. L'operatore rivede ore/note e clicca **Conferma e invia ad Arca**.
-4. Il rapportino passa a `confermato`; parte il POST.
+4. Il rapportino passa a `confermato`; parte la creazione via API.
 5. Successo: `arca_stato=inviato`, salva `id_dotes`/`numero_doc`/`esercizio`,
    il rapportino passa a **`esportato`** (bloccato).
-6. Errore: resta `confermato`, `arca_stato=errore`, messaggio in UI e pulsante
-   **Riprova invio**.
+6. Errore: il client cancella quanto creato, il rapportino resta `confermato`,
+   `arca_stato=errore`, messaggio in UI e pulsante **Riprova invio**.
 
 Stati `arca_stato`: `da_configurare`, `da_inviare`, `in_corso`, `inviato`,
 `errore`.
 
 - Claim atomico su `in_corso`: due click non creano due documenti.
 - `in_corso` bloccato; dopo 10 minuti un retry manuale è ammesso.
-- Retry automatico solo su rete/`5xx`/`429` (max 2). `401/403` e `errorCount>0`
-  non si ritentano.
 - Audit in `registro_attivita` (`rapportino.arca_inviato` /
   `rapportino.arca_errore`).
 
 ## Configurazione
 
 ```env
-ARCA_WEB_BASE_URL=http://srv2022/PMISOFTWARE
-ARCA_WEB_USER=utente-web
-ARCA_WEB_PASSWORD=••••••••
-ARCA_WEB_CREATE_DOC_PATH=/factory/api_internal/dotes/CreateDocuments
+ARCA_API_BASE_URL=http://srv2022/PMISOFTWARE/api
+ARCA_API_KEY=••••••••
 ARCA_RAPPORTINI_AUTO=confirm          # confirm | off
 ARCA_RAPPORTINO_CD_DO=V05
 ARCA_RAPPORTINO_ARTICOLO=INT
 # ARCA_RAPPORTINO_PREZZO=80
-ARCA_WEB_TIMEOUT_MS=30000   # ArcaWeb può impiegare >12s; max 60000
-ARCA_WEB_RETRIES=2
+ARCA_WEB_TIMEOUT_MS=30000
 ```
 
-- Se `ARCA_WEB_BASE_URL` manca, si ricava da `ARCA_API_BASE_URL` togliendo
-  `/api` (es. `http://srv2022/PMISOFTWARE/api` → `http://srv2022/PMISOFTWARE`).
-- In Docker `localhost` è il container: usare l'host/IP raggiungibile
-  (es. `host.docker.internal` o `srv2022`).
+- `ARCA_API_BASE_URL` deve includere `/api`.
+- In Docker `localhost` è il container: usare l'host/IP raggiungibile.
 - `ARCA_RAPPORTINI_AUTO=off` disabilita l'invio alla conferma; resta il
   pulsante manuale.
+- Le vecchie `ARCA_WEB_*` (utente web/password/CreateDocEng) non servono più.
 
 ## Prerequisiti
 
-- ArcaWeb raggiungibile dall'app.
-- Utente web con **`LicF_Web_Documenti`**. La nota segnala 3 posti tutti
-  assegnati: usare un utente esistente o liberare un posto; le sessioni
-  concorrenti dello stesso utente possono interferire.
-- `ARCA_API_KEY` (OData, sync clienti) è **diversa** da `ARCA_WEB_USER/PASSWORD`
-  (CreateDocEng). Non confonderle.
-- Dopo il deploy eseguire `npm run sync-clienti` per popolare `arca_cd_cf`
-  sui clienti esistenti.
+- API key con permessi di **scrittura** su `dbo_DOTes`/`dbo_DORig` e lettura su
+  `dbo_DOTes_Defaults`/`dbo_dorig_defaults` (permessi per entità in ArcaWeb).
+- Cliente con `cd_cf` sincronizzato.
+- Dopo il deploy eseguire `npm run sync-clienti` per popolare `arca_cd_cf` sui
+  clienti esistenti.
+- `ARCA_RAPPORTINO_PREZZO` è opzionale: se assente si usa il prezzo di listino
+  restituito da `dbo_dorig_defaults`.
 
 ## Test
 
-- `npm test` copre payload, date e parsing risposta (senza rete).
-- Verifica manuale del payload su un rapportino reale: `docs`/script dry-run.
-- Prova reale su un alias ArcaWeb di **Dev/demo**, con un cliente di prova:
-  1. creare/chiudere un ticket di test;
-  2. confermare il rapportino;
-  3. verificare `DOTes`/`DORig` con `Id_DOTes` restituito;
-  4. pulire il documento da Arca con la procedura prevista (`asp_DO_Del`).
+- `npm test` copre l'intero flusso con un server HTTP mock: default testa,
+  creazione testa, default riga, creazione riga, rollback su errore.
+- Verifica manuale del payload su un rapportino reale: `scripts/arca-rapportino-dry-run.ts`.
+- Prova reale su Dev/demo consigliata prima della produzione; un documento di
+  test va cancellato con le DELETE sopra (o da Arca).
 
 ## Errori tipici
 
 | Messaggio | Causa / rimedio |
 | --- | --- |
-| `Arca non configurata` | mancano `ARCA_WEB_*` nel `.env` |
-| `Cliente senza codice Arca (cd_cf)` | cliente non sincronizzato o `cd_cf` assente: `npm run sync-clienti` |
+| `Arca non configurata` | mancano `ARCA_API_BASE_URL`/`ARCA_API_KEY` |
+| `API Key non autorizzata` (401) | chiave errata/revocata |
+| `Accesso non consentito all'API dbo_…` (403) | permesso per entità mancante |
+| `Database constraint violation` su `CK_DORig_Omaggio` | `omaggio` diverso da 1 |
+| `codice iva e un conto merce` (trigger) | `cd_aliquota`/`cd_cgconto` mancanti: usare `dbo_dorig_defaults` |
+| `Cliente senza codice Arca (cd_cf)` | cliente non sincronizzato: `npm run sync-clienti` |
 | `Il rapportino non ha ore` | `minuti_totali = 0`: correggere il rapportino |
-| HTTP 401/403 | credenziali o `LicF_Web_Documenti` |
-| `errorCount > 0` | leggere `errorList`: `cd_do`, `cd_cf`, riga senza articolo, ecc. |
-| HTTP 404 sul path | percorso diverso nella versione ArcaWeb: verificare `/swagger` e `ARCA_WEB_CREATE_DOC_PATH` |
-| `Arca non ha risposto entro … ms` | ArcaWeb lento o sotto carico: misurare la latenza dall'host dell'app, alzare `ARCA_WEB_TIMEOUT_MS` (fino a 60000) e ricreare il container |
-| `Arca HTTP 500` dopo ~30 s | pool di connessioni SQL di ArcaWeb esaurito: vedi sotto, riciclare l'application pool |
-| `Risposta Arca non JSON (HTTP 200): Authorized.` | handshake di sessione non completato: il client deve ripetere la richiesta col cookie `ArcadyaSessionId`; se persiste, percorso API errato (`CreateDocuments` con le maiuscole) |
-| Risposta JSON vuota `[]` | `LicF_Web_Documenti` non attivo per l'utente |
+| `Arca non ha risposto entro … ms` | latenza/timeout: alzare `ARCA_WEB_TIMEOUT_MS` (max 60000) |
+| Risposta `[]` o senza `id_dotes` | default non restituiti o permessi API |
 
-## 500 dopo ~30 s: pool SQL ArcaWeb esaurito
+## Vecchio percorso CreateDocEng (legacy)
 
-Sintomo: invio del rapportino fallito con `Arca HTTP 500` (ProblemDetails con
-`Id`) dopo circa 30 s; le chiamate leggere (es. POST con `newdocs` vuoto)
-rispondono invece subito. Sul Dev, dove il dettaglio è esposto, l'eccezione è:
-
-```text
-System.InvalidOperationException: Timeout scaduto. Il tempo disponibile è
-scaduto prima di aver ottenuto la connessione dal pool... tutte le connessioni
-dal pool erano in uso ed era già stata raggiunta la dimensione massima del pool.
-   at Arca.Services.BLS.BLSService.Check()
-   at Arca.Services.Middleware.ArcaMiddleware.Invoke(...)
-```
-
-Non è un problema di payload, credenziali o rete: ArcaWeb non ha connessioni SQL
-liberamente disponibili (leak o `Max Pool Size` troppo basso).
-
-Rimedio immediato, su `SRV2022`:
-
-1. IIS Manager → **Application Pools** → pool di `PMISOFTWARE` → **Recycle**.
-2. In alternativa, da PowerShell **amministratore**:
-   ```powershell
-   & "$env:windir\System32\inetsrv\appcmd.exe" list apppool
-   & "$env:windir\System32\inetsrv\appcmd.exe" recycle apppool "<nome-pool>"
-   ```
-   Evitare `iisreset` se basta il recycle del singolo pool.
-3. Riprovare **una** volta l'invio del rapportino.
-
-Se il problema si ripete:
-
-- tenere `ARCA_WEB_RETRIES=0` finché non è stabile (ogni tentativo fallito può
-  peggiorare l'esaurimento);
-- aumentare `Max Pool Size` nella connection string di `appsettings.json` di
-  ArcaWeb (es. `Max Pool Size=200`) e riciclare il pool;
-- segnalare a Wolters Kluwer: possibile mancato rilascio delle connessioni in
-  `BLSService.Check` / `SqlConnectionFactory`.
-
-## Limiti noti
-
-> [!warning] CreateDocEng non aggiorna e non cancella
-> - Un documento creato per errore va gestito da Arca.
-> - Se un ticket viene riaperto dopo l'invio, le nuove ore non finiscono nel
->   documento già creato: serve una decisione di processo (nuovo documento di
->   integrazione).
-> - Se Arca ha creato il documento ma la risposta si perde (timeout), un retry
->   può duplicarlo. `notepiede` contiene `RAP-…`/ticket per riconciliare.
-> - L'eliminazione del ticket è bloccata quando esiste un documento Arca
->   inviato, per non perdere il mapping.
+Non usato dai rapportini. Per riferimento: `POST
+/factory/api_internal/dotes/CreateDocuments` richiede HTTP Basic con utente web
+abilitato a `LicF_Web_Documenti` e un **handshake a due passi** (prima chiamata
+`200 Authorized.` + cookie `ArcadyaSessionId`, seconda con cookie che esegue il
+BIZ). Soffre inoltre del pool SQL esaurito lato ArcaWeb (timeout ~30 s),
+risolvibile riciclando l'application pool.
 
 ## Collegamenti
 

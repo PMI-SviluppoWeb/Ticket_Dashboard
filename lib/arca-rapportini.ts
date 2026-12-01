@@ -9,7 +9,9 @@ import { postCreateDocument } from "./arca-rapportini-client";
 import type { Rapportino, StatoArcaRapportino } from "./types";
 
 // ===========================================================================
-// Invio del rapportino ad Arca (documento V05) con CreateDocEng.
+// Invio del rapportino ad Arca (documento V05) tramite la API pubblica
+// (X-Api-Key): POST dbo_DOTes + POST dbo_DORig. Numerazione, esercizio e
+// totali li gestisce Arca (trigger).
 //
 // Regole:
 // - si invia solo un rapportino `confermato`: la chiusura ticket crea la bozza,
@@ -19,9 +21,7 @@ import type { Rapportino, StatoArcaRapportino } from "./types";
 // - successo: salva id_dotes/numero_doc e porta il rapportino a `esportato`;
 // - errore: resta `confermato`, si salva il messaggio e si puo' ritentare.
 //
-// CreateDocEng non espone update/delete: un documento creato per errore va
-// gestito da Arca. Il numero del rapportino resta in `notepiede` per la
-// riconciliazione manuale.
+// Il numero del rapportino resta in `notepiede` per la riconciliazione.
 // ===========================================================================
 
 const STALE_IN_CORSO_MS = 10 * 60_000;
@@ -130,7 +130,7 @@ export async function inviaRapportinoAdArca(
   }
 
   const cfg = arcaConfig();
-  if (!cfg.baseUrl || !cfg.user || !cfg.password) {
+  if (!cfg.apiBaseUrl || !cfg.apiKey) {
     await db
       .prepare(
         `UPDATE rapportini SET arca_stato = 'da_configurare', arca_errore = NULL
@@ -142,7 +142,7 @@ export async function inviaRapportinoAdArca(
       stato: "da_configurare",
       rapportino: await getRapportino(id),
       errore:
-        "Arca non configurata: imposta ARCA_WEB_BASE_URL, ARCA_WEB_USER e ARCA_WEB_PASSWORD.",
+        "Arca non configurata: imposta ARCA_API_BASE_URL e ARCA_API_KEY.",
     };
   }
 

@@ -6,7 +6,7 @@ tags:
   - riferimento
   - ambiente
 aggiornato: 2026-12-01
-commit: c2cd2e7
+commit: 4019b80
 ---
 
 
@@ -20,18 +20,18 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | --- | --- | --- |
 | `AI_MODEL_DEFAULT` | — | sì |
 | `APP_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
-| `ARCA_API_BASE_URL` | `.env.example` | sì |
-| `ARCA_API_KEY` | `.env.example` | sì |
+| `ARCA_API_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_API_KEY` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_RAPPORTINI_AUTO` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_RAPPORTINO_ARTICOLO` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_RAPPORTINO_CD_DO` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_RAPPORTINO_PREZZO` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_WEB_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
-| `ARCA_WEB_CREATE_DOC_PATH` | `.env.example`, `.env.docker.example` | sì |
-| `ARCA_WEB_PASSWORD` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_CREATE_DOC_PATH` | `.env.example`, `.env.docker.example` | — |
+| `ARCA_WEB_PASSWORD` | `.env.example`, `.env.docker.example` | — |
 | `ARCA_WEB_RETRIES` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_WEB_TIMEOUT_MS` | `.env.example`, `.env.docker.example` | sì |
-| `ARCA_WEB_USER` | `.env.example`, `.env.docker.example` | sì |
+| `ARCA_WEB_USER` | `.env.example`, `.env.docker.example` | — |
 | `DB_TRACE` | — | sì |
 | `EMAIL_AUTOMATICHE_DISATTIVATE` | `.env.example`, `.env.docker.example` | sì |
 | `EMAIL_FROM` | `.env.example`, `.env.docker.example` | sì |

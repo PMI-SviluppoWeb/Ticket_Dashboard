@@ -2,15 +2,15 @@ import "server-only";
 import type { StatoArcaRapportino } from "./types";
 
 // ===========================================================================
-// Configurazione dell'integrazione ArcaWeb per la creazione dei rapportini
-// (BIZ CreateDocEng, documento V05).
+// Configurazione dell'integrazione Arca per i rapportini (documento V05).
+//
+// La creazione avviene tramite la **API pubblica Arca** (header X-Api-Key):
+// niente utente web ne' sessione. Servono solo ARCA_API_BASE_URL e
+// ARCA_API_KEY. Le vecchie env ARCA_WEB_* non sono piu' necessarie.
 //
 // Le credenziali vivono SOLO nell'ambiente del server: questo modulo non deve
 // essere importato da un Client Component. `arcaConfigurato()` espone solo un
-// booleano; la password non esce mai da qui.
-//
-// CreateDocEng usa HTTP Basic (utente web ArcaWeb), NON la API key OData usata
-// dalla sync clienti. Sono due autenticazioni diverse.
+// booleano; la chiave non esce mai da qui.
 //
 // NB: le env sono lette con accesso diretto `process.env.NOME` (non con una
 // variabile) cosi' lo script docs:riferimenti le vede e le elenca.
@@ -19,10 +19,8 @@ import type { StatoArcaRapportino } from "./types";
 export type ArcaAutoMode = "confirm" | "off";
 
 export interface ArcaConfig {
-  baseUrl: string;
-  user: string;
-  password: string;
-  createDocPath: string;
+  apiBaseUrl: string;
+  apiKey: string;
   cdDo: string;
   articolo: string;
   prezzo: number | null;
@@ -45,24 +43,26 @@ function numero(
   return Math.min(max, Math.max(min, n));
 }
 
-// Base dell'installazione ArcaWeb, senza `/api` finale. Se non e' impostata
-// esplicitamente si prova a ricavarla da ARCA_API_BASE_URL (la sync clienti
-// usa .../PMISOFTWARE/api; CreateDocEng sta su .../PMISOFTWARE).
+// Base dell'installazione ArcaWeb, senza `/api` finale. Usata solo come
+// fallback se manca ARCA_API_BASE_URL.
 export function arcaBaseUrl(): string {
   const esplicito = testo(process.env.ARCA_WEB_BASE_URL);
   const grezzo = esplicito || testo(process.env.ARCA_API_BASE_URL);
   return grezzo.replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
+export function arcaApiBaseUrl(): string {
+  const esplicito = testo(process.env.ARCA_API_BASE_URL);
+  if (esplicito) return esplicito.replace(/\/+$/, "");
+  const base = arcaBaseUrl();
+  return base ? `${base}/api` : "";
+}
+
 export function arcaConfig(): ArcaConfig {
   const prezzoRaw = Number.parseFloat(testo(process.env.ARCA_RAPPORTINO_PREZZO));
   return {
-    baseUrl: arcaBaseUrl(),
-    user: testo(process.env.ARCA_WEB_USER),
-    password: testo(process.env.ARCA_WEB_PASSWORD),
-    createDocPath:
-      testo(process.env.ARCA_WEB_CREATE_DOC_PATH) ||
-      "/factory/api_internal/dotes/CreateDocuments",
+    apiBaseUrl: arcaApiBaseUrl(),
+    apiKey: testo(process.env.ARCA_API_KEY),
     cdDo: testo(process.env.ARCA_RAPPORTINO_CD_DO) || "V05",
     articolo: testo(process.env.ARCA_RAPPORTINO_ARTICOLO) || "INT",
     prezzo: Number.isFinite(prezzoRaw) && prezzoRaw > 0 ? prezzoRaw : null,
@@ -73,7 +73,7 @@ export function arcaConfig(): ArcaConfig {
 
 export function arcaConfigurato(): boolean {
   const cfg = arcaConfig();
-  return !!(cfg.baseUrl && cfg.user && cfg.password);
+  return !!(cfg.apiBaseUrl && cfg.apiKey);
 }
 
 export function statoArcaIniziale(): StatoArcaRapportino {

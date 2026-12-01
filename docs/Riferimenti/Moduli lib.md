@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-01
-commit: c2cd2e7
+commit: 4019b80
 ---
 
 
@@ -25,10 +25,10 @@ Moduli server/client di `lib/` (78). La descrizione e' il primo commento del fil
 | `lib/ai-provider.ts` | =========================================================================== Provider AI parametrico per l'esecuzione degli agenti.  Due backend con lo STESSO formato di risposta (OpenAI Chat Completions):   - "hermes"    → Hermes Agent (API server… |
 | `lib/allegati.ts` | Tipi di allegato ammessi e regole di visualizzazione.  Il MIME NON si prende mai dal client: un file .html dichiarato "image/png" verrebbe servito come immagine, ma alcuni browser lo annusano comunque come HTML ed eseguono lo script. Qui il tipo si deriva… |
 | `lib/api-cache.ts` | =========================================================================== Cache delle risposte GET, in memoria di scheda.  Perche' esiste: ogni pagina fa la propria `fetch` in `useEffect`, e tornare su una pagina gia' visitata significa rifare il giro… |
-| `lib/arca-config.ts` | =========================================================================== Configurazione dell'integrazione ArcaWeb per la creazione dei rapportini (BIZ CreateDocEng, documento V05).  Le credenziali vivono SOLO nell'ambiente del server: questo modulo non… |
-| `lib/arca-rapportini-client.ts` | =========================================================================== Client HTTP per CreateDocEng (documento V05).  Modulo SENZA `server-only` e senza DB: riceve la configurazione e il payload gia' costruiti. Cosi' e' testabile con un server HTTP… |
+| `lib/arca-config.ts` | =========================================================================== Configurazione dell'integrazione Arca per i rapportini (documento V05).  La creazione avviene tramite la **API pubblica Arca** (header X-Api-Key): niente utente web ne' sessione.… |
+| `lib/arca-rapportini-client.ts` | =========================================================================== Client per la creazione del rapportino (documento V05) tramite la **API pubblica Arca** (header X-Api-Key), senza utente web ne' sessione.  Flusso verificato:   1) GET… |
 | `lib/arca-rapportini-payload.ts` | =========================================================================== Costruzione del payload CreateDocEng e lettura della risposta Arca.  Funzioni PURE: nessun accesso a env, DB o rete. Cosi' si possono testare senza credenziali e senza toccare… |
-| `lib/arca-rapportini.ts` | =========================================================================== Invio del rapportino ad Arca (documento V05) con CreateDocEng.  Regole: - si invia solo un rapportino `confermato`: la chiusura ticket crea la bozza,   la conferma e' il punto in… |
+| `lib/arca-rapportini.ts` | =========================================================================== Invio del rapportino ad Arca (documento V05) tramite la API pubblica (X-Api-Key): POST dbo_DOTes + POST dbo_DORig. Numerazione, esercizio e totali li gestisce Arca (trigger).… |
 | `lib/attivita.ts` | =========================================================================== ATTENZIONE — QUESTO MODULO E' IL PUNTO DI AGGANCIO DELLA SINCRONIZZAZIONE VERSO GOOGLE CALENDAR.  insertAttivita / updateAttivita / deleteAttivita chiamano la sincronizzazione e… |
 | `lib/auth.ts` | PBKDF2: 600k iterazioni (OWASP 2024) per gli hash nuovi. Gli hash storici (100k) restano validi e vengono ricalcolati automaticamente al primo login riuscito, senza richiedere un reset password a nessuno. |
 | `lib/autoconfig.ts` | =========================================================================== Auto-scoperta impostazioni IMAP/SMTP da un semplice indirizzo email (stile Outlook/Thunderbird): l'utente non inserisce mai host e porte.  Pipeline a cascata, in ordine:   1.… |

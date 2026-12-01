@@ -9,7 +9,7 @@ tags:
   - operativita
   - docker
   - proxmox
-verificato_al_commit: c2cd2e7
+verificato_al_commit: 4019b80
 created: 2026-11-30
 ---
 
@@ -191,30 +191,32 @@ docker compose up -d --build
 
 ## 9. Configurazione Arca
 
-Le variabili tipiche:
+Le variabili necessarie (API pubblica Arca):
 
 ```env
-ARCA_WEB_BASE_URL=http://srv2022/PMISOFTWARE
-ARCA_WEB_USER=Enzo
-ARCA_WEB_PASSWORD=••••••••
+ARCA_API_BASE_URL=http://srv2022/PMISOFTWARE/api
+ARCA_API_KEY=••••••••
 # ARCA_RAPPORTINO_PREZZO=80
 ARCA_WEB_TIMEOUT_MS=30000
 ```
 
-- `ARCA_WEB_BASE_URL` può essere omessa se `ARCA_API_BASE_URL` è presente: l'app toglie `/api`.
-- `ARCA_WEB_USER`/`ARCA_WEB_PASSWORD` sono le credenziali **ArcaWeb**, non `ARCA_API_KEY` e non l'utente SQL.
+- `ARCA_API_BASE_URL` è la base della **API pubblica**, con `/api` finale.
+- `ARCA_API_KEY` deve avere i permessi di scrittura su `dbo_DOTes`/`dbo_DORig` e
+  di lettura su `dbo_DOTes_Defaults`/`dbo_dorig_defaults`.
+- `ARCA_WEB_*` (utente web, password, `CreateDocEng`) **non servono più** per i
+  rapportini: restano solo come percorso legacy.
 - Dettagli e payload: [[Integrazioni/Arca - Rapportini|Arca - Rapportini]].
 
 Verifica che l'app abbia caricato la configurazione:
 
 ```bash
 docker exec ticket-dashboard tsx scripts/arca-rapportino-dry-run.ts RAP-953978
+docker exec ticket-dashboard node -e 'fetch(process.env.ARCA_API_BASE_URL+"/dbo_CF?$top=1",{headers:{"X-Api-Key":process.env.ARCA_API_KEY}}).then(async r=>console.log(r.status,(await r.text()).slice(0,120))).catch(e=>console.log("ERR",e.message))'
 ```
 
-Se il dry-run dice `Cliente senza codice Arca (cd_cf)`, il problema è l'anagrafica, non le credenziali.
+Se il dry-run dice `Cliente senza codice Arca (cd_cf)`, il problema è l'anagrafica.
 
-Se compare `Arca non ha risposto entro … ms`, misura la latenza di ArcaWeb
-**dall'interno del container** (una 401 va bene: conta il tempo di risposta):
+Se compare `Arca non ha risposto entro … ms`, misura la latenza dal container:
 
 ```bash
 docker exec ticket-dashboard sh -c \
@@ -231,7 +233,7 @@ il container con la procedura del punto 5.
 | `docker: command not found` | sei nel LXC sbagliato | `pct list` / verifica l'host Docker |
 | `No such container: ticket-dashboard` | nome diverso o LXC sbagliato | `docker ps -a` e usa il nome reale |
 | Env modificate ma l'app non cambia | container non ricreato | `docker compose up -d --force-recreate` |
-| Env presenti ma Arca “da configurare” | manca `ARCA_WEB_BASE_URL`/`ARCA_API_BASE_URL` | impostare la base o l'API base |
+| Env presenti ma Arca “da configurare” | mancano `ARCA_API_BASE_URL`/`ARCA_API_KEY` | impostare base API e chiave |
 | `localhost` non raggiunge Arca | dentro il container `localhost` è il container | usare host/IP o `host.docker.internal` |
 | Worker non processa email | worker morto, UID fallito, UIDVALIDITY cambiata, email fuori INBOX, cursore oltre il massimo | [[Operatività/Recuperare email non importate\|Recuperare email non importate]] |
 | `403/401` su ArcaWeb | utente/password o `LicF_Web_Documenti` | verificare utente e licenza |
