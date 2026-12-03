@@ -153,7 +153,7 @@ function PannelloCalendarioDashboard({
       <SectionBar titolo="Calendario" icona={CalendarIcon} conteggio={loading ? undefined : eventi.length}>
         <Link
           href="/calendario"
-          className="flex items-center gap-1 rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+          className="flex items-center gap-1 rounded-full border border-white/70 bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro"
         >
           Apri
           <ArrowRightIcon className="h-3 w-3" />
@@ -192,22 +192,25 @@ function PannelloCalendarioDashboard({
           ) : error && eventi.length === 0 ? (
             <p className="px-4 py-6 text-center text-xs text-stato-urgenza-testo">{error}</p>
           ) : impegniGiorno.length > 0 ? (
-            <div className="divide-y divide-crema-bordo">
+            <div className="space-y-1 p-2">
               {impegniGiorno.map((e) => (
                 <RigaEvento key={e.id} evento={e} nomeOperatore={nomeOperatore} />
               ))}
             </div>
           ) : (
             <div>
-              <p className="px-4 py-4 text-center text-xs text-caldo-testo">
-                Nessun impegno in questa giornata.
-              </p>
+              <div className="flex flex-col items-center gap-2 px-4 py-5 text-center">
+                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-lime/25 text-lime-testo">
+                  <CalendarIcon className="h-5 w-5" />
+                </span>
+                <p className="text-xs text-caldo-testo">Nessun impegno in questa giornata.</p>
+              </div>
               {prossimi.length > 0 && (
                 <>
                   <p className="border-y border-crema-bordo bg-crema-scuro/50 px-4 py-1.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-caldo-testo">
                     Prossimi impegni
                   </p>
-                  <div className="divide-y divide-crema-bordo">
+                  <div className="space-y-1 p-2">
                     {prossimi.map((e) => (
                       <RigaEvento key={e.id} evento={e} mostraGiorno nomeOperatore={nomeOperatore} />
                     ))}
@@ -248,7 +251,7 @@ function RigaEvento({
   return (
     <Link
       href={href}
-      className="flex items-start gap-2.5 px-4 py-2.5 transition-colors duration-200 hover:bg-crema-scuro"
+      className="flex items-start gap-2.5 rounded-xl border border-transparent px-2.5 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70"
     >
       <span
         className={`tabular w-10 shrink-0 pt-0.5 text-xs ${

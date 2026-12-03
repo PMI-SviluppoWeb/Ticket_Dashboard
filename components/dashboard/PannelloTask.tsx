@@ -309,7 +309,7 @@ export default function PannelloTask({
         <div
           role="group"
           aria-label="Vista delle task"
-          className="flex items-center gap-0.5 rounded-full border border-crema-contorno bg-white p-0.5"
+          className="flex items-center gap-0.5 rounded-full border border-white/70 bg-white/70 p-0.5 shadow-sm"
         >
           <button
             type="button"
@@ -320,7 +320,7 @@ export default function PannelloTask({
             className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ${
               vista === "card"
                 ? "bg-inchiostro text-white"
-                : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                : "text-caldo-testo hover:bg-white hover:text-inchiostro"
             }`}
           >
             <GridIcon className="h-3.5 w-3.5" />
@@ -334,7 +334,7 @@ export default function PannelloTask({
             className={`flex h-7 w-7 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 ${
               vista === "elenco"
                 ? "bg-inchiostro text-white"
-                : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                : "text-caldo-testo hover:bg-white hover:text-inchiostro"
             }`}
           >
             <ListChecksIcon className="h-3.5 w-3.5" />
@@ -347,7 +347,7 @@ export default function PannelloTask({
           <div
             role="group"
             aria-label="Ambito delle task"
-            className="flex rounded-full bg-crema-scuro p-0.5"
+            className="flex rounded-full bg-white/70 p-0.5 shadow-sm"
           >
             <button
               type="button"
@@ -381,7 +381,7 @@ export default function PannelloTask({
             value={filtro}
             onChange={(e) => setFiltro(e.target.value as Filtro)}
             aria-label="Filtra le task"
-            className="cursor-pointer appearance-none rounded-full border border-crema-contorno bg-white py-1 pl-2.5 pr-7 text-[11px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+            className="cursor-pointer appearance-none rounded-full border border-white/70 bg-white/70 py-1 pl-2.5 pr-7 text-[11px] font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
           >
             {FILTRI.map((f) => (
               <option key={f.id} value={f.id}>
@@ -441,7 +441,10 @@ export default function PannelloTask({
             <p className="text-xs text-caldo-testo">Usa il pulsante di aggiornamento per riprovare.</p>
           </div>
         ) : visibili.length === 0 ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 p-8 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime/25 text-lime-testo">
+              <ListChecksIcon className="h-6 w-6" />
+            </span>
             <p className="text-sm font-medium text-inchiostro">
               {lista.length === 0 ? "Nessuna task aperta" : "Nessuna task con questo filtro"}
             </p>
@@ -467,7 +470,7 @@ export default function PannelloTask({
             ))}
           </div>
         ) : (
-          <div className="divide-y divide-crema-bordo">
+          <div className="space-y-1 p-2">
             {visibili.map((t) => (
               <RigaTask
                 key={t.id}
@@ -616,7 +619,7 @@ function CardTask({
 
   return (
     <div
-      className={`flex min-h-[92px] flex-col rounded-control border p-3 transition-all duration-200 ${tinta}`}
+      className={`flex min-h-[92px] flex-col rounded-2xl border p-3 transition-all duration-200 ${tinta}`}
     >
       <div className="flex items-start gap-2">
         <BottoneCompleta task={task} azioni={azioni} />
@@ -661,7 +664,7 @@ function RigaTask({
   const scadenza = etichettaScadenza(task.data_scadenza, task.in_ritardo);
 
   return (
-    <div className="flex items-start gap-3 px-4 py-2.5 transition-colors duration-200 hover:bg-crema-scuro">
+    <div className="flex items-start gap-3 rounded-xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70">
       <BottoneCompleta task={task} azioni={azioni} />
       <div className="min-w-0 flex-1">
         <Link
