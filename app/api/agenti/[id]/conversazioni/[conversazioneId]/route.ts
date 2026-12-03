@@ -48,12 +48,13 @@ export async function GET(
         { status: 404 }
       );
     }
-    // I turni sono il log delle esecuzioni: input = messaggio utente,
-    // output = risposta dell'agente.
+    // La conversazione è già verificata come dell'operatore (o admin): si
+    // filtra comunque per operatore per una difesa in profondità.
     const messaggi = await listaEsecuzioni(
       params.id,
       200,
-      conversazione.id
+      conversazione.id,
+      auth.operatore.ruolo === "admin" ? undefined : auth.operatore.id
     );
     return NextResponse.json({ conversazione, messaggi });
   } catch (err) {

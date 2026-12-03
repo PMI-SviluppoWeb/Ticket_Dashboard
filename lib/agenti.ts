@@ -425,20 +425,35 @@ const SELECT_ESECUZIONI = `SELECT id, agente_id, input_utente, output, stato, er
 export async function listaEsecuzioni(
   agenteId: string,
   limit = 50,
-  conversazioneId?: string
+  conversazioneId?: string,
+  // Se valorizzato, limita alle esecuzioni di QUESTO operatore. Le route
+  // aperte ai non-admin lo passano sempre: un agente di libreria e' usabile da
+  // tutti, ma il log dei turni (input/output/contesto) e' di chi li ha fatti.
+  operatoreId?: string
 ): Promise<AgenteEsecuzione[]> {
+  const filtri: string[] = ["agente_id = ?"];
+  const args: Array<string | number> = [agenteId];
+  if (conversazioneId) {
+    filtri.push("conversazione_id = ?");
+    args.push(conversazioneId);
+  }
+  if (operatoreId) {
+    filtri.push("operatore_id = ?");
+    args.push(operatoreId);
+  }
+  const where = filtri.join(" AND ");
   const rows = conversazioneId
     ? await db
         .prepare(
-          `${SELECT_ESECUZIONI} WHERE agente_id = ? AND conversazione_id = ?
+          `${SELECT_ESECUZIONI} WHERE ${where}
            ORDER BY data_creazione ASC LIMIT ?`
         )
-        .all([agenteId, conversazioneId, limit])
+        .all([...args, limit])
     : await db
         .prepare(
-          `${SELECT_ESECUZIONI} WHERE agente_id = ? ORDER BY data_creazione DESC LIMIT ?`
+          `${SELECT_ESECUZIONI} WHERE ${where} ORDER BY data_creazione DESC LIMIT ?`
         )
-        .all([agenteId, limit]);
+        .all([...args, limit]);
   return (rows as unknown as EsecuzioneRow[]).map(aTipoEsecuzione);
 }
 

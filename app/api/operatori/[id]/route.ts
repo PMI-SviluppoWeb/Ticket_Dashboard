@@ -58,9 +58,18 @@ export async function DELETE(
     const auth = await richiediOperatore(request, { ruolo: "admin" });
     if (!auth.ok) return auth.risposta;
     const { id } = await params;
-
     const body = await request.json().catch(() => ({}));
     const { attivo, permanente } = body as { attivo?: boolean; permanente?: boolean };
+
+    // Un admin non può disattivare o eliminare sé stesso: resterebbe fuori
+    // dall'app senza un altro admin a riabilitarlo.
+    const disattivaSeStesso = id === auth.operatore.id && attivo !== true;
+    if (disattivaSeStesso) {
+      return NextResponse.json(
+        { error: "Non puoi disattivare o eliminare il tuo stesso account." },
+        { status: 400 }
+      );
+    }
 
     if (permanente) {
       await deleteOperator(id);

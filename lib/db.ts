@@ -565,6 +565,9 @@ CREATE INDEX IF NOT EXISTS idx_chiavi_api_attiva ON chiavi_api (attiva);
 
 -- Idempotenza delle chiamate macchina: la stessa Idempotency-Key restituisce
 -- la risposta gia' prodotta invece di creare un doppione (es. retry del bot).
+-- La colonna chiave e' COMPOSTA lato codice come "<chiave_api_id>:<Idempotency-Key>":
+-- cosi' due bot che per caso scelgono la stessa stringa non si vedono la
+-- risposta l'uno dell'altro, senza dover cambiare la PK su DB esistenti.
 CREATE TABLE IF NOT EXISTS chiavi_idempotenza (
   chiave         TEXT PRIMARY KEY,
   risposta       TEXT NOT NULL,
@@ -795,6 +798,32 @@ async function initSchema(): Promise<void> {
       "ALTER TABLE agenti_esecuzioni ADD COLUMN traccia TEXT"
     );
   } catch { /* Column already exists */ }
+  // Isolamento per credenziale: il ticket creato da una chiave API macchina
+  // ricorda la chiave, cosi' un'altra chiave non puo' leggerlo/scriverlo.
+  // NULL = ticket creato da UI/email/webhook (nessuna chiave associata).
+  try {
+    await getClient().execute("ALTER TABLE tickets ADD COLUMN created_by_key_id TEXT");
+  } catch { /* Column already exists */ }
+  try {
+    await getClient().execute(
+      "CREATE INDEX IF NOT EXISTS idx_tickets_created_by_key ON tickets (created_by_key_id)"
+    );
+  } catch { /* Index already exists */ }
+  // Backfill dei ticket WhatsApp creati prima di created_by_key_id. Si esegue
+  // solo quando esiste UNA sola chiave API attiva: in quel caso è certo che
+  // siano stati creati da lei (installazione a bot singolo). Con più chiavi
+  // non si indovina: restano NULL e la route li nega (default sicuro).
+  // Idempotente: dopo il primo giro non restano righe NULL da aggiornare.
+  try {
+    await getClient().execute(
+      `UPDATE tickets SET created_by_key_id = (
+         SELECT id FROM chiavi_api WHERE attiva = 1
+       )
+       WHERE created_by_key_id IS NULL
+         AND canale = 'whatsapp'
+         AND (SELECT COUNT(*) FROM chiavi_api WHERE attiva = 1) = 1`
+    );
+  } catch { /* Tabella/chiavi non ancora presenti: nessun backfill */ }
 
   // --- Fase 1: colonne additive (sempre, come le ALTER sopra) ---
   // `versione_sessione` sta nel JWT: incrementarla revoca tutte le sessioni

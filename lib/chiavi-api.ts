@@ -2,6 +2,9 @@ import "server-only";
 import { createHash, randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { db } from "./db";
+import { componiChiaveIdempotenza } from "./chiavi-api-regole";
+
+export { ticketAppartieneAChiave } from "./chiavi-api-regole";
 
 // ===========================================================================
 // Chiavi API macchina (bot WhatsApp su Hermes).
@@ -207,15 +210,25 @@ export async function richiediChiaveApi(
 
 // ---------------------------------------------------------------------------
 // Idempotenza
+//
+// La chiave di idempotenza salvata è COMPOSTA: "<chiave_api_id>:<Idempotency-Key>".
+// Due bot diversi che scelgono per caso la stessa stringa non devono ricevere
+// la risposta l'uno dell'altro. La PK della tabella resta `chiave` (compatibile
+// con i DB esistenti): cambia solo il valore che ci scriviamo.
 // ---------------------------------------------------------------------------
 
+function chiaveIdempotenza(chiaveApiId: string, idempotencyKey: string): string {
+  return componiChiaveIdempotenza(chiaveApiId, idempotencyKey);
+}
+
 export async function rispostaIdempotente(
-  chiave: string | null
+  chiaveApiId: string,
+  idempotencyKey: string | null
 ): Promise<NextResponse | null> {
-  if (!chiave) return null;
+  if (!chiaveApiId || !idempotencyKey) return null;
   const row = await db
     .prepare(`SELECT risposta FROM chiavi_idempotenza WHERE chiave = ?`)
-    .get(chiave);
+    .get(chiaveIdempotenza(chiaveApiId, idempotencyKey));
   if (!row) return null;
   try {
     return NextResponse.json(JSON.parse(String(row.risposta)));
@@ -225,10 +238,11 @@ export async function rispostaIdempotente(
 }
 
 export async function salvaRispostaIdempotente(
-  chiave: string | null,
+  chiaveApiId: string,
+  idempotencyKey: string | null,
   payload: unknown
 ): Promise<void> {
-  if (!chiave) return;
+  if (!chiaveApiId || !idempotencyKey) return;
   try {
     await db
       .prepare(
@@ -237,7 +251,7 @@ export async function salvaRispostaIdempotente(
          ON CONFLICT (chiave) DO NOTHING`
       )
       .run({
-        chiave,
+        chiave: chiaveIdempotenza(chiaveApiId, idempotencyKey),
         risposta: JSON.stringify(payload),
         data_creazione: new Date().toISOString(),
       });
@@ -245,3 +259,8 @@ export async function salvaRispostaIdempotente(
     /* ignore */
   }
 }
+
+// ---------------------------------------------------------------------------
+// Isolamento per credenziale: la regola vive in lib/chiavi-api-regole.ts
+// (modulo puro, testabile) ed è re-esportata in cima a questo file.
+// ---------------------------------------------------------------------------

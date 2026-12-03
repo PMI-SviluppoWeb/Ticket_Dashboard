@@ -48,7 +48,14 @@ export async function POST(request: Request) {
         nome: String(body.nome ?? ""),
         descrizione: typeof body.descrizione === "string" ? body.descrizione : undefined,
         ruolo: body.ruolo,
-        modello: typeof body.modello === "string" ? body.modello : undefined,
+        // Il modello lo sceglie solo l'admin: gli agenti operatore devono
+        // stare sul modello approvato, altrimenti la scelta del modello
+        // diventa un canale verso un endpoint AI arbitrario (dati clienti).
+        modello: isAdmin
+          ? typeof body.modello === "string"
+            ? body.modello
+            : undefined
+          : undefined,
         system_prompt: String(body.system_prompt ?? ""),
         istruzioni_default:
           typeof body.istruzioni_default === "string" ? body.istruzioni_default : undefined,
@@ -57,7 +64,9 @@ export async function POST(request: Request) {
         strumenti: Array.isArray(body.strumenti)
           ? body.strumenti.filter((s): s is string => typeof s === "string")
           : undefined,
-        provider: body.provider,
+        // Un operatore non può forzare un provider specifico (in particolare
+        // Hermes, che ha accesso a un terminale): resta su "auto".
+        provider: isAdmin ? body.provider : undefined,
         attivo: body.attivo,
         visibilita,
       },

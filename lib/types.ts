@@ -62,6 +62,9 @@ export interface Ticket {
   preso_in_carico_il?: string | null;
   canale?: string;
   eliminato_il?: string | null;
+  // Chiave API macchina che ha creato il ticket (NULL se creato da UI/email/
+  // webhook). Serve a impedire che una chiave legga o scriva ticket di un'altra.
+  created_by_key_id?: string | null;
   // Calcolata lato server dalla configurazione SLA.
   sla_evidenza?: "scaduto" | "in_scadenza" | null;
   messaggi: Message[];
@@ -96,6 +99,7 @@ export interface TicketRow {
   preso_in_carico_il?: string | null;
   canale?: string;
   eliminato_il?: string | null;
+  created_by_key_id?: string | null;
 }
 
 export interface TicketInput {
@@ -119,6 +123,9 @@ export interface TicketInput {
   operatore_id?: string | null;
   cliente_id?: string | null;
   creato_il?: string;
+  // Solo l'API macchina lo valorizza: identifica la chiave che ha creato il
+  // ticket, per isolare una chiave dall'altra.
+  created_by_key_id?: string | null;
 }
 
 export interface TicketUpdate {

@@ -31,7 +31,7 @@ const ROW_FIELDS = `
   data_creazione, data_aggiornamento, data_chiusura,
   data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
   operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
-  canale, eliminato_il
+  canale, eliminato_il, created_by_key_id
 `;
 
 // Senza i due testi lunghi (descrizione, note): le liste non li mostrano, e
@@ -43,7 +43,7 @@ const ROW_FIELDS_LIST = `
   data_creazione, data_aggiornamento, data_chiusura,
   data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
   operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
-  canale, eliminato_il
+  canale, eliminato_il, created_by_key_id
 `;
 
 function now(): string {
@@ -81,7 +81,8 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
               id, numero, cliente, contatto, telefono, email, modulo_software, sommario_problema,
               descrizione_dettagliata, priorita, stato, note, operatore,
               data_creazione, data_aggiornamento, data_chiusura,
-              canale, operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il
+              canale, operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
+              created_by_key_id
             ) VALUES (
               @id,
               COALESCE(@numero, 'TICK-' || printf('%06d', COALESCE(
@@ -89,7 +90,8 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
               @cliente, @contatto, @telefono, @email, @modulo_software, @sommario_problema,
               @descrizione_dettagliata, @priorita, 'NUOVO', @note, NULL,
               @data_creazione, @data_aggiornamento, NULL,
-              @canale, @operatore_id, @cliente_id, @creato_il, @creato_il, NULL, NULL
+              @canale, @operatore_id, @cliente_id, @creato_il, @creato_il, NULL, NULL,
+              @created_by_key_id
             )`,
       params: {
         id,
@@ -108,6 +110,7 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
         canale,
         operatore_id: input.operatore_id ?? null,
         cliente_id: input.cliente_id ?? null,
+        created_by_key_id: input.created_by_key_id ?? null,
         creato_il: creatoIso,
       },
     },

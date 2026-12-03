@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { richiediChiaveApi } from "@/lib/chiavi-api";
+import { richiediChiaveApi, ticketAppartieneAChiave } from "@/lib/chiavi-api";
 import { getTicket, getTicketByNumero, insertMessage, updateTicket } from "@/lib/tickets";
 import { createNotification } from "@/lib/notifications";
 import { registra } from "@/lib/registro";
@@ -24,7 +24,14 @@ export async function POST(
       const perNumero = await getTicketByNumero(params.id);
       if (perNumero) ticket = await getTicket(perNumero.id);
     }
-    if (!ticket || ticket.canale !== "whatsapp") {
+    // Ownership per credenziale: una chiave scrive solo nei ticket che ha
+    // creato lei. Altrimenti un bot compromesso potrebbe iniettare messaggi
+    // nelle conversazioni di un altro bot.
+    if (
+      !ticket ||
+      ticket.canale !== "whatsapp" ||
+      !ticketAppartieneAChiave(ticket, auth.chiave.id)
+    ) {
       return NextResponse.json({ error: "Ticket non trovato." }, { status: 404 });
     }
 
