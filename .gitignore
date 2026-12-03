@@ -18,6 +18,10 @@ uploads/
 .env
 .env*.local
 
+# DB locale di sviluppo usato dal branch di restyle (file generato, non versionato)
+dev-local.db
+dev-local.db-*
+
 # Screenshot e log
 screen/
 .design-shots/
