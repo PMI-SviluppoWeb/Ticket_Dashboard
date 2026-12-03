@@ -37,13 +37,13 @@ export default function TicketChiusura({
   onSalvaTempo,
 }: TicketChiusuraProps) {
   return (
-    <section className="rounded-panel border border-crema-contorno bg-white">
+    <section className="rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
       <div className="flex items-center gap-2 border-b border-crema-bordo px-5 py-3">
-        <span className="flex h-8 w-8 items-center justify-center rounded-control border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
           <ClockIcon className="h-4 w-4" />
         </span>
         <div>
-          <h2 className="text-sm font-bold text-inchiostro">Chiusura</h2>
+          <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">Chiusura</h2>
           <p className="text-xs text-caldo-testo">Ore e rapportino del ticket</p>
         </div>
       </div>
@@ -70,14 +70,14 @@ export default function TicketChiusura({
               value={tempoEffettivo}
               onChange={(e) => onTempo(e.target.value)}
               placeholder="es. 2:30"
-              className="tabular w-24 rounded-control border border-crema-contorno px-3 py-1.5 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+              className="tabular w-24 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
             />
             <span className="text-[10px] text-caldo-testo">ore:minuti</span>
             <button
               type="button"
               onClick={onSalvaTempo}
               disabled={savingTempo || !tempoEffettivo.trim()}
-              className="ml-auto cursor-pointer rounded-control bg-inchiostro px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+              className="ml-auto cursor-pointer rounded-full bg-inchiostro px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
             >
               {savingTempo ? "Salvo…" : "Salva"}
             </button>
@@ -162,7 +162,7 @@ export default function TicketChiusura({
               <div className="flex flex-wrap items-center gap-2">
                 <Link
                   href={`/rapportini/${rapportino.id}`}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-control bg-inchiostro px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3.5 py-1.5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo"
                 >
                   Apri rapportino
                 </Link>
@@ -171,7 +171,7 @@ export default function TicketChiusura({
                     type="button"
                     onClick={onGenera}
                     disabled={generando}
-                    className="cursor-pointer rounded-control border border-crema-contorno px-2.5 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:opacity-50"
+                    className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-white hover:text-inchiostro disabled:opacity-50"
                   >
                     {generando ? "Rigenero…" : "Rigenera dai dati"}
                   </button>

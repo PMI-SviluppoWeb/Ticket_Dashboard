@@ -78,7 +78,7 @@ export default function AssistenteTicket({
   }
 
   return (
-    <div className={embedded ? "" : "rounded-panel border border-crema-contorno bg-white p-4"}>
+    <div className={embedded ? "" : "rounded-card border border-white/70 bg-white/70 p-4 shadow-sm ring-1 ring-white/50"}>
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-caldo-testo">
@@ -96,7 +96,7 @@ export default function AssistenteTicket({
             type="button"
             disabled={loading !== null}
             onClick={() => esegui(a)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-crema-contorno px-2.5 py-1.5 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-xs font-medium text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-lime/20 hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading === a ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
             {ETICHETTE[a]}
@@ -105,7 +105,7 @@ export default function AssistenteTicket({
       </div>
 
       {errore && (
-        <p role="alert" className="mt-3 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-2 text-xs text-stato-urgenza-testo">
+        <p role="alert" className="mt-3 rounded-2xl border border-stato-urgenza-bordo bg-stato-urgenza-bg p-2.5 text-xs text-stato-urgenza-testo">
           {errore}
         </p>
       )}
@@ -117,7 +117,7 @@ export default function AssistenteTicket({
           ) : (
             <ul className="space-y-2">
               {simili.map((s) => (
-                <li key={s.id} className="rounded-control border border-crema-contorno px-3 py-2">
+                <li key={s.id} className="rounded-2xl border border-white/70 bg-white/70 px-3 py-2 shadow-sm">
                   <Link
                     href={`/tickets/${s.ticket_id}`}
                     className="text-xs font-semibold text-inchiostro underline-offset-2 hover:underline"
@@ -142,12 +142,12 @@ export default function AssistenteTicket({
             <button
               type="button"
               onClick={copia}
-              className="cursor-pointer rounded-control border border-crema-contorno px-2 py-1 text-[11px] font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+              className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-2.5 py-1 text-[11px] font-medium text-caldo-testo transition-colors duration-200 hover:bg-white hover:text-inchiostro"
             >
               {copiato ? "Copiato" : "Copia"}
             </button>
           </div>
-          <div className="mt-1 whitespace-pre-wrap rounded-control border border-crema-contorno bg-crema-scuro p-3 text-xs leading-relaxed text-inchiostro">
+          <div className="mt-1 whitespace-pre-wrap rounded-2xl border border-white/70 bg-white/70 p-3 text-xs leading-relaxed text-inchiostro">
             {risultato}
           </div>
         </div>

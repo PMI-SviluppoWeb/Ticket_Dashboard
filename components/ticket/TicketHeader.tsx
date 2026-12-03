@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { Priorita, StatoTicket, Ticket } from "@/lib/types";
 import {
   PRIORITY_LABELS,
@@ -139,6 +141,18 @@ export default function TicketHeader({
 }: TicketHeaderProps) {
   const assegnatoATe =
     !!ticket.operatore && ticket.operatore === currentUser?.nome;
+  const [copiato, setCopiato] = useState(false);
+
+  const copiaNumero = () => {
+    try {
+      void navigator.clipboard?.writeText(ticket.numero).then(() => {
+        setCopiato(true);
+        window.setTimeout(() => setCopiato(false), 1600);
+      });
+    } catch {
+      /* clipboard non disponibile */
+    }
+  };
 
   return (
     <header className="relative z-30 overflow-hidden rounded-card border border-white/70 bg-white/85 shadow-glass ring-1 ring-white/60 backdrop-blur-xl print:static print:bg-white print:shadow-none">
@@ -167,6 +181,14 @@ export default function TicketHeader({
         </button>
         <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/60" />
         <span className="tabular font-semibold text-inchiostro">{ticket.numero}</span>
+        <button
+          type="button"
+          onClick={copiaNumero}
+          aria-label="Copia numero ticket"
+          className="cursor-pointer rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-white hover:text-inchiostro"
+        >
+          {copiato ? "Copiato" : "Copia"}
+        </button>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[ticket.stato]}`}>
