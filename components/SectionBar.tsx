@@ -26,12 +26,12 @@ export default function SectionBar({
   children,
 }: SectionBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-crema-bordo px-5 py-3.5">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-crema-bordo/80 px-5 py-4">
       {/* `text-base`, non `text-sm`: nella reference i titoli di sezione hanno
           la stessa taglia dei titoli delle card, quindi a 14px la barra
           risultava timida e non reggeva il peso dei controlli accanto. A 16px
           resta chiaramente subordinata al titolo di pagina (36px). */}
-      <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-inchiostro">
+      <h2 className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight text-inchiostro">
         {Icona && <Icona className="h-4 w-4 shrink-0 text-caldo-testo" />}
         {titolo}
       </h2>
@@ -40,7 +40,7 @@ export default function SectionBar({
         // Il `tabular` tiene ferma la pillola quando il numero cambia: la
         // dashboard si aggiorna ogni 30s e senza cifre a larghezza fissa il
         // contatore ballerebbe spostando i controlli accanto.
-        <span className="tabular shrink-0 rounded-full bg-crema-scuro px-2.5 py-0.5 text-[11px] font-semibold text-caldo-testo">
+        <span className="tabular shrink-0 rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-semibold text-caldo-testo ring-1 ring-crema-contorno">
           {conteggio}
         </span>
       )}

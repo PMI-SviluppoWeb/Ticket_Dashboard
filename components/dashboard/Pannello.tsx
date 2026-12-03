@@ -19,7 +19,7 @@ export default function Pannello({ children, className = "", ariaLabel }: Pannel
   return (
     <section
       aria-label={ariaLabel}
-      className={`flex min-h-0 flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-soft ${className}`}
+      className={`flex min-h-0 flex-col overflow-hidden rounded-card border border-white/70 bg-white shadow-glass backdrop-blur-xl transition-shadow duration-300 hover:shadow-[0_28px_70px_-30px_rgba(23,32,48,0.4),0_6px_18px_-10px_rgba(23,32,48,0.16)] ${className}`}
     >
       {children}
     </section>

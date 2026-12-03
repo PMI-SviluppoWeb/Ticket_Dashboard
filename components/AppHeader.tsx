@@ -34,9 +34,9 @@ export default function AppHeader({ children, azioni, bersaglioTimer = null }: A
   const data = ora.toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" });
 
   return (
-    <header className="flex items-center gap-3 px-6 pb-1 pt-4">
-      <div className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-full bg-inchiostro py-1.5 pl-6 pr-1.5 text-white shadow-soft">
-        <span className="shrink-0 font-display text-base font-medium" suppressHydrationWarning>
+    <header className="flex flex-col gap-2 px-4 pb-2 pt-4 md:flex-row md:items-center md:gap-3 md:px-6 md:pt-5">
+      <div className="flex min-h-[52px] w-full min-w-0 items-center gap-3 rounded-[1.5rem] bg-inchiostro/95 py-1.5 pl-5 pr-1.5 text-white shadow-glass ring-1 ring-white/10 backdrop-blur-xl md:min-h-[56px] md:flex-1 md:pl-6">
+        <span className="shrink-0 font-display text-base font-medium tracking-tight md:text-lg" suppressHydrationWarning>
           {saluto(ora.getHours())}
         </span>
         <span
@@ -59,7 +59,7 @@ export default function AppHeader({ children, azioni, bersaglioTimer = null }: A
           <span className="hidden lg:inline">Sincronizzato</span>
         </span>
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:shrink-0 md:flex-nowrap">
         {azioni}
         <NotificationBell />
       </div>

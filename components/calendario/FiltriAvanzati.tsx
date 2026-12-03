@@ -39,19 +39,18 @@ export default function FiltriAvanzati({
     filtroProgetto || filtroCliente || filtroStato !== "TUTTE";
 
   return (
-    <div className="space-y-2.5 border-t border-crema-bordo pt-3">
-      <div className="flex items-center justify-between">
-        <span className={LABEL_CLASS}>Filtri avanzati</span>
-        {attivo && (
+    <div className="space-y-4">
+      {attivo && (
+        <div className="flex justify-end">
           <button
             type="button"
             onClick={onAzzera}
-            className="cursor-pointer text-[10px] font-semibold text-caldo-testo underline-offset-2 transition-colors duration-200 hover:text-inchiostro hover:underline"
+            className="cursor-pointer rounded-full border border-crema-contorno bg-white/70 px-3 py-1 text-[11px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
           >
-            Azzera
+            Azzera filtri
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Label che avvolge il select, senza htmlFor/id: il pannello viene
           montato due volte (colonna desktop e drawer mobile), e id duplicati

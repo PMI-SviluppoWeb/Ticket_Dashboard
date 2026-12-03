@@ -9,8 +9,8 @@ import CopilotDrawer from "@/components/copilot/CopilotDrawer";
 import CopilotTrigger from "@/components/copilot/CopilotTrigger";
 
 // Le rotte pubbliche non devono mostrare la chrome dell'app (sidebar, Copilot,
-// tab bar): il cliente che compila il questionario non ha una sessione.
-const PUBBLICHE = ["/questionario"];
+// tab bar): chi accede o compila il questionario non ha una sessione.
+const PUBBLICHE = ["/questionario", "/login"];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
@@ -20,7 +20,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (pubblica) {
     return (
-      <div className="fixed inset-0 overflow-y-auto bg-crema text-inchiostro">
+      <div className="fixed inset-0 overflow-y-auto text-inchiostro">
         {children}
       </div>
     );
