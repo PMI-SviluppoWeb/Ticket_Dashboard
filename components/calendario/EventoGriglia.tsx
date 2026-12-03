@@ -88,9 +88,9 @@ function EventoGriglia({
   };
 
   const classi = [
-    "absolute z-10 overflow-hidden rounded-control border text-left transition-opacity",
+    "absolute z-10 overflow-hidden rounded-control border text-left shadow-sm transition-[opacity,box-shadow,filter]",
     ORIGINE_STYLES[origine],
-    inEvidenza ? "opacity-40 ring-2 ring-inchiostro" : "hover:brightness-[0.99]",
+    inEvidenza ? "opacity-40 ring-2 ring-inchiostro" : "hover:shadow-[0_12px_26px_-16px_rgba(23,32,48,0.55)] hover:brightness-[0.99]",
     pos.continuaPrima ? "rounded-t-none" : "",
     pos.continuaDopo ? "rounded-b-none" : "",
   ]

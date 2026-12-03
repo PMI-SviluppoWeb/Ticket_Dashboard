@@ -322,11 +322,11 @@ function PannelloGoogle({
           { label: "In errore", valore: stato.conteggi.in_errore, classe: "text-stato-urgenza-testo" },
           { label: "Da rimuovere", valore: stato.conteggi.da_cancellare, classe: "text-stato-attesa-testo" },
         ].map((c) => (
-          <div key={c.label} className="rounded-control border border-crema-contorno bg-crema-scuro px-3 py-2">
+          <div key={c.label} className="rounded-2xl border border-crema-contorno bg-white/70 px-3.5 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
               {c.label}
             </p>
-            <p className={`text-lg font-bold ${c.classe}`}>{c.valore}</p>
+            <p className={`mt-1 font-display text-2xl font-semibold tabular tracking-tight ${c.classe}`}>{c.valore}</p>
           </div>
         ))}
       </div>
@@ -2002,7 +2002,7 @@ export default function CalendarioPage() {
                 stessa riga, i comandi che agiscono su quel periodo. E' una
                 striscia a sé, NON il contenitore della griglia: quella ha già
                 la sua card, e due bordi paralleli a 4px sono rumore. */}
-            <div className="mb-4 overflow-hidden rounded-card border border-crema-contorno bg-white">
+            <div className="mb-4 overflow-hidden rounded-card border border-crema-contorno bg-white shadow-glass ring-1 ring-white/50">
               <SectionBar
                 titolo={etichettaPeriodo(vista, riferimento)}
                 icona={CalendarIcon}

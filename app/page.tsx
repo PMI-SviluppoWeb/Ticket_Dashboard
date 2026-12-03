@@ -9,8 +9,7 @@ import { useOperatore } from "@/lib/operatore-client";
 import type { DashboardData, TicketListRow } from "@/lib/types";
 import { DEFAULT_FILTERS, type Filters } from "@/components/FiltersBar";
 import AppHeader from "@/components/AppHeader";
-import PageHeader from "@/components/PageHeader";
-import BarraSintesi from "@/components/BarraSintesi";
+import HeroSintesi from "@/components/dashboard/HeroSintesi";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import PannelloTicket from "@/components/dashboard/PannelloTicket";
 import PannelloCalendarioDashboard from "@/components/dashboard/PannelloCalendarioDashboard";
@@ -310,14 +309,11 @@ export default function Dashboard() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-        <PageHeader compatto titolo="Dashboard" />
-
-        {/* Una sola superficie per le sei misure: la fascia sostituisce le
-            vecchie card, che raccontavano solo ticket. */}
-        <BarraSintesi
+        <HeroSintesi
           sintesi={dashboard?.sintesi ?? null}
           generatoIl={dashboard?.generato_il ?? null}
           caricamento={caricamentoSintesi}
+          nome={currentOperator}
         />
 
         {/* Due errori separati: se cade la sintesi, i pannelli sotto
