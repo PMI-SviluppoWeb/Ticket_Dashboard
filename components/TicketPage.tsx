@@ -647,7 +647,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   if (loading && !ticket) {
     return (
-      <div className="flex h-full items-center justify-center bg-crema">
+      <div className="flex h-full items-center justify-center">
         <div className="flex items-center gap-3 text-caldo-testo">
           <span className="h-5 w-5 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
           <span className="text-sm font-medium">Caricamento ticket...</span>
@@ -658,7 +658,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   if (!ticket) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 bg-crema p-8">
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-8">
         <p className="text-sm text-caldo-testo">Ticket non trovato.</p>
         <button
           type="button"
@@ -675,7 +675,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const emailInviabile = emailInvocabile(ticket.email);
 
   return (
-    <div className="flex h-full flex-col bg-crema">
+    <div className="flex h-full flex-col">
       <main className="flex-1 overflow-y-auto px-6 py-6 print:h-auto print:overflow-visible lg:px-8">
         <div className="mx-auto max-w-[1500px] space-y-4">
           {error && (
@@ -746,11 +746,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
               {/* Note interne + note tecniche in un'unica card */}
               <section className="rounded-panel border border-crema-contorno bg-white">
                 <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-5 py-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
                     <BookIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-bold text-inchiostro">Note e allegati</h2>
+                    <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">Note e allegati</h2>
                     <p className="text-xs text-caldo-testo">
                       {ticket.note_tecniche.length}{" "}
                       {ticket.note_tecniche.length === 1 ? "nota tecnica" : "note tecniche"}
@@ -759,7 +759,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   <div
                     role="group"
                     aria-label="Tipo di note"
-                    className="flex rounded-full bg-crema-scuro p-1"
+                    className="flex rounded-full bg-white/70 p-1 shadow-sm"
                   >
                     <button
                       type="button"
