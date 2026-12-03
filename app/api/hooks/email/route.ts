@@ -19,6 +19,7 @@ import {
 } from "@/lib/threading";
 import { estensione, mimeDaNome, nomeOriginaleSicuro } from "@/lib/allegati";
 import { registra } from "@/lib/registro";
+import { corpoTroppoGrande } from "@/lib/http-guard";
 import type { Priorita } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -253,6 +254,13 @@ export async function POST(request: Request) {
     const segreto = verificaSegreto(request);
     if (!segreto.ok) {
       return NextResponse.json({ error: segreto.error }, { status: segreto.status });
+    }
+
+    // Il worker allega il contenuto base64 (fino a 10 MB per file): si consente
+    // un margine ampio, ma si rifiuta il caso enormemente fuori scala PRIMA di
+    // parsare il JSON.
+    if (corpoTroppoGrande(request, 25 * 1024 * 1024)) {
+      return NextResponse.json({ error: "Payload troppo grande." }, { status: 413 });
     }
 
     const email: IncomingEmail = await request.json();

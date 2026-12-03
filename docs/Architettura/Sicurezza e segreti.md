@@ -104,13 +104,10 @@ solo nomi e valori fittizi.
 ## Punti d'attenzione
 
 > [!warning] Da tenere d'occhio
-> - `ALLOWED_ORIGINS` nel middleware elenca la porta 3000, l'app gira su 3001.
-> - `GET /api/agenti/[id]/esecuzioni` non filtra per operatore: chi può usare un
->   agente di libreria vede le esecuzioni di tutti per quell'agente.
-> - `GET /api/tempi/bersaglio` non chiama `richiediOperatore`: è protetta solo
->   dal middleware (firma/scadenza JWT, non `attivo`/`versione_sessione`).
 > - Il download degli allegati arrivati via email (`allegati_messaggi`) non ha
 >   ancora un endpoint.
+> - Alcune rate limit (API macchina, questionario) sono in memoria: non sono
+>   globali su un deploy multi-istanza.
 
 ## Collegamenti
 

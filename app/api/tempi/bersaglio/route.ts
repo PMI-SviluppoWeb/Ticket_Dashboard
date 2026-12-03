@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listVociAttivita, listVociTicket } from "@/lib/tempi";
+import { richiediOperatore } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,12 @@ export const dynamic = "force-dynamic";
 // cartella. La lettura e' per bersaglio, non per operatore: il totale somma il
 // lavoro di tutti, come il resto dei riepiloghi del progetto.
 export async function GET(request: Request) {
+  // Prima la route era protetta solo dal middleware (firma/scadenza JWT), senza
+  // ricontrollare `attivo` e `versione_sessione`: un operatore disattivato
+  // restava valido qui. Ora si usa lo stesso guard delle altre API.
+  const auth = await richiediOperatore(request);
+  if (!auth.ok) return auth.risposta;
+
   const { searchParams } = new URL(request.url);
   const attivitaId = searchParams.get("attivita_id");
   const ticketId = searchParams.get("ticket_id");

@@ -809,21 +809,6 @@ async function initSchema(): Promise<void> {
       "CREATE INDEX IF NOT EXISTS idx_tickets_created_by_key ON tickets (created_by_key_id)"
     );
   } catch { /* Index already exists */ }
-  // Backfill dei ticket WhatsApp creati prima di created_by_key_id. Si esegue
-  // solo quando esiste UNA sola chiave API attiva: in quel caso è certo che
-  // siano stati creati da lei (installazione a bot singolo). Con più chiavi
-  // non si indovina: restano NULL e la route li nega (default sicuro).
-  // Idempotente: dopo il primo giro non restano righe NULL da aggiornare.
-  try {
-    await getClient().execute(
-      `UPDATE tickets SET created_by_key_id = (
-         SELECT id FROM chiavi_api WHERE attiva = 1
-       )
-       WHERE created_by_key_id IS NULL
-         AND canale = 'whatsapp'
-         AND (SELECT COUNT(*) FROM chiavi_api WHERE attiva = 1) = 1`
-    );
-  } catch { /* Tabella/chiavi non ancora presenti: nessun backfill */ }
 
   // --- Fase 1: colonne additive (sempre, come le ALTER sopra) ---
   // `versione_sessione` sta nel JWT: incrementarla revoca tutte le sessioni
@@ -1071,6 +1056,26 @@ async function initSchema(): Promise<void> {
     console.error("Migrazione modello agenti non applicata:", err);
   }
 
+  // v5: backfill di created_by_key_id per i ticket WhatsApp nati prima della
+  // colonna. Solo con UNA chiave attiva è certo chi li ha creati; con più chiavi
+  // restano NULL e la route li nega (default sicuro). Gira una volta sola.
+  try {
+    await getClient().execute(
+      `UPDATE tickets SET created_by_key_id = (
+         SELECT id FROM chiavi_api WHERE attiva = 1
+       )
+       WHERE created_by_key_id IS NULL
+         AND canale = 'whatsapp'
+         AND (SELECT COUNT(*) FROM chiavi_api WHERE attiva = 1) = 1`
+    );
+  } catch (err) {
+    console.error("Backfill created_by_key_id non applicato:", err);
+  }
+
+  // v5: riformatta le chiavi di idempotenza del vecchio formato. È una UPDATE
+  // di manutenzione, quindi gira una volta sola (il gate di versione sopra).
+  await migraIdempotenzaPerChiave(client);
+
   // Solo se tutte le migrazioni sono andate a termine si registra la versione:
   // in caso di errore il prossimo avvio le ritenta.
   try {
@@ -1092,7 +1097,32 @@ async function initSchema(): Promise<void> {
 // v3: colonne strutturate (operatore_id, cliente_id, date ISO), storico stati,
 // registro attivita', chiavi API, contatore ticket. Backfill per nome esatto.
 // v4: default modello agenti DeepSeek; i vecchi gpt-4o-mini vengono migrati.
-const SCHEMA_VERSION = 4;
+// v5: multi-tenant per credenziale. Backfill di tickets.created_by_key_id e
+//     riformattazione delle chiavi di idempotenza a "<chiave_api_id>:<key>".
+const SCHEMA_VERSION = 5;
+
+// Chiavi di idempotenza scritte prima della v5: "<key>" senza prefisso di
+// chiave. Sono tutte attribuibili al bot unico che ha prodotto la risposta,
+// quindi si riformattano alla sola chiave attiva. Con zero o più chiavi non si
+// indovina: quelle righe scadono naturalmente e non vengono riscoperte.
+// Gira UNA volta (in initSchema, dopo aver registrato la versione).
+async function migraIdempotenzaPerChiave(client: Client): Promise<void> {
+  try {
+    const { rows } = await client.execute("SELECT id FROM chiavi_api WHERE attiva = 1");
+    if (rows.length !== 1) return;
+    const chiaveApiId = String(rows[0].id);
+    // La chiave composta contiene ":": se ne manca una, la riga è del vecchio
+    // formato. `instr(chiave, ':') = 0` individua solo quelle.
+    await client.execute({
+      sql: `UPDATE chiavi_idempotenza
+            SET chiave = @prefisso || chiave
+            WHERE instr(chiave, ':') = 0`,
+      args: [`${chiaveApiId}:`],
+    });
+  } catch {
+    /* Tabella/chiavi non presenti: niente da migrare */
+  }
+}
 
 // Accetta i formati che convivono nella tabella: ISO e "dd/mm/yyyy, hh:mm"
 // (quello scritto da tickets.now()). Restituisce ISO UTC, oppure null se non

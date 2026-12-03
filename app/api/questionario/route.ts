@@ -4,6 +4,7 @@ import {
   registraRispostaQuestionario,
 } from "@/lib/questionari";
 import { ipRichiesta } from "@/lib/auth";
+import { corpoTroppoGrande } from "@/lib/http-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -66,6 +67,14 @@ export async function GET(request: Request) {
 
 // POST /api/questionario — salva le risposte. Body: { token, risposte }.
 export async function POST(request: Request) {
+  // Route pubblica: rifiuta un corpo enorme PRIMA di leggerlo/parsarlo.
+  if (corpoTroppoGrande(request, 256 * 1024)) {
+    return NextResponse.json(
+      { error: "Richiesta troppo grande." },
+      { status: 413, headers: NO_STORE }
+    );
+  }
+
   try {
     const body = (await request.json().catch(() => ({}))) as {
       token?: string;

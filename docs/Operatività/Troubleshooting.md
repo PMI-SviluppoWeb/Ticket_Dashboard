@@ -86,7 +86,7 @@ created: 2026-11-25
 | Allegati spariti dopo rebuild | `uploads/` non montato | volume nel compose |
 | Container unhealthy | dipendenze/worker/porta | `docker compose logs`, `ps` |
 | Env modificato ma non applicato | container non ricreato | [[Operatività/Proxmox e container\|Proxmox e container]] |
-| CORS bloccato | middleware consente solo porta 3000 | usare stesso origin o proxy |
+| CORS bloccato | origine non dichiarata | aggiungerla a `ALLOWED_ORIGINS` (lista separata da virgole) |
 | Conteggi cruscotto diversi | fusi orari (Rome vs processo) | verificare il periodo e l'ambiente |
 | Modifica non subito visibile | cache client 30 s | attendere o ricaricare |
 

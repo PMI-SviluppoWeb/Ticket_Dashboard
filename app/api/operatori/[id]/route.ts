@@ -24,6 +24,13 @@ export async function PATCH(
         { status: 400 }
       );
     }
+    // Cap superiore come nel login/registrazione: niente password enormi.
+    if (password && password.length > 500) {
+      return NextResponse.json(
+        { error: "La password è troppo lunga (massimo 500 caratteri)." },
+        { status: 400 }
+      );
+    }
 
     await updateOperator(id, { nome, email, ruolo, password });
     await registra({
