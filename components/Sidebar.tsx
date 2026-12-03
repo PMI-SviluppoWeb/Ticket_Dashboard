@@ -55,7 +55,7 @@ export default function Sidebar() {
   // Etichetta flottante a destra del cerchio. Resta nel DOM anche quando e'
   // invisibile, quindi gli screen reader leggono il nome della voce.
   const tooltip =
-    "pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-soft transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100";
+    "pointer-events-none absolute left-full top-1/2 z-[80] ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-soft transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100";
   const cerchio =
     "group relative grid h-11 w-11 place-items-center rounded-full transition-colors duration-200";
 
@@ -63,7 +63,7 @@ export default function Sidebar() {
   // 240px: lo spazio torna al contenuto e la navigazione diventa un oggetto
   // unico, una pillola bianca sul canvas, invece di un pannello.
   return (
-    <aside className="hidden w-[88px] shrink-0 flex-col items-center gap-6 py-5 print:hidden md:flex">
+    <aside className="relative z-[70] hidden w-[88px] shrink-0 flex-col items-center gap-6 py-5 print:hidden md:flex">
       <Link href="/" className={`${cerchio} bg-inchiostro text-lime shadow-glass ring-1 ring-white/10`}>
         <HeadsetIcon className="h-5 w-5" />
         <span className={tooltip}>Support Desk</span>
