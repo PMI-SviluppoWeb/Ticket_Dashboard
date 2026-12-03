@@ -2503,7 +2503,7 @@ export default function CalendarioPage() {
             role="dialog"
             aria-modal="true"
             aria-label="Agende e filtri"
-            className="absolute inset-y-0 left-0 w-[86vw] max-w-[320px] overflow-y-auto overscroll-contain bg-crema p-3 pb-20 md:left-[84px]"
+            className="absolute inset-y-0 left-0 w-[86vw] max-w-[320px] overflow-y-auto overscroll-contain bg-crema/85 p-3 pb-20 backdrop-blur-xl md:left-[84px]"
           >
             <div className="mb-2 flex justify-end">
               <button
