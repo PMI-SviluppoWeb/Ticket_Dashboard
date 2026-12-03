@@ -719,16 +719,16 @@ function AzioneRapida({
 
 function ScheletroDirezione() {
   return (
-    <div className="animate-pulse space-y-5">
+    <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {Array.from({ length: 6 }).map((_, i) => (
-          <div key={i} className="h-24 rounded-panel border border-white/70 bg-white/60" />
+          <div key={i} className="skeleton h-24 rounded-panel border border-white/70" />
         ))}
       </div>
-      <div className="h-48 rounded-card border border-white/70 bg-white/60" />
+      <div className="skeleton h-48 rounded-card border border-white/70" />
       <div className="grid gap-5 xl:grid-cols-3">
-        <div className="h-64 rounded-card border border-white/70 bg-white/60 xl:col-span-2" />
-        <div className="h-64 rounded-card border border-white/70 bg-white/60" />
+        <div className="skeleton h-64 rounded-card border border-white/70 xl:col-span-2" />
+        <div className="skeleton h-64 rounded-card border border-white/70" />
       </div>
     </div>
   );
@@ -811,14 +811,15 @@ function TrendChart({ trend, max }: { trend: DirezioneData["trend"]; max: number
           />
         ))}
 
-        <path d={areaPath(creati, max)} fill="url(#gradCreati)" />
-        <path d={areaPath(chiusi, max)} fill="url(#gradChiusi)" />
+        <path d={areaPath(creati, max)} fill="url(#gradCreati)" className="chart-area" />
+        <path d={areaPath(chiusi, max)} fill="url(#gradChiusi)" className="chart-area" style={{ animationDelay: "0.15s" }} />
 
         <polyline
           points={percorsoTrend(creati, max)}
           transform="translate(0,10)"
           fill="none"
-          className="stroke-inchiostro"
+          className="stroke-inchiostro chart-line"
+          pathLength={1}
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -827,17 +828,33 @@ function TrendChart({ trend, max }: { trend: DirezioneData["trend"]; max: number
           points={percorsoTrend(chiusi, max)}
           transform="translate(0,10)"
           fill="none"
-          className="stroke-stato-ok-testo"
+          className="stroke-stato-ok-testo chart-line"
+          pathLength={1}
           strokeWidth={2}
           strokeLinejoin="round"
           strokeLinecap="round"
+          style={{ animationDelay: "0.18s" }}
         />
 
         {pc.map((p, i) => (
-          <circle key={`c-${i}`} cx={p.x} cy={p.y} r={3} className="fill-inchiostro" />
+          <circle
+            key={`c-${i}`}
+            cx={p.x}
+            cy={p.y}
+            r={3}
+            className="fill-inchiostro chart-dot"
+            style={{ animationDelay: `${0.35 + i * 0.06}s` }}
+          />
         ))}
         {pch.map((p, i) => (
-          <circle key={`h-${i}`} cx={p.x} cy={p.y} r={3} className="fill-stato-ok-testo" />
+          <circle
+            key={`h-${i}`}
+            cx={p.x}
+            cy={p.y}
+            r={3}
+            className="fill-stato-ok-testo chart-dot"
+            style={{ animationDelay: `${0.45 + i * 0.06}s` }}
+          />
         ))}
       </svg>
 

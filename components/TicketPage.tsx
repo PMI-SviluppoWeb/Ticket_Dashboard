@@ -674,12 +674,22 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   if (loading && !ticket) {
     return (
-      <div className="flex h-full items-center justify-center">
-        <div className="flex items-center gap-3 text-caldo-testo">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
-          <span className="text-sm font-medium">Caricamento ticket...</span>
+      <main className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="mx-auto max-w-[1500px] space-y-4">
+          <div className="skeleton h-40 rounded-card border border-white/70" />
+          <div className="skeleton h-14 rounded-card border border-white/70" />
+          <div className="grid gap-4 xl:grid-cols-12">
+            <div className="space-y-4 xl:col-span-8">
+              <div className="skeleton h-72 rounded-card border border-white/70" />
+              <div className="skeleton h-40 rounded-card border border-white/70" />
+            </div>
+            <div className="space-y-4 xl:col-span-4">
+              <div className="skeleton h-32 rounded-card border border-white/70" />
+              <div className="skeleton h-56 rounded-card border border-white/70" />
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
