@@ -10,13 +10,19 @@
 
   body {
     @apply antialiased;
-    /* Luce diffusa dall'alto a sinistra, come nella reference: il canvas
-       piatto fa sembrare le card bianche ritagliate, la sfumatura le posa. */
-    background-image: radial-gradient(
-      120% 80% at 0% 0%,
-      rgb(255 255 255 / 0.7),
-      transparent 60%
-    );
+    /* "Aurora Glass": fondo pastello sfumato (salvia, cielo, pesca) che
+       traspare dalle superfici di vetro. Fisso: resta fermo mentre la pagina
+       scorre, così le card sembrano appoggiate su un piano luminoso. */
+    background-color: #edf0f3;
+    background-image:
+      radial-gradient(120% 80% at 0% 0%, rgb(255 255 255 / 0.6), transparent 58%),
+      radial-gradient(55% 46% at 7% 4%, rgb(200 242 90 / 0.34), transparent 62%),
+      radial-gradient(50% 44% at 93% 1%, rgb(150 190 240 / 0.38), transparent 64%),
+      radial-gradient(62% 56% at 84% 98%, rgb(246 220 190 / 0.52), transparent 64%),
+      radial-gradient(55% 55% at 10% 99%, rgb(198 226 210 / 0.58), transparent 68%),
+      linear-gradient(135deg, #eef2f4 0%, #e9eef3 48%, #eef0ec 100%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 
   /* Pressione fisica sui controlli: risposta immediata al tocco. */
@@ -56,30 +62,22 @@ textarea:focus-visible {
 }
 
 /* Ingresso della pagina: i blocchi principali salgono di poco, in sequenza.
-   Solo opacity e transform, quindi nessun reflow.
-
-   Durata e ritardi sono contenuti: con 0.45 s + 180 ms di ritardo il contenuto
-   restava illeggibile per oltre mezzo secondo A OGNI navigazione, che e' la
-   sensazione opposta di "istantaneo". Qui il totale resta sotto i 350 ms. */
+   Solo opacity e transform, quindi nessun reflow. */
 @keyframes entra {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
 main > * {
-  animation: entra 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* `backwards` e NON `both`: al termine l'animazione viene rilasciata, così
+     l'antenato non resta con una `transform` identità che romperebbe
+     `position: sticky` dei figli (es. barra comandi del ticket). Lo stato finale
+     coincide con lo stile base, quindi non c'è flash. */
+  animation: entra 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 main > *:nth-child(2) { animation-delay: 40ms; }
 main > *:nth-child(3) { animation-delay: 60ms; }
 
-/* Drawer laterale della task.
-   Velo e pannello entrano con la stessa curva dell'ingresso pagina, cosi' un
-   pannello sovrapposto non sembra provenire da un'altra applicazione. Il
-   pannello scorre in ORIZZONTALE (e' il gesto che comunica "arriva da destra");
-   il velo sale di poco, solo opacity + transform, quindi nessun reflow.
-
-   Uscita piu' rapida? Qui non serve: il drawer viene smontato, non animato in
-   chiusura. Se in futuro servira' un'uscita, annotarla con `anim-drawer-out`
-   piuttosto che riusare questa. */
+/* Drawer laterale della task. */
 @keyframes entra-drawer {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: none; }
@@ -95,20 +93,39 @@ main > *:nth-child(3) { animation-delay: 60ms; }
   animation: entra-velo 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-/* Cifre a larghezza fissa nei dati.
-   In Inter i numeri sono proporzionali per default, quindi una colonna di
-   importi o di date non resta incolonnata. Vale per tabelle, contatori e
-   timestamp: i valori non devono ballare quando cambiano. */
+/* Dialogo (modale condiviso): entra con un piccolo sollevamento, così la
+   superficie di vetro "arriva" invece di apparire di colpo. */
+@keyframes entra-dialog {
+  from { opacity: 0; transform: translateY(12px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+.anim-dialog {
+  animation: entra-dialog 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Vetro sulle card di contenuto.
+   Le pagine usano `rounded-card/panel bg-white` in centinaia di punti: qui la
+   regola viene applicata una volta sola, con specificità più alta delle
+   utility, così ogni card diventa una superficie di vetro coerente.
+   I modali portano il proprio sfondo (sono nel body, fuori da main) e restano
+   più opachi per leggibilità. */
+main .rounded-card.bg-white,
+main .rounded-panel.bg-white {
+  background-color: rgb(255 255 255 / 0.76);
+  border-color: rgb(255 255 255 / 0.66);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+}
+
+/* Cifre a larghezza fissa nei dati. */
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Scrollbar discreta, in tinta fredda.
-   Su una dashboard le colonne scrollabili sono molte e la scrollbar di
-   sistema (larga, grigio freddo) e' uno degli elementi che stona di piu'. */
+/* Scrollbar discreta, in tinta fredda. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #dadce1 transparent; /* crema-contorno */
+  scrollbar-color: #cfd6e0 transparent;
 }
 
 *::-webkit-scrollbar {
@@ -121,21 +138,17 @@ main > *:nth-child(3) { animation-delay: 60ms; }
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: #dadce1; /* crema-contorno */
+  background-color: #cfd6e0;
   border: 3px solid transparent;
   border-radius: 9999px;
   background-clip: content-box;
 }
 
 *::-webkit-scrollbar-thumb:hover {
-  background-color: #c2c5cc;
+  background-color: #b7c0cd;
 }
 
-/* Rispetto della preferenza di sistema per il motion ridotto.
-   Non e' un dettaglio di cortesia: chi ha disturbi vestibolari o emicrania
-   impostata questa preferenza sta chiedendo esplicitamente che le animazioni
-   non siano essenziali. La durata viene azzerata, non l'animazione, cosi' gli
-   stati finali restano corretti. */
+/* Rispetto della preferenza di sistema per il motion ridotto. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -145,4 +158,150 @@ main > *:nth-child(3) { animation-delay: 60ms; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ============================================================
+   Atmosfera viva: blobs pastello in lento movimento + grana
+   ============================================================ */
+.app-aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora-blob {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+  will-change: transform;
+}
+.aurora-blob-a {
+  width: 44vw; height: 44vw;
+  left: -8vw; top: -10vw;
+  background: radial-gradient(circle at 40% 40%, rgba(200, 242, 90, 0.5), transparent 62%);
+  animation: aurora-a 34s ease-in-out infinite alternate;
+}
+.aurora-blob-b {
+  width: 40vw; height: 40vw;
+  right: -6vw; top: 0;
+  background: radial-gradient(circle at 60% 40%, rgba(150, 190, 240, 0.45), transparent 64%);
+  animation: aurora-b 42s ease-in-out infinite alternate;
+}
+.aurora-blob-c {
+  width: 50vw; height: 38vw;
+  left: 26vw; bottom: -16vw;
+  background: radial-gradient(circle at 50% 50%, rgba(246, 220, 190, 0.42), transparent 66%);
+  animation: aurora-c 48s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(7vw, 5vw, 0) scale(1.14); }
+}
+@keyframes aurora-b {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-6vw, 8vw, 0) scale(1.1); }
+}
+@keyframes aurora-c {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-9vw, -4vw, 0) scale(1.16); }
+}
+
+.app-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+}
+
+/* Spotlight che segue il puntatore dentro le card di contenuto. */
+main .rounded-card,
+main .rounded-panel {
+  position: relative;
+}
+main .spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(255, 255, 255, 0.34),
+    transparent 62%
+  );
+  mix-blend-mode: soft-light;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+  z-index: 1;
+}
+main .spotlight:hover::after {
+  opacity: 1;
+}
+
+/* ============================================================
+   Data-viz animata + skeleton shimmer
+   ============================================================ */
+@keyframes chart-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+.chart-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chart-draw 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes chart-area-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.chart-area {
+  animation: chart-area-in 1.1s ease forwards;
+}
+@keyframes chart-dot {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+.chart-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: chart-dot 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@keyframes shimmer {
+  100% { transform: translateX(100%); }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.55);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.65),
+    transparent
+  );
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob,
+  .chart-line,
+  .chart-area,
+  .chart-dot,
+  .skeleton::after {
+    animation: none !important;
+  }
+  .chart-line { stroke-dashoffset: 0; }
+  .chart-dot, .chart-area { opacity: 1; transform: none; }
 }

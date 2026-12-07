@@ -1,7 +1,21 @@
 import { NextResponse } from "next/server";
 import { deleteTechnicalNote, updateTechnicalNote } from "@/lib/tickets";
+import { db } from "@/lib/db";
 import { richiediOperatore } from "@/lib/auth";
 import { registra } from "@/lib/registro";
+
+// La nota deve appartenere al ticket indicato nell'URL. Senza questo controllo
+// bastava conoscere l'id di una nota per modificarla o eliminarla passando da
+// un ticket qualsiasi.
+async function notaAppartieneAlTicket(
+  noteId: string,
+  ticketId: string
+): Promise<boolean> {
+  const row = await db
+    .prepare("SELECT ticket_id FROM technical_notes WHERE id = ?")
+    .get(noteId);
+  return Boolean(row) && String(row!.ticket_id) === ticketId;
+}
 
 export async function PATCH(
   request: Request,
@@ -9,6 +23,10 @@ export async function PATCH(
 ) {
   const auth = await richiediOperatore(request);
   if (!auth.ok) return auth.risposta;
+
+  if (!(await notaAppartieneAlTicket(params.noteId, params.id))) {
+    return NextResponse.json({ error: "Nota tecnica non trovata." }, { status: 404 });
+  }
 
   const body = (await request.json()) as {
     titolo?: string;
@@ -49,6 +67,10 @@ export async function DELETE(
   // Only admins can delete notes
   const auth = await richiediOperatore(request, { ruolo: "admin" });
   if (!auth.ok) return auth.risposta;
+
+  if (!(await notaAppartieneAlTicket(params.noteId, params.id))) {
+    return NextResponse.json({ error: "Nota tecnica non trovata." }, { status: 404 });
+  }
 
   const ok = await deleteTechnicalNote(params.noteId);
   if (!ok) {

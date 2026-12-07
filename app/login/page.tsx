@@ -53,15 +53,18 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-crema px-4 py-10">
+    <div className="flex min-h-screen items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
-        <div className="rounded-card border border-crema-contorno bg-white p-8">
+        <div className="rounded-card border border-white/70 bg-white/80 p-8 shadow-glass ring-1 ring-white/60 backdrop-blur-2xl">
           <div className="mb-8 text-center">
-            <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-panel bg-inchiostro text-white">
+            <div className="mb-5 inline-flex h-16 w-16 items-center justify-center rounded-panel bg-inchiostro text-lime shadow-glass ring-1 ring-white/10">
               <HeadsetIcon className="h-8 w-8" />
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-inchiostro">Support Desk</h1>
-            <p className="mt-1.5 text-sm text-caldo-testo">Accedi per gestire i tuoi ticket</p>
+            <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-caldo-testo">
+              Support Desk
+            </p>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-inchiostro">Accedi</h1>
+            <p className="mt-1.5 text-sm text-caldo-testo">Gestisci ticket, progetti e clienti.</p>
           </div>
 
           {error && (
@@ -149,7 +152,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-crema">
+        <div className="flex min-h-screen items-center justify-center">
           <p className="text-sm text-caldo-testo">Caricamento…</p>
         </div>
       }

@@ -16,6 +16,7 @@ import { PriorityBadge } from "@/components/badges";
 import AppHeader from "@/components/AppHeader";
 import PageHeader from "@/components/PageHeader";
 import SectionBar from "@/components/SectionBar";
+import Modal from "@/components/ui/Modal";
 import { ORIGINI, ORIGINI_LABELS, TIMEZONE_DEFAULT } from "@/lib/google-evento";
 import { caricaApi, datoImmediato } from "@/lib/api-cache";
 import { useOperatore } from "@/lib/operatore-client";
@@ -41,6 +42,7 @@ import {
 import PannelloCalendario from "@/components/calendario/PannelloCalendario";
 import PannelloSorgenti from "@/components/calendario/PannelloSorgenti";
 import EditorEventoEsterno from "@/components/calendario/EditorEventoEsterno";
+import FiltriAvanzati from "@/components/calendario/FiltriAvanzati";
 import PopoverEvento from "@/components/calendario/PopoverEvento";
 import VistaGiorno from "@/components/calendario/VistaGiorno";
 import VistaSettimanaOraria from "@/components/calendario/VistaSettimanaOraria";
@@ -52,7 +54,9 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   LayersIcon,
+  LoaderIcon,
   PlusIcon,
+  SettingsIcon,
   TrashIcon,
   XIcon,
 } from "@/components/icons";
@@ -261,8 +265,9 @@ function PannelloGoogle({
 }) {
   if (!config || !stato) {
     return (
-      <div className="mb-4 rounded-panel border border-crema-contorno bg-white p-4">
-        <p className="text-xs text-caldo-testo">Caricamento configurazione…</p>
+      <div className="flex items-center gap-3 py-2 text-sm text-caldo-testo">
+        <LoaderIcon className="h-4 w-4 animate-spin" />
+        Caricamento configurazione…
       </div>
     );
   }
@@ -271,7 +276,7 @@ function PannelloGoogle({
   // sincronizzazione non e' ancora stata impostata su questo ambiente.
   if (!stato.configurato) {
     return (
-      <div className="mb-4 rounded-panel border border-stato-attesa-bordo bg-stato-attesa-bg p-4">
+      <div className="rounded-panel border border-stato-attesa-bordo bg-stato-attesa-bg p-4">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-sm font-bold text-stato-attesa-testo">
@@ -300,10 +305,10 @@ function PannelloGoogle({
   const completo = stato.completo;
 
   return (
-    <div className="mb-4 rounded-panel border border-crema-contorno bg-white p-4">
-      <div className="mb-3 flex items-start justify-between gap-4">
+    <div>
+      <div className="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-sm font-bold text-inchiostro">Sincronizzazione Google Calendar</h3>
+          <h3 className="font-display text-lg font-semibold tracking-tight text-inchiostro">Stato e mappatura</h3>
           <p className="text-xs text-caldo-testo">
             Una direzione: dall&apos;app verso Google. Google è in sola lettura per il team.
           </p>
@@ -348,11 +353,11 @@ function PannelloGoogle({
           { label: "In errore", valore: stato.conteggi.in_errore, classe: "text-stato-urgenza-testo" },
           { label: "Da rimuovere", valore: stato.conteggi.da_cancellare, classe: "text-stato-attesa-testo" },
         ].map((c) => (
-          <div key={c.label} className="rounded-control border border-crema-contorno bg-crema-scuro px-3 py-2">
+          <div key={c.label} className="rounded-2xl border border-crema-contorno bg-white/70 px-3.5 py-3">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
               {c.label}
             </p>
-            <p className={`text-lg font-bold ${c.classe}`}>{c.valore}</p>
+            <p className={`mt-1 font-display text-2xl font-semibold tabular tracking-tight ${c.classe}`}>{c.valore}</p>
           </div>
         ))}
       </div>
@@ -1931,6 +1936,22 @@ export default function CalendarioPage() {
   // Lo stesso pannello serve al desktop (colonna fissa) e al drawer mobile.
   // Nessun id interno: le due copie possono convivere nel DOM senza
   // duplicare `htmlFor`/`id`.
+  const filtriAvanzati = {
+    progetti,
+    clienti,
+    filtroProgetto,
+    filtroCliente,
+    filtroStato,
+    onProgetto: setFiltroProgetto,
+    onCliente: setFiltroCliente,
+    onStato: setFiltroStato,
+    onAzzera: () => {
+      setFiltroProgetto("");
+      setFiltroCliente("");
+      setFiltroStato("TUTTE");
+    },
+  };
+
   const pannello = (
     <PannelloCalendario
       riferimento={riferimento}
@@ -1953,22 +1974,8 @@ export default function CalendarioPage() {
       operatoreCorrente={operatore?.nome ?? null}
       onPersona={selezionaPersona}
       showFiltri={showFiltri}
-      onToggleFiltri={() => setShowFiltri((v) => !v)}
-      filtriAvanzati={{
-        progetti,
-        clienti,
-        filtroProgetto,
-        filtroCliente,
-        filtroStato,
-        onProgetto: setFiltroProgetto,
-        onCliente: setFiltroCliente,
-        onStato: setFiltroStato,
-        onAzzera: () => {
-          setFiltroProgetto("");
-          setFiltroCliente("");
-          setFiltroStato("TUTTE");
-        },
-      }}
+      onToggleFiltri={() => setShowFiltri(true)}
+      filtriAvanzati={filtriAvanzati}
     />
   );
 
@@ -1997,7 +2004,7 @@ export default function CalendarioPage() {
               }`}
             >
               <LayersIcon className="h-3.5 w-3.5" />
-              Etichette
+              <span className="hidden sm:inline">Etichette</span>
               {etichette.length > 0 && (
                 <span
                   className={`rounded-full px-1.5 text-[10px] font-bold ${
@@ -2040,7 +2047,7 @@ export default function CalendarioPage() {
                   gStato?.abilitato ? "bg-stato-ok-testo" : "bg-caldo-testo/40"
                 }`}
               />
-              Google
+              <span className="hidden sm:inline">Google</span>
               {gStato && gStato.conteggi.in_errore > 0 && (
                 <span className="rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg px-1.5 text-[10px] font-bold text-stato-urgenza-testo">
                   {gStato.conteggi.in_errore}
@@ -2092,7 +2099,7 @@ export default function CalendarioPage() {
                 stessa riga, i comandi che agiscono su quel periodo. E' una
                 striscia a sé, NON il contenitore della griglia: quella ha già
                 la sua card, e due bordi paralleli a 4px sono rumore. */}
-            <div className="mb-4 overflow-hidden rounded-card border border-crema-contorno bg-white">
+            <div className="mb-4 overflow-hidden rounded-card border border-crema-contorno bg-white shadow-glass ring-1 ring-white/50">
               <SectionBar
                 titolo={etichettaPeriodo(vista, riferimento)}
                 icona={CalendarIcon}
@@ -2176,23 +2183,43 @@ export default function CalendarioPage() {
           </p>
         )}
 
-        {showGoogle && <PannelloGoogle
-          stato={gStato}
-          config={gConfig}
-          setConfig={setGConfig}
-          setMappatura={setMappatura}
-          calendari={gCalendari}
-          avviso={gAvviso}
-          errore={gErrore}
-          esito={gEsito}
-          saving={gSaving}
-          syncing={gSyncing}
-          verifica={gVerifica}
-          onSalva={salvaGoogle}
-          onSincronizza={sincronizzaOra}
-          onVerifica={verificaCalendario}
-          onChiudi={() => setShowGoogle(false)}
-        />}
+        <Modal
+          open={showGoogle}
+          onClose={() => setShowGoogle(false)}
+          title="Sincronizzazione Google Calendar"
+          eyebrow="Integrazione"
+          icon={<SettingsIcon className="h-5 w-5" />}
+          size="xl"
+        >
+          <PannelloGoogle
+            stato={gStato}
+            config={gConfig}
+            setConfig={setGConfig}
+            setMappatura={setMappatura}
+            calendari={gCalendari}
+            avviso={gAvviso}
+            errore={gErrore}
+            esito={gEsito}
+            saving={gSaving}
+            syncing={gSyncing}
+            verifica={gVerifica}
+            onSalva={salvaGoogle}
+            onSincronizza={sincronizzaOra}
+            onVerifica={verificaCalendario}
+            onChiudi={() => setShowGoogle(false)}
+          />
+        </Modal>
+
+        <Modal
+          open={showFiltri}
+          onClose={() => setShowFiltri(false)}
+          title="Filtri avanzati"
+          eyebrow="Calendario"
+          icon={<LayersIcon className="h-5 w-5" />}
+          size="md"
+        >
+          <FiltriAvanzati {...filtriAvanzati} />
+        </Modal>
 
         {showSorgenti && (
           <PannelloSorgenti
@@ -2587,7 +2614,7 @@ export default function CalendarioPage() {
             role="dialog"
             aria-modal="true"
             aria-label="Agende e filtri"
-            className="absolute inset-y-0 left-0 w-[86vw] max-w-[320px] overflow-y-auto overscroll-contain bg-crema p-3 pb-20 md:left-[84px]"
+            className="absolute inset-y-0 left-0 w-[86vw] max-w-[320px] overflow-y-auto overscroll-contain bg-crema/85 p-3 pb-20 backdrop-blur-xl md:left-[84px]"
           >
             <div className="mb-2 flex justify-end">
               <button

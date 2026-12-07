@@ -78,15 +78,18 @@ export default function TicketTable({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
         {tickets.length === 0 && (
-          <div className="flex h-full flex-col items-center justify-center gap-1.5 p-8">
-            <p className="text-sm font-medium text-inchiostro">
-              Nessun ticket corrisponde ai filtri
-            </p>
-            {/* Uno stato vuoto deve dire come uscirne: senza questa riga
-                l'utente non sa se il vuoto dipende dai filtri o dai dati. */}
-            <p className="text-xs text-caldo-testo">
-              Prova ad allargare i filtri o a cambiare modulo.
-            </p>
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime text-lime-testo shadow-[0_12px_30px_-14px_rgba(180,224,60,0.9)]">
+              <TicketIcon className="h-6 w-6" />
+            </span>
+            <div>
+              <p className="text-sm font-semibold text-inchiostro">
+                Nessun ticket con questi filtri
+              </p>
+              <p className="mt-1 text-xs text-caldo-testo">
+                Allarga la ricerca o cambia modulo per vedere altri ticket.
+              </p>
+            </div>
           </div>
         )}
 
@@ -95,32 +98,46 @@ export default function TicketTable({
               <Link
                 key={t.id}
                 href={`/tickets/${t.id}`}
-                className="flex flex-col gap-1 border-b border-crema-bordo px-4 py-2.5 transition-colors duration-200 hover:bg-crema-scuro"
+                className="group mx-2 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-3 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="tabular shrink-0 text-xs font-bold text-caldo-testo">
-                    {t.numero}
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-xs font-semibold ${avatarTint(t.priorita)}`}
+                    aria-hidden="true"
+                  >
+                    {inizialiCliente(t.cliente)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-semibold text-inchiostro">
-                    {t.cliente}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1.5">
-                    <SlaBadge evidenza={t.sla_evidenza} />
-                    <PriorityBadge priorita={t.priorita} />
-                    <StatusBadge stato={t.stato} />
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-inchiostro">
+                        {t.cliente}
+                      </span>
+                      <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                        {t.numero}
+                      </span>
+                    </div>
+                    <p className="truncate text-xs text-caldo-testo">{t.sommario_problema}</p>
+                  </div>
+                  {azioniTicket(t)}
                 </div>
 
-                <div className="flex min-w-0 items-center gap-2 text-[11px] text-caldo-testo">
-                  <span className="min-w-0 flex-1 truncate">{t.sommario_problema}</span>
-                  <span className="hidden shrink-0 sm:inline">{t.modulo_software}</span>
+                <div className="flex min-w-0 items-center gap-2 pl-[50px] text-[11px] text-caldo-testo">
+                  <span className="hidden truncate sm:inline">{t.modulo_software}</span>
+                  <span
+                    className="hidden h-1 w-1 shrink-0 rounded-full bg-caldo-testo/30 sm:inline-block"
+                    aria-hidden="true"
+                  />
                   <OperatoreChip
                     ticket={t}
                     assegnatoAMe={isAssignedToMe(t)}
                     nonAssegnato={isUnassigned(t)}
                   />
+                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
+                    <SlaBadge evidenza={t.sla_evidenza} />
+                    <PriorityBadge priorita={t.priorita} />
+                    <StatusBadge stato={t.stato} />
+                  </span>
                   <span className="tabular shrink-0">{t.data_creazione}</span>
-                  {azioniTicket(t)}
                 </div>
               </Link>
             ))
@@ -188,23 +205,23 @@ export default function TicketTable({
       </div>
 
       {totale > 0 && (
-        <div className="flex items-center justify-between border-t border-crema-bordo px-4 py-2">
+        <div className="flex items-center justify-between border-t border-crema-bordo/70 px-4 py-2.5">
           <button
             type="button"
             disabled={pagina <= 1}
             onClick={() => onPageChange(pagina - 1)}
-            className="cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
+            className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
           >
             ‹ Prec
           </button>
-          <span className="tabular text-xs text-caldo-testo">
+          <span className="tabular text-xs font-medium text-caldo-testo">
             Pagina {pagina} di {pagine}
           </span>
           <button
             type="button"
             disabled={pagina >= pagine}
             onClick={() => onPageChange(pagina + 1)}
-            className="cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
+            className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
           >
             Succ ›
           </button>
@@ -212,6 +229,27 @@ export default function TicketTable({
       )}
     </div>
   );
+}
+
+function inizialiCliente(nome: string): string {
+  const parti = nome.trim().split(/\s+/).filter(Boolean);
+  if (parti.length === 0) return "?";
+  return parti
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
+// L'avatar porta la priorità come TINTA: è lo stesso significato del chip
+// accanto, ma in un punto più grande e leggibile a colpo d'occhio.
+function avatarTint(priorita: TicketListRow["priorita"]): string {
+  if (priorita === "ALTA") {
+    return "bg-stato-urgenza-bg text-stato-urgenza-testo ring-1 ring-stato-urgenza-bordo";
+  }
+  if (priorita === "MEDIA") {
+    return "bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo";
+  }
+  return "bg-stato-ok-bg text-stato-ok-testo ring-1 ring-stato-ok-bordo";
 }
 
 function SlaBadge({ evidenza }: { evidenza: TicketListRow["sla_evidenza"] }) {

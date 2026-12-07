@@ -72,10 +72,12 @@ created: 2026-11-25
 
 ## Punti d'attenzione
 
-> [!warning] CORS e porta
-> `middleware.ts` consente CORS solo per `localhost:3000`, ma l'app gira su
-> `3001`. Per chiamate browser cross-origin l'header non viene aggiunto; i
-> worker server-side non sono toccati.
+> [!info] CORS
+> L'app è same-origin: di default il middleware non emette header CORS. Le
+> origini cross-origin ammesse si dichiarano con la variabile `ALLOWED_ORIGINS`
+> (lista separata da virgole). La vecchia lista hardcoded sulla porta 3000 è
+> stata rimossa: era sbagliata (l'app gira su 3001) e mascherava l'assenza di un
+> vero bisogno.
 
 > [!warning] Pagine server e sessione
 > Il middleware verifica firma e scadenza del JWT, ma **non** `attivo` e

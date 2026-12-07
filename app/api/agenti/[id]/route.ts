@@ -43,8 +43,14 @@ export async function PATCH(
 
   try {
     const body = (await request.json().catch(() => ({}))) as Partial<AgenteInput>;
-    // Un non-admin non puo' trasformare un agente personale in libreria.
-    if (auth.operatore.ruolo !== "admin") delete body.visibilita;
+    // Un non-admin non puo' trasformare un agente personale in libreria, ne'
+    // cambiare modello o provider: sono decisioni dell'admin (endpoint AI e
+    // superficie di esposizione dei dati clienti).
+    if (auth.operatore.ruolo !== "admin") {
+      delete body.visibilita;
+      delete body.modello;
+      delete body.provider;
+    }
     const esito = await aggiornaAgente(params.id, body);
     if (!esito.ok) {
       return NextResponse.json({ error: esito.error }, { status: 400 });

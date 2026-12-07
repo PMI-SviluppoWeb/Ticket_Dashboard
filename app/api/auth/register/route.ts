@@ -27,6 +27,13 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    // Cap superiore: PBKDF2 su una password enorme brucia CPU e apre un DoS.
+    if (password.length > 500) {
+      return NextResponse.json(
+        { error: "La password è troppo lunga (massimo 500 caratteri)." },
+        { status: 400 }
+      );
+    }
 
     const existing = await getOperatorByEmail(email);
     if (existing) {

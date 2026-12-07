@@ -366,6 +366,18 @@ export async function segnaLetta(accessToken: string, id: string): Promise<void>
 // Invio via API (usato da lib/email.ts per le caselle Gmail, al posto di
 // SMTP). Supporta allegati: con allegati si costruisce un multipart/mixed,
 // altrimenti un MIME testuale puro. Il tutto in base64url (campo "raw").
+// Un valore di header non può contenere CR/LF: con un "\n" nell'oggetto (o in
+// un altro campo) un attaccante aggiungerebbe header arbitrari al messaggio
+// (Bcc:, Content-Type:, ...). Si rimuovono i caratteri di controllo e si
+// ripiegano gli spazi; il valore resta leggibile ma su una sola riga.
+function headerSicuro(valore: string): string {
+  return valore
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
 export async function inviaEmailGmail(
   accessToken: string,
   opts: {
@@ -381,15 +393,15 @@ export async function inviaEmailGmail(
   }
 ): Promise<void> {
   const headers = [
-    `To: ${opts.to}`,
-    `Subject: ${opts.subject}`,
+    `To: ${headerSicuro(opts.to)}`,
+    `Subject: ${headerSicuro(opts.subject)}`,
     "MIME-Version: 1.0",
   ];
-  if (opts.from) headers.unshift(`From: ${opts.from}`);
-  if (opts.messageId) headers.push(`Message-ID: ${opts.messageId}`);
-  if (opts.inReplyTo) headers.push(`In-Reply-To: ${opts.inReplyTo}`);
+  if (opts.from) headers.unshift(`From: ${headerSicuro(opts.from)}`);
+  if (opts.messageId) headers.push(`Message-ID: ${headerSicuro(opts.messageId)}`);
+  if (opts.inReplyTo) headers.push(`In-Reply-To: ${headerSicuro(opts.inReplyTo)}`);
   if (opts.references && opts.references.length > 0) {
-    headers.push(`References: ${opts.references.join(" ")}`);
+    headers.push(`References: ${headerSicuro(opts.references.join(" "))}`);
   }
   if (opts.autoSubmitted) {
     headers.push(`Auto-Submitted: ${opts.autoSubmitted}`);

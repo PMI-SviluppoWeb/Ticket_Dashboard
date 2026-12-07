@@ -25,7 +25,7 @@ export default function AreaTabs({ areaId, className = "" }: AreaTabsProps) {
   return (
     <nav
       aria-label={`Sezione ${area.label}`}
-      className={`-mt-2 mb-4 flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-crema-contorno bg-white p-1 ${className}`}
+      className={`-mt-2 mb-4 flex w-fit max-w-full flex-wrap items-center gap-1 rounded-full border border-white/70 bg-white/65 p-1 shadow-soft backdrop-blur-xl ${className}`}
     >
       {area.children.map((child) => {
         const active = attivo?.href === child.href;
@@ -36,8 +36,8 @@ export default function AreaTabs({ areaId, className = "" }: AreaTabsProps) {
             aria-current={active ? "page" : undefined}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
               active
-                ? "bg-inchiostro text-white"
-                : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                ? "bg-inchiostro text-white shadow-[0_8px_20px_-12px_rgba(21,21,21,0.9)]"
+                : "text-caldo-testo hover:bg-white hover:text-inchiostro"
             }`}
           >
             {child.label}

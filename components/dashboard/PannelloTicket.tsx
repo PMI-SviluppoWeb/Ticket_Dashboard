@@ -55,7 +55,7 @@ export default function PannelloTicket({
         <button
           type="button"
           onClick={onAzzera}
-          className="cursor-pointer text-xs font-semibold text-inchiostro underline-offset-2 hover:underline"
+          className="cursor-pointer rounded-full border border-white/70 bg-white/60 px-3 py-1 text-xs font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro"
         >
           Azzera filtri
         </button>
@@ -98,18 +98,16 @@ export default function PannelloTicket({
 
 function Scheletro() {
   return (
-    <div className="animate-pulse divide-y divide-crema-bordo">
+    <div className="animate-pulse space-y-1 p-2">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="px-4 py-3">
-          <div className="flex items-center gap-2">
-            <div className="h-2.5 w-16 rounded-full bg-crema-scuro" />
+        <div key={i} className="flex items-center gap-2.5 rounded-2xl px-3 py-3">
+          <div className="h-10 w-10 shrink-0 rounded-xl bg-crema-scuro" />
+          <div className="min-w-0 flex-1 space-y-2">
             <div className="h-2.5 w-1/3 rounded-full bg-crema-scuro" />
-            <div className="ml-auto h-5 w-20 rounded-full bg-crema-scuro" />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
+            <div className="h-2 w-2/3 rounded-full bg-crema-scuro" />
             <div className="h-2 w-1/2 rounded-full bg-crema-scuro" />
-            <div className="ml-auto h-2 w-16 rounded-full bg-crema-scuro" />
           </div>
+          <div className="h-5 w-16 shrink-0 rounded-full bg-crema-scuro" />
         </div>
       ))}
     </div>

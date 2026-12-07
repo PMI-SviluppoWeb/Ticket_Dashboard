@@ -2,10 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { verifyJWT } from "@/lib/auth";
 
-const ALLOWED_ORIGINS = new Set([
-  "http://localhost:3000",
-  "http://127.0.0.1:3000",
-]);
+// Origini cross-origin ammesse, SOLO se configurate esplicitamente con
+// ALLOWED_ORIGINS (lista separata da virgole). L'app è same-origin: di default
+// l'elenco è vuoto, quindi nessun header CORS viene emesso. Prima c'era una
+// lista hardcoded sulla porta 3000, mentre l'app gira su 3001: una
+// configurazione sbagliata che mascherava l'assenza di un vero bisogno.
+const ALLOWED_ORIGINS = new Set(
+  (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean)
+);
 
 // Elenco ESPLICITO delle route pubbliche. Prima erano prefissi
 // ("/api/auth/", "/api/hooks/"): una nuova route sotto quei prefissi nasceva

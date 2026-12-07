@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useOperatore } from "@/lib/operatore-client";
 import { usePolling } from "@/lib/usePolling";
 import PageHeader from "@/components/PageHeader";
+import Contatore from "@/components/dashboard/Contatore";
 import { PriorityBadge, StatusBadge } from "@/components/badges";
 import {
   AlertTriangleIcon,
@@ -183,15 +184,15 @@ export default function DirezionePage() {
   const miei = dati?.miei;
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-5">
-      <div className="w-full">
+    <main className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="mx-auto w-full max-w-[1500px]">
         <PageHeader
           titolo="Direzione"
           sottotitolo="La situazione di oggi: chi sta lavorando e su cosa, ticket aperti, impegni personali e andamento della settimana."
           azioni={
             <div className="flex items-center gap-2">
               {dati && (
-                <span className="text-[11px] text-caldo-testo">
+                <span className="tabular hidden text-[11px] text-caldo-testo sm:inline">
                   Aggiornato alle {oraLabel(dati.generato_il)}
                 </span>
               )}
@@ -199,7 +200,7 @@ export default function DirezionePage() {
                 type="button"
                 onClick={() => void carica()}
                 disabled={loading}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)] transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <LoaderIcon className="h-4 w-4 animate-spin" />
@@ -215,104 +216,77 @@ export default function DirezionePage() {
         {errore && (
           <p
             role="alert"
-            className="mb-4 flex items-center gap-2 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-3 text-sm font-medium text-stato-urgenza-testo"
+            className="mb-4 flex items-center gap-2 rounded-2xl border border-stato-urgenza-bordo bg-stato-urgenza-bg p-3 text-sm font-medium text-stato-urgenza-testo"
           >
             <AlertTriangleIcon className="h-4 w-4 shrink-0" />
             {errore}
           </p>
         )}
 
-        {/* Operazioni rapide: in alto e ben visibili, sono le azioni che il
-            capo usa davvero ogni giorno. */}
-        <section
-          aria-label="Operazioni rapide"
-          className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4"
-        >
-          <AzioneRapida
-            href="/?nuovo=1"
-            icona={<PlusIcon className="h-5 w-5" />}
-            titolo="Nuovo ticket"
-            nota="Apri una richiesta"
-            primaria
-          />
-          <AzioneRapida
-            href="/inbox"
-            icona={<MailIcon className="h-5 w-5" />}
-            titolo="Inbox"
-            nota="Email da verificare"
-          />
-          <AzioneRapida
-            href="/admin/dashboard"
-            icona={<BarChartIcon className="h-5 w-5" />}
-            titolo="Andamento"
-            nota="SLA e trend"
-          />
-          <AzioneRapida
-            href="/report"
-            icona={<FolderIcon className="h-5 w-5" />}
-            titolo="Report ore"
-            nota="Ore e fatturazione"
-          />
-        </section>
+        {/* Operazioni rapide: pillole compatte, sempre in alto. */}
+        <nav aria-label="Operazioni rapide" className="mb-5 flex flex-wrap items-center gap-2">
+          <AzioneRapida href="/?nuovo=1" icona={<PlusIcon className="h-4 w-4" />} titolo="Nuovo ticket" nota="Apri una richiesta" primaria />
+          <AzioneRapida href="/inbox" icona={<MailIcon className="h-4 w-4" />} titolo="Inbox" nota="Email da verificare" />
+          <AzioneRapida href="/admin/dashboard" icona={<BarChartIcon className="h-4 w-4" />} titolo="Andamento" nota="SLA e trend" />
+          <AzioneRapida href="/report" icona={<FolderIcon className="h-4 w-4" />} titolo="Report ore" nota="Ore e fatturazione" />
+        </nav>
 
-        {!dati && loading ? (
-          <div className="flex items-center justify-center py-20">
-            <LoaderIcon className="h-8 w-8 animate-spin text-inchiostro" />
-          </div>
+        {loading && !dati ? (
+          <ScheletroDirezione />
         ) : dati && k && miei ? (
-          <>
-            {/* 1. KPI di oggi */}
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <div className="space-y-5">
+            {/* KPI */}
+            <section aria-label="Indicatori di oggi" className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
               <Tessera
                 etichetta="Ticket aperti"
                 valore={String(k.ticket.aperti)}
+                numerico={k.ticket.aperti}
                 nota={`${k.ticket.nuovi} nuovi · ${k.ticket.in_corso} in corso`}
                 icona={<TicketIcon className="h-4 w-4" />}
               />
               <Tessera
                 etichetta="Da prendere"
                 valore={String(k.ticket.da_prendere)}
+                numerico={k.ticket.da_prendere}
                 nota="NUOVO senza operatore"
-                tinta={
-                  k.ticket.da_prendere > 0
-                    ? "border-stato-attesa-bordo bg-stato-attesa-bg"
-                    : undefined
-                }
+                tono={k.ticket.da_prendere > 0 ? "lime" : "white"}
               />
               <Tessera
                 etichetta="SLA a rischio"
-                valore={`${k.sla.scaduti + k.sla.in_scadenza}`}
+                valore={String(k.sla.scaduti + k.sla.in_scadenza)}
+                numerico={k.sla.scaduti + k.sla.in_scadenza}
                 nota={`${k.sla.scaduti} scaduti · ${k.sla.in_scadenza} in scadenza`}
-                tinta={
-                  k.sla.scaduti > 0
-                    ? "border-stato-urgenza-bordo bg-stato-urgenza-bg"
-                    : undefined
-                }
+                tono={k.sla.scaduti > 0 ? "urgenza" : k.sla.in_scadenza > 0 ? "attesa" : "white"}
               />
               <Tessera
                 etichetta="Ore oggi (team)"
                 valore={minutiLabel(k.tempo.oggi_minuti)}
                 nota={`Settimana ${minutiLabel(k.tempo.settimana_minuti)}`}
                 icona={<ClockIcon className="h-4 w-4" />}
+                tono="ink"
               />
               <Tessera
                 etichetta="Squadra"
                 valore={`${k.squadra.al_lavoro}/${k.squadra.totale}`}
                 nota={`${k.squadra.attivi} attivi · ${k.squadra.al_lavoro} al lavoro`}
+                icona={<EyeIcon className="h-4 w-4" />}
               />
               <Tessera
                 etichetta="Email da verificare"
                 valore={String(k.inbox_da_verificare)}
+                numerico={k.inbox_da_verificare}
                 nota={`${k.progetti_attivi} progetti attivi`}
                 icona={<MailIcon className="h-4 w-4" />}
               />
-            </div>
+            </section>
 
-            {/* 2. Squadra ora */}
-            <section className="mt-5 rounded-card border border-crema-contorno bg-white">
-              <div className="flex items-center justify-between border-b border-crema-bordo px-4 py-3">
-                <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-inchiostro">
-                  <EyeIcon className="h-4 w-4 text-caldo-testo" />
+            {/* Squadra ora */}
+            <section className="rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 px-5 py-3.5">
+                <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-inchiostro">
+                  <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+                    <EyeIcon className="h-4 w-4" />
+                  </span>
                   Squadra ora
                 </h2>
                 <span className="text-[11px] text-caldo-testo">
@@ -321,145 +295,53 @@ export default function DirezionePage() {
               </div>
 
               {dati.squadra.length === 0 ? (
-                <p className="px-4 py-8 text-center text-sm text-caldo-testo">
-                  Nessun operatore attivo.
-                </p>
+                <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime/25 text-lime-testo">
+                    <EyeIcon className="h-6 w-6" />
+                  </span>
+                  <p className="text-sm text-caldo-testo">Nessun operatore attivo.</p>
+                </div>
               ) : (
-                <>
-                  {/* Tabella desktop */}
-                  <div className="hidden overflow-x-auto md:block">
-                    <table className="w-full text-left text-sm">
-                      <thead>
-                        <tr className="border-b border-crema-bordo bg-crema-scuro text-[11px] uppercase tracking-wide text-caldo-testo">
-                          <th className="px-4 py-2 font-medium">Operatore</th>
-                          <th className="px-4 py-2 font-medium">Stato</th>
-                          <th className="px-4 py-2 font-medium">Cosa sta facendo</th>
-                          <th className="px-4 py-2 text-right font-medium">Da</th>
-                          <th className="px-4 py-2 text-right font-medium">Oggi</th>
-                          <th className="px-4 py-2 text-right font-medium">Ticket</th>
-                          <th className="px-4 py-2 text-right font-medium">Ritardi</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dati.squadra.map((o) => (
-                          <RigaSquadra key={o.id} operatore={o} />
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Card mobile */}
-                  <ul className="divide-y divide-crema-bordo md:hidden">
-                    {dati.squadra.map((o) => (
-                      <li key={o.id} className="px-4 py-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-inchiostro">
-                              {o.nome}
-                            </p>
-                            <p className="mt-0.5 text-[11px] text-caldo-testo">
-                              {o.ultima_attivita
-                                ? `Ultima azione ${quando(o.ultima_attivita)}`
-                                : o.ultimo_accesso
-                                  ? `Accesso ${quando(o.ultimo_accesso)}`
-                                  : "Nessuna attività recente"}
-                            </p>
-                          </div>
-                          <BadgePresenza presenza={o.presenza} />
-                        </div>
-                        <CosaFa operatore={o} className="mt-2" />
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-caldo-testo">
-                          <span>
-                            Oggi <strong className="text-inchiostro">{minutiLabel(o.minuti_oggi)}</strong>
-                          </span>
-                          <span>
-                            Settimana{" "}
-                            <strong className="text-inchiostro">
-                              {minutiLabel(o.minuti_settimana)}
-                            </strong>
-                          </span>
-                          <span>
-                            Ticket aperti{" "}
-                            <strong className="text-inchiostro">{o.ticket_aperti}</strong>
-                          </span>
-                          <span>
-                            Task in ritardo{" "}
-                            <strong
-                              className={
-                                o.task_in_ritardo > 0
-                                  ? "text-stato-urgenza-testo"
-                                  : "text-inchiostro"
-                              }
-                            >
-                              {o.task_in_ritardo}
-                            </strong>
-                          </span>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
+                <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                  {dati.squadra.map((o) => (
+                    <CardSquadra key={o.id} operatore={o} />
+                  ))}
+                </div>
               )}
             </section>
 
-            {/* 3. Ticket aperti */}
-            <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
-              <section className="rounded-card border border-crema-contorno bg-white xl:col-span-2">
-                <div className="flex items-center justify-between border-b border-crema-bordo px-4 py-3">
-                  <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-inchiostro">
-                    <TicketIcon className="h-4 w-4 text-caldo-testo" />
+            {/* Ticket aperti + impegni */}
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+              <section className="rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl xl:col-span-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 px-5 py-3.5">
+                  <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-inchiostro">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+                      <TicketIcon className="h-4 w-4" />
+                    </span>
                     Ticket aperti in evidenza
                   </h2>
-                  <span className="text-[11px] text-caldo-testo">
-                    SLA, priorità, età
-                  </span>
+                  <span className="text-[11px] text-caldo-testo">SLA, priorità, età</span>
                 </div>
                 {dati.ticket_aperti.length === 0 ? (
-                  <p className="px-4 py-8 text-center text-sm text-caldo-testo">
+                  <p className="px-4 py-10 text-center text-sm text-caldo-testo">
                     Nessun ticket aperto.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-crema-bordo">
+                  <div className="p-2">
                     {dati.ticket_aperti.map((t) => (
-                      <li key={t.id}>
-                        <Link
-                          href={`/tickets/${t.id}`}
-                          className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors duration-200 hover:bg-crema-scuro"
-                        >
-                          <span className="tabular shrink-0 font-mono text-xs font-semibold text-inchiostro">
-                            {t.numero}
-                          </span>
-                          <span className="min-w-0 flex-1 truncate text-xs text-caldo-testo">
-                            {t.cliente} · {t.sommario}
-                          </span>
-                          <PriorityBadge priorita={t.priorita} />
-                          <StatusBadge stato={t.stato} />
-                          {t.sla && (
-                            <span
-                              className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
-                                t.sla === "scaduto"
-                                  ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
-                                  : "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
-                              }`}
-                            >
-                              {t.sla === "scaduto" ? "SLA scaduto" : "SLA in scadenza"}
-                            </span>
-                          )}
-                          <span className="tabular shrink-0 text-[11px] text-caldo-testo">
-                            {t.operatore ?? "Non assegnato"} · {etaLabel(t.eta_ore)}
-                          </span>
-                        </Link>
-                      </li>
+                      <RigaTicketEvidenza key={t.id} t={t} />
                     ))}
-                  </ul>
+                  </div>
                 )}
               </section>
 
-              {/* 4. I miei impegni */}
-              <section className="rounded-card border border-crema-contorno bg-white">
-                <div className="flex items-center justify-between border-b border-crema-bordo px-4 py-3">
-                  <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-inchiostro">
-                    <ListChecksIcon className="h-4 w-4 text-caldo-testo" />
+              {/* I miei impegni */}
+              <section className="rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
+                <div className="flex items-center justify-between border-b border-crema-bordo/70 px-5 py-3.5">
+                  <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-inchiostro">
+                    <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+                      <ListChecksIcon className="h-4 w-4" />
+                    </span>
                     I miei impegni
                   </h2>
                 </div>
@@ -475,30 +357,37 @@ export default function DirezionePage() {
                     />
                   </div>
 
-                  <div className="rounded-control border border-crema-contorno bg-crema-scuro p-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-caldo-testo">
+                  <div
+                    className={`rounded-2xl border p-3 ${
+                      miei.attivita_aperta
+                        ? "border-white/10 bg-inchiostro text-white"
+                        : "border-white/70 bg-white/70 text-inchiostro"
+                    }`}
+                  >
+                    <p
+                      className={`flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
+                        miei.attivita_aperta ? "text-white/60" : "text-caldo-testo"
+                      }`}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-lime-scuro" />
                       Il mio tempo
                     </p>
                     {miei.attivita_aperta ? (
                       <div className="mt-1.5">
-                        <p className="text-xs font-medium text-inchiostro">
+                        <p className="text-xs font-semibold">
                           {miei.attivita_aperta.bersaglio ?? "Lavoro in corso"}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-caldo-testo">
-                          Timer aperto da {minutiLabel(miei.attivita_aperta.minuti_finora)} ·
-                          oggi {minutiLabel(miei.tempo.minuti_oggi)}
+                        <p className="mt-0.5 text-[11px] text-white/60">
+                          Timer aperto da {minutiLabel(miei.attivita_aperta.minuti_finora)} · oggi{" "}
+                          {minutiLabel(miei.tempo.minuti_oggi)}
                         </p>
                       </div>
                     ) : (
                       <p className="mt-1.5 text-xs text-caldo-testo">
                         Nessun timer attivo · oggi{" "}
-                        <strong className="text-inchiostro">
-                          {minutiLabel(miei.tempo.minuti_oggi)}
-                        </strong>{" "}
-                        · settimana{" "}
-                        <strong className="text-inchiostro">
-                          {minutiLabel(miei.tempo.minuti_settimana)}
-                        </strong>
+                        <strong className="text-inchiostro">{minutiLabel(miei.tempo.minuti_oggi)}</strong> ·
+                        settimana{" "}
+                        <strong className="text-inchiostro">{minutiLabel(miei.tempo.minuti_settimana)}</strong>
                       </p>
                     )}
                   </div>
@@ -510,12 +399,12 @@ export default function DirezionePage() {
                     {miei.task_lista.length === 0 ? (
                       <p className="text-xs text-caldo-testo">Nessuna task aperta.</p>
                     ) : (
-                      <ul className="space-y-1.5">
+                      <ul className="space-y-1">
                         {miei.task_lista.slice(0, 5).map((t) => (
                           <li key={t.id}>
                             <Link
                               href={hrefTask(t)}
-                              className="flex items-center justify-between gap-2 rounded-control px-2 py-1.5 transition-colors duration-200 hover:bg-crema-scuro"
+                              className="flex items-center justify-between gap-2 rounded-xl border border-transparent px-2.5 py-2 transition-colors duration-200 hover:border-white/70 hover:bg-white/70"
                             >
                               <span className="min-w-0 truncate text-xs text-inchiostro">
                                 {t.titolo}
@@ -538,110 +427,75 @@ export default function DirezionePage() {
               </section>
             </div>
 
-            {/* 5. Trend 7 giorni */}
-            <section className="mt-5 rounded-card border border-crema-contorno bg-white p-4">
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-inchiostro">
-                  <BarChartIcon className="h-4 w-4 text-caldo-testo" />
-                  Trend 7 giorni
-                </h2>
-                <div className="flex items-center gap-4 text-[11px] text-caldo-testo">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-inchiostro" /> Creati
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-stato-ok-testo" /> Chiusi
-                  </span>
-                </div>
-              </div>
-              <svg
-                viewBox="0 0 600 140"
-                className="h-36 w-full"
-                role="img"
-                aria-label="Ticket creati e chiusi negli ultimi 7 giorni"
-              >
-                {[0, 0.5, 1].map((f) => (
-                  <line
-                    key={f}
-                    x1={0}
-                    x2={600}
-                    y1={130 - f * 120}
-                    y2={130 - f * 120}
-                    className="stroke-crema-contorno"
-                    strokeWidth={1}
-                    strokeDasharray={f === 0 ? "0" : "3 4"}
-                  />
-                ))}
-                <polyline
-                  points={percorsoTrend(
-                    dati.trend.map((t) => t.creati),
-                    maxTrend
-                  )}
-                  transform="translate(0,10)"
-                  fill="none"
-                  className="stroke-inchiostro"
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-                <polyline
-                  points={percorsoTrend(
-                    dati.trend.map((t) => t.chiusi),
-                    maxTrend
-                  )}
-                  transform="translate(0,10)"
-                  fill="none"
-                  className="stroke-stato-ok-testo"
-                  strokeWidth={2}
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <div className="mt-1 flex justify-between text-[10px] text-caldo-testo">
-                <span>{dati.trend[0]?.giorno}</span>
-                <span>max {maxTrend}</span>
-                <span>{dati.trend[dati.trend.length - 1]?.giorno}</span>
-              </div>
-            </section>
-
-          </>
+            {/* Trend 7 giorni */}
+            <TrendChart trend={dati.trend} max={maxTrend} />
+          </div>
         ) : (
-          <p className="py-10 text-center text-sm text-caldo-testo">
-            Nessun dato disponibile.
-          </p>
+          <p className="py-10 text-center text-sm text-caldo-testo">Nessun dato disponibile.</p>
         )}
       </div>
-    </div>
+    </main>
   );
 }
+
+/* ------------------------------------------------------------------ KPI */
+
+type TonoKpi = "lime" | "urgenza" | "attesa" | "ink" | "white";
+
+const KPI_SKIN: Record<TonoKpi, string> = {
+  lime: "border-lime-scuro/50 bg-lime text-lime-testo",
+  urgenza: "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo",
+  attesa: "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo",
+  ink: "border-white/10 bg-inchiostro text-white",
+  white: "border-white/70 bg-white/80 text-inchiostro ring-1 ring-white/50 backdrop-blur-xl",
+};
+
+const KPI_ICON: Record<TonoKpi, string> = {
+  lime: "bg-lime-testo/10 text-lime-testo",
+  urgenza: "bg-white/50 text-stato-urgenza-testo",
+  attesa: "bg-white/50 text-stato-attesa-testo",
+  ink: "bg-white/10 text-lime",
+  white: "bg-inchiostro/[0.05] text-caldo-testo",
+};
 
 function Tessera({
   etichetta,
   valore,
+  numerico,
   nota,
   icona,
-  tinta,
+  tono = "white",
 }: {
   etichetta: string;
   valore: string;
+  numerico?: number;
   nota?: string;
   icona?: React.ReactNode;
-  tinta?: string;
+  tono?: TonoKpi;
 }) {
   return (
-    <div
-      className={`rounded-card border p-4 ${
-        tinta ?? "border-crema-contorno bg-white"
-      }`}
-    >
-      <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-caldo-testo">
-        {icona}
-        {etichetta}
+    <div className={`relative overflow-hidden rounded-panel border p-4 shadow-soft ${KPI_SKIN[tono]}`}>
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] opacity-70">
+          {etichetta}
+        </p>
+        {icona && (
+          <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg ${KPI_ICON[tono]}`}>
+            {icona}
+          </span>
+        )}
+      </div>
+      <p className="mt-2 font-display text-3xl font-semibold leading-none tracking-tight tabular">
+        {numerico !== undefined ? <Contatore valore={numerico} /> : valore}
       </p>
-      <p className="tabular mt-1 text-2xl font-semibold text-inchiostro">{valore}</p>
-      {nota && <p className="mt-1 text-[11px] text-caldo-testo">{nota}</p>}
+      {nota && <p className="mt-2 text-[11px] leading-tight opacity-70">{nota}</p>}
     </div>
   );
+}
+
+function iniziali(nome: string): string {
+  const parti = nome.trim().split(/\s+/).slice(0, 2);
+  return parti.map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
 function MiniStat({
@@ -654,10 +508,10 @@ function MiniStat({
   allarme?: boolean;
 }) {
   return (
-    <div className="rounded-control border border-crema-contorno px-2.5 py-2">
+    <div className="rounded-2xl border border-white/70 bg-white/70 px-3 py-2">
       <p className="text-[10px] uppercase tracking-wide text-caldo-testo">{etichetta}</p>
       <p
-        className={`tabular text-lg font-semibold ${
+        className={`tabular font-display text-xl font-semibold ${
           allarme && valore > 0 ? "text-stato-urgenza-testo" : "text-inchiostro"
         }`}
       >
@@ -690,7 +544,7 @@ function CosaFa({
   }
   const href = hrefCosaFa(operatore);
   const contenuto = (
-    <span className="inline-flex min-w-0 items-center gap-1 text-xs text-inchiostro">
+    <span className="inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-inchiostro">
       <span className="truncate">{a.etichetta}</span>
       {href && <ArrowRightIcon className="h-3 w-3 shrink-0 text-caldo-testo" />}
     </span>
@@ -704,52 +558,125 @@ function CosaFa({
   );
 }
 
-function RigaSquadra({ operatore }: { operatore: SquadraOperatore }) {
+function MiniValore({
+  label,
+  valore,
+  allarme,
+}: {
+  label: string;
+  valore: string;
+  allarme?: boolean;
+}) {
   return (
-    <tr className="border-b border-crema-bordo last:border-0 hover:bg-crema-scuro">
-      <td className="px-4 py-2.5">
-        <p className="text-sm font-medium text-inchiostro">{operatore.nome}</p>
-        <p className="text-[10px] uppercase tracking-wide text-caldo-testo">
-          {operatore.ruolo === "admin" ? "Admin" : "Operatore"}
-        </p>
-      </td>
-      <td className="px-4 py-2.5">
-        <BadgePresenza presenza={operatore.presenza} />
-        <p className="mt-0.5 text-[10px] text-caldo-testo">
-          {operatore.ultima_attivita
-            ? `Ultima azione ${quando(operatore.ultima_attivita)}`
-            : operatore.ultimo_accesso
-              ? `Accesso ${quando(operatore.ultimo_accesso)}`
-              : "Nessuna attività"}
-        </p>
-      </td>
-      <td className="max-w-[280px] px-4 py-2.5">
-        <CosaFa operatore={operatore} />
-      </td>
-      <td className="tabular px-4 py-2.5 text-right text-xs text-caldo-testo">
-        {operatore.attivita_aperta
-          ? minutiLabel(operatore.attivita_aperta.minuti_finora)
-          : "—"}
-      </td>
-      <td className="tabular px-4 py-2.5 text-right text-xs text-inchiostro">
-        {minutiLabel(operatore.minuti_oggi)}
-        <span className="block text-[10px] text-caldo-testo">
-          {minutiLabel(operatore.minuti_settimana)} sett.
+    <div className="rounded-xl bg-white/60 px-1 py-1.5 ring-1 ring-white/60">
+      <p className="text-[9px] uppercase tracking-wide text-caldo-testo">{label}</p>
+      <p className={`tabular text-xs font-semibold ${allarme ? "text-stato-urgenza-testo" : "text-inchiostro"}`}>
+        {valore}
+      </p>
+    </div>
+  );
+}
+
+function CardSquadra({ operatore }: { operatore: SquadraOperatore }) {
+  const avatar =
+    operatore.presenza === "al_lavoro"
+      ? "bg-lime text-lime-testo"
+      : operatore.presenza === "attivo"
+        ? "bg-stato-info-bg text-stato-info-testo"
+        : "bg-stato-neutro-bg text-stato-neutro-testo";
+  const attivita = operatore.attivita_aperta;
+
+  return (
+    <article className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm ring-1 ring-white/50 transition-shadow duration-300 hover:shadow-[0_22px_50px_-30px_rgba(23,32,48,0.35)]">
+      <div className="flex items-start gap-3">
+        <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display text-sm font-semibold ${avatar}`}>
+          {iniziali(operatore.nome)}
         </span>
-      </td>
-      <td className="tabular px-4 py-2.5 text-right text-xs text-inchiostro">
-        {operatore.ticket_aperti}
-      </td>
-      <td
-        className={`tabular px-4 py-2.5 text-right text-xs ${
-          operatore.task_in_ritardo > 0
-            ? "font-semibold text-stato-urgenza-testo"
-            : "text-caldo-testo"
-        }`}
-      >
-        {operatore.task_in_ritardo}
-      </td>
-    </tr>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="truncate text-sm font-semibold text-inchiostro">{operatore.nome}</p>
+            <BadgePresenza presenza={operatore.presenza} />
+          </div>
+          <p className="truncate text-[10px] uppercase tracking-wide text-caldo-testo">
+            {operatore.ruolo === "admin" ? "Admin" : "Operatore"}
+            {operatore.ultima_attivita
+              ? ` · azione ${quando(operatore.ultima_attivita)}`
+              : operatore.ultimo_accesso
+                ? ` · accesso ${quando(operatore.ultimo_accesso)}`
+                : " · nessuna attività"}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 rounded-xl border border-white/60 bg-white/60 px-3 py-2">
+        <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-caldo-testo">
+          Sta facendo
+        </p>
+        <CosaFa operatore={operatore} className="mt-0.5" />
+        <p className="mt-0.5 text-[10px] text-caldo-testo">
+          {attivita ? `da ${minutiLabel(attivita.minuti_finora)}` : "Nessuna attività aperta"}
+        </p>
+      </div>
+
+      <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+        <MiniValore label="Oggi" valore={minutiLabel(operatore.minuti_oggi)} />
+        <MiniValore label="Sett." valore={minutiLabel(operatore.minuti_settimana)} />
+        <MiniValore label="Ticket" valore={String(operatore.ticket_aperti)} />
+        <MiniValore
+          label="Ritardi"
+          valore={String(operatore.task_in_ritardo)}
+          allarme={operatore.task_in_ritardo > 0}
+        />
+      </div>
+    </article>
+  );
+}
+
+type TicketEvidenza = DirezioneData["ticket_aperti"][number];
+
+function RigaTicketEvidenza({ t }: { t: TicketEvidenza }) {
+  const avatar =
+    t.priorita === "ALTA"
+      ? "bg-stato-urgenza-bg text-stato-urgenza-testo ring-1 ring-stato-urgenza-bordo"
+      : t.priorita === "MEDIA"
+        ? "bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo"
+        : "bg-stato-ok-bg text-stato-ok-testo ring-1 ring-stato-ok-bordo";
+
+  return (
+    <Link
+      href={`/tickets/${t.id}`}
+      className="group mx-0 my-1 flex items-center gap-3 rounded-2xl border border-transparent px-3 py-3 transition-colors duration-200 hover:border-white/70 hover:bg-white/70"
+    >
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-xs font-semibold ${avatar}`}>
+        {iniziali(t.cliente)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2">
+          <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">{t.numero}</span>
+          <span className="truncate text-sm font-semibold text-inchiostro">{t.cliente}</span>
+        </div>
+        <p className="truncate text-xs text-caldo-testo">{t.sommario}</p>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <PriorityBadge priorita={t.priorita} />
+        <StatusBadge stato={t.stato} />
+        {t.sla && (
+          <span
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+              t.sla === "scaduto"
+                ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+                : "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
+            }`}
+          >
+            {t.sla === "scaduto" ? "SLA scaduto" : "SLA in scadenza"}
+          </span>
+        )}
+      </div>
+      <div className="hidden w-24 shrink-0 flex-col items-end text-right sm:flex">
+        <span className="truncate text-[10px] text-caldo-testo">{t.operatore ?? "Non assegnato"}</span>
+        <span className="tabular text-[10px] font-semibold text-inchiostro">{etaLabel(t.eta_ore)}</span>
+      </div>
+    </Link>
   );
 }
 
@@ -769,31 +696,173 @@ function AzioneRapida({
   return (
     <Link
       href={href}
-      className={`group flex items-center gap-3 rounded-card border p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft ${
+      className={`group inline-flex items-center gap-2 rounded-full border px-3.5 py-2 transition-colors duration-200 ${
         primaria
           ? "border-inchiostro bg-inchiostro text-white"
-          : "border-crema-contorno bg-white text-inchiostro hover:border-inchiostro/30"
+          : "border-white/70 bg-white/70 text-inchiostro hover:bg-white"
       }`}
     >
       <span
-        className={`grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors duration-200 ${
-          primaria
-            ? "bg-lime text-lime-testo"
-            : "bg-crema-scuro text-caldo-testo group-hover:text-inchiostro"
+        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
+          primaria ? "bg-lime text-lime-testo" : "bg-crema-scuro text-caldo-testo group-hover:text-inchiostro"
         }`}
       >
         {icona}
       </span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold">{titolo}</span>
-        <span
-          className={`block truncate text-[11px] ${
-            primaria ? "text-white/70" : "text-caldo-testo"
-          }`}
-        >
-          {nota}
-        </span>
+      <span className="text-xs font-semibold">{titolo}</span>
+      <span className={`hidden text-[10px] sm:inline ${primaria ? "text-white/60" : "text-caldo-testo"}`}>
+        {nota}
       </span>
     </Link>
+  );
+}
+
+function ScheletroDirezione() {
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="skeleton h-24 rounded-panel border border-white/70" />
+        ))}
+      </div>
+      <div className="skeleton h-48 rounded-card border border-white/70" />
+      <div className="grid gap-5 xl:grid-cols-3">
+        <div className="skeleton h-64 rounded-card border border-white/70 xl:col-span-2" />
+        <div className="skeleton h-64 rounded-card border border-white/70" />
+      </div>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- Trend */
+
+function areaPath(valori: number[], max: number): string {
+  if (valori.length === 0) return "";
+  const punti = percorsoTrend(valori, max)
+    .split(" ")
+    .map((p) => {
+      const [x, y] = p.split(",").map(Number);
+      return [x, y + 10] as const;
+    });
+  const first = punti[0];
+  const last = punti[punti.length - 1];
+  return `M${first[0]},130 ` + punti.map(([x, y]) => `L${x},${y}`).join(" ") + ` L${last[0]},130 Z`;
+}
+
+function puntiTrend(valori: number[], max: number): Array<{ x: number; y: number }> {
+  return percorsoTrend(valori, max)
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => {
+      const [x, y] = p.split(",").map(Number);
+      return { x, y: y + 10 };
+    });
+}
+
+function TrendChart({ trend, max }: { trend: DirezioneData["trend"]; max: number }) {
+  const creati = trend.map((t) => t.creati);
+  const chiusi = trend.map((t) => t.chiusi);
+  const totCreati = creati.reduce((a, b) => a + b, 0);
+  const totChiusi = chiusi.reduce((a, b) => a + b, 0);
+  const pc = puntiTrend(creati, max);
+  const pch = puntiTrend(chiusi, max);
+
+  return (
+    <section className="rounded-card border border-white/70 bg-white/80 p-5 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight text-inchiostro">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+            <BarChartIcon className="h-4 w-4" />
+          </span>
+          Trend 7 giorni
+        </h2>
+        <div className="flex items-center gap-4 text-[11px] text-caldo-testo">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-inchiostro" /> Creati {totCreati}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-stato-ok-testo" /> Chiusi {totChiusi}
+          </span>
+        </div>
+      </div>
+
+      <svg viewBox="0 0 600 150" className="h-40 w-full" role="img" aria-label="Ticket creati e chiusi negli ultimi 7 giorni">
+        <defs>
+          <linearGradient id="gradCreati" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#151515" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#151515" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="gradChiusi" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#1D5C39" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#1D5C39" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+
+        {[0, 0.5, 1].map((f) => (
+          <line
+            key={f}
+            x1={0}
+            x2={600}
+            y1={130 - f * 120}
+            y2={130 - f * 120}
+            className="stroke-crema-contorno"
+            strokeWidth={1}
+            strokeDasharray={f === 0 ? "0" : "3 4"}
+          />
+        ))}
+
+        <path d={areaPath(creati, max)} fill="url(#gradCreati)" className="chart-area" />
+        <path d={areaPath(chiusi, max)} fill="url(#gradChiusi)" className="chart-area" style={{ animationDelay: "0.15s" }} />
+
+        <polyline
+          points={percorsoTrend(creati, max)}
+          transform="translate(0,10)"
+          fill="none"
+          className="stroke-inchiostro chart-line"
+          pathLength={1}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <polyline
+          points={percorsoTrend(chiusi, max)}
+          transform="translate(0,10)"
+          fill="none"
+          className="stroke-stato-ok-testo chart-line"
+          pathLength={1}
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          style={{ animationDelay: "0.18s" }}
+        />
+
+        {pc.map((p, i) => (
+          <circle
+            key={`c-${i}`}
+            cx={p.x}
+            cy={p.y}
+            r={3}
+            className="fill-inchiostro chart-dot"
+            style={{ animationDelay: `${0.35 + i * 0.06}s` }}
+          />
+        ))}
+        {pch.map((p, i) => (
+          <circle
+            key={`h-${i}`}
+            cx={p.x}
+            cy={p.y}
+            r={3}
+            className="fill-stato-ok-testo chart-dot"
+            style={{ animationDelay: `${0.45 + i * 0.06}s` }}
+          />
+        ))}
+      </svg>
+
+      <div className="mt-1 grid grid-cols-7 text-center text-[10px] text-caldo-testo">
+        {trend.map((t) => (
+          <span key={t.giorno}>{t.giorno}</span>
+        ))}
+      </div>
+    </section>
   );
 }

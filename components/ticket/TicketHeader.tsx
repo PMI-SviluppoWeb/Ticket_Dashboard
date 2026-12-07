@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import type { Priorita, StatoTicket, Ticket } from "@/lib/types";
 import {
   PRIORITY_LABELS,
@@ -19,7 +21,7 @@ import {
   UserPlusIcon,
 } from "@/components/icons";
 
-// Header sticky del ticket: numero, titolo, stato/priorita/SLA e azioni.
+// Header del ticket: numero, titolo, stato/priorita/SLA e azioni.
 // La modifica di stato/priorita/operatore sta qui perche' sono i tre campi che
 // servono di continuo: cosi' la vecchia card "Stato & Assegnazione" sparisce
 // dalla rail e non ci sono due punti che salvano le stesse cose.
@@ -32,6 +34,14 @@ const STATI_DOT: Record<StatoTicket, string> = {
 
 const STATUS_OPTIONS: StatoTicket[] = ["NUOVO", "IN_CORSO", "RISOLTO", "CHIUSO"];
 const PRIORITY_OPTIONS: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
+
+const SELECT_CLASS =
+  "mt-1 w-full cursor-pointer rounded-full border border-white/70 bg-white/80 px-3 py-2 text-xs font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:bg-white focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+
+function iniziali(nome: string): string {
+  const parti = nome.trim().split(/\s+/).slice(0, 2);
+  return parti.map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
+}
 
 export interface OperatoreVoce {
   id: string;
@@ -83,16 +93,16 @@ function Bottone({
 }) {
   const classi =
     tono === "primario"
-      ? "bg-inchiostro text-white hover:bg-inchiostro-profondo"
+      ? "border-transparent bg-inchiostro text-white shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)] hover:bg-inchiostro-profondo"
       : tono === "pericolo"
         ? "border-transparent bg-pericolo/10 text-pericolo hover:bg-pericolo/20"
-        : "border-crema-contorno bg-white text-inchiostro hover:bg-crema-scuro";
+        : "border-white/70 bg-white/70 text-inchiostro hover:bg-white";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-control border px-3 py-2 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
     >
       {children}
     </button>
@@ -131,11 +141,37 @@ export default function TicketHeader({
 }: TicketHeaderProps) {
   const assegnatoATe =
     !!ticket.operatore && ticket.operatore === currentUser?.nome;
+  const [copiato, setCopiato] = useState(false);
+
+  const copiaNumero = () => {
+    try {
+      void navigator.clipboard?.writeText(ticket.numero).then(() => {
+        setCopiato(true);
+        window.setTimeout(() => setCopiato(false), 1600);
+      });
+    } catch {
+      /* clipboard non disponibile */
+    }
+  };
 
   return (
-    <header className="z-30 rounded-panel border border-crema-contorno bg-white/95 shadow-soft backdrop-blur md:sticky md:top-0 print:static print:bg-white print:shadow-none">
-      {/* Riga 1: percorso, numero, badge */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-4 py-2.5 text-xs">
+    <header className="relative z-30 overflow-hidden rounded-card border border-white/70 bg-white/85 shadow-glass ring-1 ring-white/60 backdrop-blur-xl print:static print:bg-white print:shadow-none">
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-lime-scuro via-lime to-transparent"
+        aria-hidden="true"
+      />
+      {/* Alone d'accento: dà profondità alla card senza colorare il testo. */}
+      <div
+        className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(200,242,90,0.45),transparent_66%)] blur-2xl"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -bottom-32 -left-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(150,190,240,0.32),transparent_68%)] blur-2xl"
+        aria-hidden="true"
+      />
+
+      {/* Riga 1: percorso + badge */}
+      <div className="relative flex flex-wrap items-center gap-2 px-5 py-3 text-xs">
         <button
           type="button"
           onClick={onBack}
@@ -145,6 +181,14 @@ export default function TicketHeader({
         </button>
         <ChevronRightIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/60" />
         <span className="tabular font-semibold text-inchiostro">{ticket.numero}</span>
+        <button
+          type="button"
+          onClick={copiaNumero}
+          aria-label="Copia numero ticket"
+          className="cursor-pointer rounded-full px-1.5 py-0.5 text-[10px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-white hover:text-inchiostro"
+        >
+          {copiato ? "Copiato" : "Copia"}
+        </button>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[ticket.stato]}`}>
@@ -168,15 +212,46 @@ export default function TicketHeader({
         </div>
       </div>
 
-      {/* Riga 2: titolo + azioni. Su mobile il titolo sta sopra e le azioni
-          vanno a capo: tenere le due cose sulla stessa riga schiacciava il
-          titolo a poche lettere per colonna. */}
-      <div className="flex flex-col gap-3 px-4 py-3 md:flex-row md:items-start md:justify-between">
-        <h1 className="min-w-0 flex-1 break-words text-lg font-bold leading-snug tracking-tight text-inchiostro sm:text-xl">
-          {ticket.sommario_problema}
-        </h1>
+      {/* Riga 2: titolo + cliente + azioni */}
+      <div className="relative flex flex-col gap-4 px-5 pb-4 md:flex-row md:items-start md:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)]">
+            {iniziali(ticket.cliente)}
+          </span>
+          <div className="min-w-0">
+            <h1 className="break-words font-display text-2xl font-semibold leading-tight tracking-tight text-inchiostro sm:text-3xl">
+              {ticket.sommario_problema}
+            </h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-caldo-testo">
+              <span className="inline-flex items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 font-semibold text-lime-testo ring-1 ring-lime/40">
+                {ticket.cliente}
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 font-semibold text-inchiostro ring-1 ring-white/70">
+                <TicketIcon className="h-3 w-3" />
+                {ticket.modulo_software}
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <CalendarIcon className="h-3 w-3" />
+                Ricevuto{" "}
+                <strong className="tabular font-semibold text-inchiostro">{ticket.data_creazione}</strong>
+              </span>
+              {ticket.operatore && (
+                <span className="inline-flex items-center gap-1">
+                  <UserIcon className="h-3 w-3" />
+                  <strong className="font-semibold text-inchiostro">{ticket.operatore}</strong>
+                </span>
+              )}
+              {isClosed && ticket.data_chiusura && (
+                <span className="inline-flex items-center gap-1 font-semibold text-stato-neutro-testo">
+                  <CheckCircleIcon className="h-3 w-3" />
+                  Chiuso il {ticket.data_chiusura}
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 md:justify-end">
+        <div className="flex flex-wrap items-center gap-2 md:justify-end">
           {!isClosed && (ticket.stato !== "IN_CORSO" || !ticket.operatore) && (
             <Bottone tono="primario" onClick={onPrendiInCarico} disabled={saving}>
               <UserPlusIcon className="h-3.5 w-3.5" />
@@ -196,14 +271,14 @@ export default function TicketHeader({
                   type="button"
                   onClick={onConfermaChiudi}
                   disabled={saving}
-                  className="cursor-pointer rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:opacity-50"
+                  className="cursor-pointer rounded-full bg-inchiostro px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:opacity-50"
                 >
-                  {saving ? "Chiusuraâ€¦" : "Conferma chiusura"}
+                  {saving ? "Chiusura…" : "Conferma chiusura"}
                 </button>
                 <button
                   type="button"
                   onClick={onAnnullaChiudi}
-                  className="cursor-pointer rounded-control border border-crema-contorno px-2.5 py-2 text-xs font-medium text-caldo-testo hover:bg-crema-scuro"
+                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-2 text-xs font-medium text-caldo-testo hover:bg-white"
                 >
                   Annulla
                 </button>
@@ -217,11 +292,11 @@ export default function TicketHeader({
           <details className="group relative">
             <summary
               aria-label="Altre azioni"
-              className="flex h-8 w-8 cursor-pointer list-none items-center justify-center rounded-control border border-crema-contorno bg-white text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro [&::-webkit-details-marker]:hidden"
+              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-white/70 bg-white/70 text-caldo-testo transition hover:bg-white hover:text-inchiostro [&::-webkit-details-marker]:hidden"
             >
               <MoreHorizontalIcon className="h-4 w-4" />
             </summary>
-            <div className="absolute right-0 z-40 mt-1 w-60 rounded-control border border-crema-contorno bg-white p-2 text-xs shadow-soft">
+            <div className="absolute right-0 z-40 mt-1 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-xs shadow-glass backdrop-blur-xl">
               <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-caldo-testo">
                 Dettagli sistema
               </p>
@@ -252,14 +327,14 @@ export default function TicketHeader({
                     type="button"
                     onClick={onConfermaElimina}
                     disabled={saving}
-                    className="flex-1 cursor-pointer rounded-control bg-pericolo px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-pericolo-scuro disabled:opacity-50"
+                    className="flex-1 cursor-pointer rounded-full bg-pericolo px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-pericolo-scuro disabled:opacity-50"
                   >
-                    {saving ? "Eliminazioneâ€¦" : "Conferma elimina"}
+                    {saving ? "Eliminazione…" : "Conferma elimina"}
                   </button>
                   <button
                     type="button"
                     onClick={onAnnullaElimina}
-                    className="cursor-pointer rounded-control px-2 py-1.5 text-[11px] font-medium text-caldo-testo hover:bg-crema-scuro"
+                    className="cursor-pointer rounded-full px-2 py-1.5 text-[11px] font-medium text-caldo-testo hover:bg-crema-scuro"
                   >
                     Annulla
                   </button>
@@ -268,7 +343,7 @@ export default function TicketHeader({
                 <button
                   type="button"
                   onClick={onRichiediElimina}
-                  className="w-full cursor-pointer rounded-control px-2 py-1.5 text-left text-[11px] font-semibold text-pericolo hover:bg-pericolo/10"
+                  className="w-full cursor-pointer rounded-full px-2 py-1.5 text-left text-[11px] font-semibold text-pericolo hover:bg-pericolo/10"
                 >
                   Elimina ticket
                 </button>
@@ -278,41 +353,15 @@ export default function TicketHeader({
         </div>
       </div>
 
-      {/* Riga 3: metadati essenziali */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-crema-bordo px-4 py-2 text-[11px] text-caldo-testo">
-        <span className="inline-flex items-center gap-1">
-          <TicketIcon className="h-3 w-3" />
-          <span className="rounded bg-crema-scuro px-1.5 py-0.5 font-mono font-semibold text-inchiostro">
-            {ticket.modulo_software}
-          </span>
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <CalendarIcon className="h-3 w-3" />
-          Ricevuto <strong className="tabular font-semibold text-inchiostro">{ticket.data_creazione}</strong>
-        </span>
-        {ticket.operatore && (
-          <span className="inline-flex items-center gap-1">
-            <UserIcon className="h-3 w-3" />
-            Operatore <strong className="font-semibold text-inchiostro">{ticket.operatore}</strong>
-          </span>
-        )}
-        {isClosed && ticket.data_chiusura && (
-          <span className="inline-flex items-center gap-1 font-semibold text-stato-neutro-testo">
-            <CheckCircleIcon className="h-3 w-3" />
-            Chiuso il {ticket.data_chiusura}
-          </span>
-        )}
-      </div>
-
-      {/* Riga 4: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
+      {/* Riga 3: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
       {!isClosed && (
-        <div className="grid grid-cols-2 gap-2 border-t border-crema-bordo px-4 py-3 lg:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="relative grid grid-cols-2 gap-2 border-t border-white/60 bg-white/40 px-5 py-3 lg:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
             Stato
             <select
               value={selectedStato}
               onChange={(e) => onStato(e.target.value as StatoTicket)}
-              className="mt-1 w-full cursor-pointer rounded-control border border-crema-contorno bg-white px-2.5 py-2 text-xs font-semibold text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+              className={SELECT_CLASS}
             >
               {STATUS_OPTIONS.map((s) => (
                 <option key={s} value={s}>
@@ -322,11 +371,11 @@ export default function TicketHeader({
             </select>
           </label>
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
-            PrioritÃ 
+            Priorità
             <select
               value={selectedPriorita}
               onChange={(e) => onPriorita(e.target.value as Priorita)}
-              className="mt-1 w-full cursor-pointer rounded-control border border-crema-contorno bg-white px-2.5 py-2 text-xs font-semibold text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+              className={SELECT_CLASS}
             >
               {PRIORITY_OPTIONS.map((p) => (
                 <option key={p} value={p}>
@@ -345,7 +394,7 @@ export default function TicketHeader({
                   onOperatore(val);
                   if (val) onStato("IN_CORSO");
                 }}
-                className="mt-1 w-full cursor-pointer rounded-control border border-crema-contorno bg-white px-2.5 py-2 text-xs font-semibold text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                className={SELECT_CLASS}
               >
                 <option value="">Non assegnato</option>
                 {operatori.map((op) => (
@@ -355,11 +404,9 @@ export default function TicketHeader({
                 ))}
               </select>
             ) : (
-              <span className="mt-1 flex h-[34px] items-center justify-between gap-2 rounded-control border border-crema-contorno bg-crema-scuro px-2.5 text-xs font-semibold text-inchiostro">
+              <span className="mt-1 flex h-[34px] items-center justify-between gap-2 rounded-full border border-white/70 bg-white/70 px-3 text-xs font-semibold text-inchiostro">
                 <span className="truncate">
-                  {assegnatoATe
-                    ? "Assegnato a te"
-                    : ticket.operatore || "Non assegnato"}
+                  {assegnatoATe ? "Assegnato a te" : ticket.operatore || "Non assegnato"}
                 </span>
                 {assegnatoATe && (
                   <button
@@ -378,15 +425,15 @@ export default function TicketHeader({
             type="button"
             onClick={onSalvaLavorazione}
             disabled={saving}
-            className="col-span-2 mt-auto inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-control bg-inchiostro px-4 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50 lg:col-span-1"
+            className="col-span-2 mt-auto inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-inchiostro px-5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50 lg:col-span-1"
           >
-            {saving ? "Salvoâ€¦" : saved ? "Salvato" : "Salva"}
+            {saving ? "Salvo…" : saved ? "Salvato" : "Salva"}
           </button>
         </div>
       )}
 
       {!isClosed && currentUser?.ruolo !== "admin" && ticket.operatore && !assegnatoATe && (
-        <div className="flex flex-wrap items-center gap-2 border-t border-stato-attesa-bordo bg-stato-attesa-bg px-4 py-2 text-[11px] text-stato-attesa-testo">
+        <div className="relative flex flex-wrap items-center gap-2 border-t border-stato-attesa-bordo bg-stato-attesa-bg px-5 py-2 text-[11px] text-stato-attesa-testo">
           <AlertCircleIcon className="h-3.5 w-3.5 shrink-0" />
           <span>
             Assegnato a <strong>{ticket.operatore}</strong>: puoi visualizzare e collaborare.

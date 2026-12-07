@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import type {
   Cliente,
   EmailLog,
@@ -15,7 +16,11 @@ import Sezione from "./ticket/Sezione";
 import TicketHeader from "./ticket/TicketHeader";
 import TicketConversazione from "./ticket/TicketConversazione";
 import TicketChiusura from "./ticket/TicketChiusura";
+import TicketCommandBar from "./ticket/TicketCommandBar";
+import TicketAttivita from "./ticket/TicketAttivita";
+import Modal from "@/components/ui/Modal";
 import {
+  ArrowRightIcon,
   AlertCircleIcon,
   ChevronDownIcon,
   TrashIcon,
@@ -62,12 +67,33 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
+const SUBNAV = [
+  { id: "conversazione", label: "Conversazione" },
+  { id: "note", label: "Note e allegati" },
+  { id: "attivita", label: "Attività" },
+  { id: "email", label: "Email" },
+  { id: "cliente", label: "Cliente" },
+] as const;
+
 
 
 export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const headerWrapRef = useRef<HTMLDivElement>(null);
+  const [barraVisibile, setBarraVisibile] = useState(false);
+
+  useEffect(() => {
+    const el = headerWrapRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => setBarraVisibile(!entry.isIntersecting),
+      { threshold: 0 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ticket]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -122,6 +148,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [aiAperta, setAiAperta] = useState(false);
   const [tempoAperto, setTempoAperto] = useState(true);
   const [clienteAperto, setClienteAperto] = useState(true);
+  const [attivitaAperto, setAttivitaAperto] = useState(true);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
   const emailRef = useRef<HTMLDivElement>(null);
@@ -647,18 +674,28 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   if (loading && !ticket) {
     return (
-      <div className="flex h-full items-center justify-center bg-crema">
-        <div className="flex items-center gap-3 text-caldo-testo">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
-          <span className="text-sm font-medium">Caricamento ticket...</span>
+      <main className="flex-1 overflow-y-auto px-6 py-6">
+        <div className="mx-auto max-w-[1500px] space-y-4">
+          <div className="skeleton h-40 rounded-card border border-white/70" />
+          <div className="skeleton h-14 rounded-card border border-white/70" />
+          <div className="grid gap-4 xl:grid-cols-12">
+            <div className="space-y-4 xl:col-span-8">
+              <div className="skeleton h-72 rounded-card border border-white/70" />
+              <div className="skeleton h-40 rounded-card border border-white/70" />
+            </div>
+            <div className="space-y-4 xl:col-span-4">
+              <div className="skeleton h-32 rounded-card border border-white/70" />
+              <div className="skeleton h-56 rounded-card border border-white/70" />
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
     );
   }
 
   if (!ticket) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-4 bg-crema p-8">
+      <div className="flex h-full flex-col items-center justify-center gap-4 p-8">
         <p className="text-sm text-caldo-testo">Ticket non trovato.</p>
         <button
           type="button"
@@ -675,9 +712,22 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const emailInviabile = emailInvocabile(ticket.email);
 
   return (
-    <div className="flex h-full flex-col bg-crema">
+    <div className="flex h-full flex-col">
       <main className="flex-1 overflow-y-auto px-6 py-6 print:h-auto print:overflow-visible lg:px-8">
         <div className="mx-auto max-w-[1500px] space-y-4">
+          <TicketCommandBar
+            ticket={ticket}
+            isClosed={isClosed}
+            saving={saving}
+            emailInviabile={emailInviabile}
+            visible={barraVisibile}
+            items={SUBNAV}
+            onPrendiInCarico={handlePrendiInCarico}
+            onRispondi={apriEmail}
+            onRichiediChiudi={() => setConfirmClose(true)}
+            onRiapri={handleRiapri}
+          />
+
           {error && (
             <div
               role="alert"
@@ -688,6 +738,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             </div>
           )}
 
+          <div ref={headerWrapRef}>
           <TicketHeader
             ticket={ticket}
             isClosed={isClosed}
@@ -718,6 +769,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             onAnnullaElimina={() => setConfirmDelete(false)}
             onRiapri={handleRiapri}
           />
+          </div>
 
           <Sezione
             id="ai"
@@ -733,24 +785,26 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           <div className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-12">
             {/* Colonna principale */}
             <div className="space-y-4 xl:col-span-8">
-              <TicketConversazione
-                ticket={ticket}
-                isClosed={isClosed}
-                emailInviabile={emailInviabile}
-                nuovoMessaggio={nuovoMessaggio}
-                onNuovoMessaggio={setNuovoMessaggio}
-                sendingMessage={sendingMessage}
-                onInvia={inviaMessaggio}
-              />
+              <div id="conversazione" className="scroll-mt-28">
+                <TicketConversazione
+                  ticket={ticket}
+                  isClosed={isClosed}
+                  emailInviabile={emailInviabile}
+                  nuovoMessaggio={nuovoMessaggio}
+                  onNuovoMessaggio={setNuovoMessaggio}
+                  sendingMessage={sendingMessage}
+                  onInvia={inviaMessaggio}
+                />
+              </div>
 
               {/* Note interne + note tecniche in un'unica card */}
-              <section className="rounded-panel border border-crema-contorno bg-white">
+              <section id="note" className="scroll-mt-28 rounded-panel border border-crema-contorno bg-white">
                 <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-5 py-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
                     <BookIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-bold text-inchiostro">Note e allegati</h2>
+                    <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">Note e allegati</h2>
                     <p className="text-xs text-caldo-testo">
                       {ticket.note_tecniche.length}{" "}
                       {ticket.note_tecniche.length === 1 ? "nota tecnica" : "note tecniche"}
@@ -759,7 +813,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   <div
                     role="group"
                     aria-label="Tipo di note"
-                    className="flex rounded-full bg-crema-scuro p-1"
+                    className="flex rounded-full bg-white/70 p-1 shadow-sm"
                   >
                     <button
                       type="button"
@@ -830,7 +884,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               setFormNotaAperto((v) => !v);
                             }}
                             aria-expanded={formNotaAperto}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-control border border-crema-contorno bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-crema-scuro"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-white"
                           >
                             {formNotaAperto ? "Chiudi" : "Nuova nota"}
                           </button>
@@ -838,7 +892,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                       )}
 
                       {!isClosed && formNotaAperto && (
-                        <div className="space-y-3 rounded-panel border border-crema-contorno bg-crema-scuro p-4">
+                        <div className="space-y-3 rounded-2xl border border-white/70 bg-white/70 p-4">
                           <h3 className="text-xs font-semibold text-inchiostro">
                             {editingNote ? "Modifica nota" : "Nuova nota tecnica"}
                           </h3>
@@ -848,7 +902,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               setNoteForm((f) => ({ ...f, titolo: e.target.value }))
                             }
                             placeholder="Titolo nota *"
-                            className="w-full rounded-control border border-crema-contorno bg-white px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                            className="w-full rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
                           />
                           <textarea
                             value={noteForm.problema}
@@ -857,7 +911,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             }
                             rows={2}
                             placeholder="Problema riscontrato..."
-                            className="w-full resize-none rounded-control border border-crema-contorno bg-white px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                            className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
                           />
                           <textarea
                             value={noteForm.soluzione}
@@ -866,7 +920,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             }
                             rows={3}
                             placeholder="Soluzione applicata *"
-                            className="w-full resize-none rounded-control border border-crema-contorno bg-white px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                            className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
                           />
 
                           <div className="rounded-control border-2 border-dashed border-stato-malva-bordo bg-white p-3 text-center transition-colors duration-200 hover:border-stato-malva-testo">
@@ -899,7 +953,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               {pendingFiles.map((file, idx) => (
                                 <div
                                   key={`${file.name}-${idx}`}
-                                  className="flex items-center gap-2 rounded-control border border-crema-contorno bg-white p-2"
+                                  className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/70 p-2.5"
                                 >
                                   <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-stato-malva-bg text-[9px] font-bold text-stato-malva-testo">
                                     {file.name.split(".").pop()?.toUpperCase() || "?"}
@@ -931,7 +985,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               disabled={
                                 saving || !noteForm.titolo.trim() || !noteForm.soluzione.trim()
                               }
-                              className="cursor-pointer rounded-control bg-inchiostro px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+                              className="cursor-pointer rounded-full bg-inchiostro px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {saving
                                 ? "Salvataggio..."
@@ -947,7 +1001,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                 setPendingFiles([]);
                                 setFormNotaAperto(false);
                               }}
-                              className="cursor-pointer rounded-control border border-crema-contorno px-4 py-2 text-sm font-medium text-caldo-testo transition-colors duration-200 hover:bg-white"
+                              className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-4 py-2 text-sm font-medium text-caldo-testo transition-colors duration-200 hover:bg-white"
                             >
                               Annulla
                             </button>
@@ -956,15 +1010,18 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                       )}
 
                       {ticket.note_tecniche.length === 0 ? (
-                        <p className="rounded-panel border border-dashed border-crema-contorno p-4 text-center text-sm text-caldo-testo">
-                          Nessuna nota tecnica presente.
-                        </p>
+                        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-crema-contorno bg-white/40 p-5 text-center">
+                          <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime/25 text-lime-testo">
+                            <BookIcon className="h-5 w-5" />
+                          </span>
+                          <p className="text-sm text-caldo-testo">Nessuna nota tecnica presente.</p>
+                        </div>
                       ) : (
                         <div className="space-y-3">
                           {ticket.note_tecniche.map((n) => (
                             <div
                               key={n.id}
-                              className="rounded-panel border border-crema-contorno bg-crema-scuro p-4"
+                              className="rounded-2xl border border-white/70 bg-white/70 p-4"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="min-w-0 flex-1">
@@ -1077,10 +1134,10 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                   {n.allegati.map((allegato) => (
                                     <div
                                       key={allegato.id}
-                                      className="flex items-center gap-2 rounded-control border border-crema-contorno bg-white p-2"
+                                      className="flex items-center gap-2 rounded-2xl border border-white/70 bg-white/70 p-2.5"
                                     >
                                       {isImageFile(allegato.tipo_mime) ? (
-                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-crema-scuro">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-crema-scuro">
                                           <img
                                             src={`/api/uploads/${allegato.id}`}
                                             alt={allegato.nome_originale}
@@ -1088,7 +1145,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                           />
                                         </div>
                                       ) : (
-                                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-stato-info-bg text-[10px] font-bold text-stato-info-testo">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-stato-info-bg text-[10px] font-bold text-stato-info-testo">
                                           {allegato.nome_originale
                                             .split(".")
                                             .pop()
@@ -1154,10 +1211,22 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   )}
                 </div>
               </section>
+
+              <Sezione
+                id="attivita"
+                titolo="Attività"
+                sottotitolo="Cronologia del ticket"
+                icona={<ClockIcon className="h-4 w-4" />}
+                aperta={attivitaAperto}
+                onToggle={() => setAttivitaAperto((v) => !v)}
+                className="scroll-mt-28"
+              >
+                <TicketAttivita ticket={ticket} emailLog={emailLog} />
+              </Sezione>
             </div>
 
             {/* Rail */}
-            <div className="space-y-4 xl:col-span-4">
+            <div className="space-y-4 print:hidden xl:col-span-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pb-2 xl:pr-1">
               {isClosed ? (
                 <TicketChiusura
                   ticket={ticket}
@@ -1211,6 +1280,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                 </Sezione>
               )}
 
+              <div id="cliente" className="scroll-mt-28">
               <Sezione
                 id="cliente"
                 titolo="Cliente"
@@ -1282,6 +1352,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                     {saving ? "Salvataggio..." : saved ? "Salvato!" : "Salva contatti"}
                   </button>
 
+                  {ticket.cliente_id && (
+                    <Link
+                      href={`/clienti/${ticket.cliente_id}`}
+                      className="flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-white"
+                    >
+                      Apri scheda cliente
+                      <ArrowRightIcon className="h-3.5 w-3.5" />
+                    </Link>
+                  )}
+
                   <details className="rounded-control border border-crema-contorno bg-white">
                     <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] font-semibold text-caldo-testo [&::-webkit-details-marker]:hidden">
                       <FolderIcon className="h-3.5 w-3.5" />
@@ -1342,8 +1422,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   </details>
                 </div>
               </Sezione>
+              </div>
 
-              <div ref={emailRef}>
+              <div ref={emailRef} id="email" className="scroll-mt-28">
                 <Sezione
                   id="email"
                   titolo="Email"
@@ -1360,14 +1441,14 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                           value={emailOggetto}
                           onChange={(e) => setEmailOggetto(e.target.value)}
                           placeholder="Oggetto email"
-                          className="w-full rounded-control border border-crema-contorno bg-white px-3 py-1.5 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
+                          className="w-full rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
                         />
                         <textarea
                           value={emailMessaggio}
                           onChange={(e) => setEmailMessaggio(e.target.value)}
                           placeholder="Messaggio..."
                           rows={3}
-                          className="w-full resize-none rounded-control border border-crema-contorno bg-white px-3 py-1.5 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
+                          className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
                         />
                         <button
                           type="button"
@@ -1377,7 +1458,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             !emailOggetto.trim() ||
                             !emailMessaggio.trim()
                           }
-                          className="cursor-pointer rounded-control bg-inchiostro px-3 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+                          className="cursor-pointer rounded-full bg-inchiostro px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {sendingEmail ? "Invio..." : "Invia"}
                         </button>
@@ -1395,7 +1476,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                         {emailLog.map((e) => (
                           <div
                             key={e.id}
-                            className="rounded-control border border-crema-bordo p-2.5"
+                            className="rounded-2xl border border-white/70 bg-white/70 p-2.5"
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span
@@ -1436,68 +1517,54 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         </div>
       </main>
 
-      {invioNota && ticket && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-inchiostro/40 px-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Invia aggiornamento al cliente"
-            className="w-full max-w-lg rounded-card border border-crema-contorno bg-white p-5 shadow-soft"
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h2 className="text-base font-bold text-inchiostro">
-                  Invia aggiornamento al cliente
-                </h2>
-                <p className="mt-0.5 text-xs text-caldo-testo">
-                  A: <span className="font-medium text-inchiostro">{ticket.email}</span> · Ticket{" "}
-                  {ticket.numero}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setInvioNota(null)}
-                aria-label="Chiudi"
-                className="cursor-pointer rounded p-1 text-caldo-testo transition-colors duration-200 hover:text-inchiostro"
-              >
-                <XIcon className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="mt-3 text-xs text-caldo-testo">
+      <Modal
+        open={Boolean(invioNota && ticket)}
+        onClose={() => setInvioNota(null)}
+        title="Invia aggiornamento al cliente"
+        eyebrow="Email al cliente"
+        icon={<MailIcon className="h-5 w-5" />}
+        size="md"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              onClick={() => setInvioNota(null)}
+              className="cursor-pointer rounded-full border border-crema-contorno px-4 py-2 text-sm font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+            >
+              Non inviare
+            </button>
+            <button
+              type="button"
+              onClick={inviaNotaAlCliente}
+              disabled={sendingNota || !notaClienteTesto.trim()}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <SendIcon className="h-4 w-4" />
+              {sendingNota ? "Invio..." : "Invia al cliente"}
+            </button>
+          </div>
+        }
+      >
+        {invioNota && ticket && (
+          <div className="space-y-3">
+            <p className="text-xs text-caldo-testo">
+              A: <span className="font-medium text-inchiostro">{ticket.email}</span> · Ticket{" "}
+              {ticket.numero}
+            </p>
+            <p className="text-xs text-caldo-testo">
               Titolo mostrato al cliente:{" "}
               <span className="font-semibold text-inchiostro">{invioNota.titolo}</span>
             </p>
-
             <textarea
               value={notaClienteTesto}
               onChange={(e) => setNotaClienteTesto(e.target.value)}
               rows={5}
-              className="mt-2 w-full resize-y rounded-control border border-crema-contorno bg-white px-3 py-2 text-sm text-inchiostro transition-colors duration-200 placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+              className="w-full resize-y rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-sm text-inchiostro transition-colors duration-200 placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
               placeholder="Messaggio per il cliente..."
             />
-
-            <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={() => setInvioNota(null)}
-                className="cursor-pointer rounded-control border border-crema-contorno px-4 py-2 text-sm font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
-              >
-                Non inviare
-              </button>
-              <button
-                type="button"
-                onClick={inviaNotaAlCliente}
-                disabled={sendingNota || !notaClienteTesto.trim()}
-                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-control bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <SendIcon className="h-4 w-4" />
-                {sendingNota ? "Invio..." : "Invia al cliente"}
-              </button>
-            </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

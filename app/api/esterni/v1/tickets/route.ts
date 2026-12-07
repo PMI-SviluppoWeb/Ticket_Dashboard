@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.risposta;
 
   const idempotencyKey = request.headers.get("idempotency-key");
-  const gia = await rispostaIdempotente(idempotencyKey);
+  const gia = await rispostaIdempotente(auth.chiave.id, idempotencyKey);
   if (gia) return gia;
 
   try {
@@ -78,6 +78,9 @@ export async function POST(request: Request) {
       descrizione_dettagliata: descrizione,
       priorita,
       note: `[WhatsApp] Richiesta ricevuta dal bot (chiave ${auth.chiave.nome}).`,
+      // Isolamento per credenziale: il ticket porta con sé la chiave che l'ha
+      // creato, così un'altra chiave non potrà leggerlo o scriverlo.
+      created_by_key_id: auth.chiave.id,
       messaggi: [
         {
           ruolo: "user",
@@ -108,7 +111,7 @@ export async function POST(request: Request) {
       stato: ticket.stato,
       cliente: ticket.cliente,
     };
-    await salvaRispostaIdempotente(idempotencyKey, risposta);
+    await salvaRispostaIdempotente(auth.chiave.id, idempotencyKey, risposta);
     return NextResponse.json(risposta, { status: 201 });
   } catch (err) {
     console.error("POST /api/esterni/v1/tickets", err);

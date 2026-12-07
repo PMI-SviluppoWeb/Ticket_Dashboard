@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import AppShell from "@/components/AppShell";
+import CardSpotlight from "@/components/effects/CardSpotlight";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -19,7 +20,17 @@ export default function RootLayout({
   return (
     <html lang="it">
       <body className={`${inter.className} ${outfit.variable} h-screen overflow-hidden bg-crema text-inchiostro print:h-auto print:overflow-visible print:bg-white`}>
-        <AppShell>{children}</AppShell>
+        {/* Atmosfera: blobs pastello in lento movimento + grana, dietro al contenuto. */}
+        <div className="app-aurora print:hidden" aria-hidden="true">
+          <span className="aurora-blob aurora-blob-a" />
+          <span className="aurora-blob aurora-blob-b" />
+          <span className="aurora-blob aurora-blob-c" />
+          <span className="app-grain" />
+        </div>
+        <div className="relative z-10 h-full print:h-auto">
+          <AppShell>{children}</AppShell>
+        </div>
+        <CardSpotlight />
       </body>
     </html>
   );

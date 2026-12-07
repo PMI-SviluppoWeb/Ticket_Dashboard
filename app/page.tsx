@@ -9,8 +9,7 @@ import { useOperatore } from "@/lib/operatore-client";
 import type { DashboardData, TicketListRow } from "@/lib/types";
 import { DEFAULT_FILTERS, type Filters } from "@/components/FiltersBar";
 import AppHeader from "@/components/AppHeader";
-import PageHeader from "@/components/PageHeader";
-import BarraSintesi from "@/components/BarraSintesi";
+import HeroSintesi from "@/components/dashboard/HeroSintesi";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import PannelloTicket from "@/components/dashboard/PannelloTicket";
 import PannelloCalendarioDashboard from "@/components/dashboard/PannelloCalendarioDashboard";
@@ -310,14 +309,11 @@ export default function Dashboard() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-        <PageHeader compatto titolo="Dashboard" />
-
-        {/* Una sola superficie per le sei misure: la fascia sostituisce le
-            vecchie card, che raccontavano solo ticket. */}
-        <BarraSintesi
+        <HeroSintesi
           sintesi={dashboard?.sintesi ?? null}
           generatoIl={dashboard?.generato_il ?? null}
           caricamento={caricamentoSintesi}
+          nome={currentOperator}
         />
 
         {/* Due errori separati: se cade la sintesi, i pannelli sotto
@@ -339,7 +335,7 @@ export default function Dashboard() {
             Su mobile si impilano. */}
         <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
           <PannelloTicket
-            className="max-h-[68vh] lg:col-span-7 lg:row-start-1 lg:max-h-[calc(100dvh-16rem)]"
+            className="max-h-[68vh] lg:col-span-8 lg:row-start-1 lg:max-h-[calc(100dvh-14rem)]"
             tickets={tickets}
             totale={totale}
             pagina={pagina}
@@ -357,14 +353,14 @@ export default function Dashboard() {
             currentOperator={currentOperator}
           />
 
-          <PannelloCalendarioDashboard className="max-h-[72vh] lg:col-span-5 lg:row-start-1 lg:max-h-[calc(100dvh-16rem)]" />
+          <PannelloCalendarioDashboard className="max-h-[72vh] lg:col-span-4 lg:row-start-1 lg:max-h-[calc(100dvh-14rem)]" />
 
           {/* Anche l'operatore vede la posta: l'API filtra sulle sole caselle
               che l'admin gli ha assegnato. */}
-          <PannelloInbox className="max-h-[60vh] lg:col-span-7 lg:row-start-2 lg:max-h-[calc(100dvh-16rem)]" />
+          <PannelloInbox className="max-h-[60vh] lg:col-span-5 lg:row-start-2 lg:max-h-[calc(100dvh-14rem)]" />
 
           <PannelloTask
-            className="max-h-[60vh] lg:col-span-5 lg:row-start-2 lg:max-h-[calc(100dvh-16rem)]"
+            className="max-h-[60vh] lg:col-span-7 lg:row-start-2 lg:max-h-[calc(100dvh-14rem)]"
             task={dashboard?.mie_task ?? []}
             caricamento={caricamentoSintesi}
             isAdmin={isAdmin}

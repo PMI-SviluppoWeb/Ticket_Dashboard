@@ -2,9 +2,9 @@
 
 import type { Etichetta, OrigineEvento } from "@/lib/types";
 import { ORIGINE_LABELS, ORIGINE_STYLES } from "@/lib/calendario";
-import { CheckIcon, LayersIcon } from "@/components/icons";
+import { CheckIcon, LayersIcon, SettingsIcon } from "@/components/icons";
 import MiniMese from "./MiniMese";
-import FiltriAvanzati, { type FiltriAvanzatiProps } from "./FiltriAvanzati";
+import type { FiltriAvanzatiProps } from "./FiltriAvanzati";
 
 const ORIGINI = Object.keys(ORIGINE_LABELS) as OrigineEvento[];
 
@@ -72,8 +72,14 @@ export default function PannelloCalendario({
     Boolean(operatoreCorrente) &&
     personaFiltro.toLowerCase() === (operatoreCorrente ?? "").toLowerCase();
 
+  const filtriAttivi = Boolean(
+    filtriAvanzati.filtroProgetto ||
+      filtriAvanzati.filtroCliente ||
+      filtriAvanzati.filtroStato !== "TUTTE"
+  );
+
   return (
-    <div className="flex flex-col gap-4 rounded-card border border-crema-contorno bg-white p-4">
+    <div className="flex flex-col gap-4 rounded-card border border-crema-contorno bg-white p-4 shadow-glass backdrop-blur-xl">
       <MiniMese
         riferimento={riferimento}
         oggiChiave={oggiChiave}
@@ -242,13 +248,19 @@ export default function PannelloCalendario({
       <button
         type="button"
         onClick={onToggleFiltri}
+        aria-haspopup="dialog"
         aria-expanded={showFiltri}
-        className="flex cursor-pointer items-center justify-between rounded-control border border-crema-contorno bg-white px-2 py-1.5 text-[11px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+        className="flex w-full cursor-pointer items-center justify-between rounded-full border border-crema-contorno bg-white/70 px-3 py-2 text-xs font-semibold text-caldo-testo transition-colors duration-200 hover:bg-white hover:text-inchiostro"
       >
-        Filtri avanzati
-        <span className="text-[10px]">{showFiltri ? "−" : "+"}</span>
+        <span className="flex items-center gap-2">
+          <SettingsIcon className="h-3.5 w-3.5" />
+          Filtri avanzati
+          {filtriAttivi && (
+            <span className="h-1.5 w-1.5 rounded-full bg-lime-scuro ring-2 ring-lime/40" aria-label="Filtri attivi" />
+          )}
+        </span>
+        <span aria-hidden="true" className="text-sm leading-none">›</span>
       </button>
-      {showFiltri && <FiltriAvanzati {...filtriAvanzati} />}
     </div>
   );
 }

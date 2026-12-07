@@ -55,7 +55,7 @@ export default function Sidebar() {
   // Etichetta flottante a destra del cerchio. Resta nel DOM anche quando e'
   // invisibile, quindi gli screen reader leggono il nome della voce.
   const tooltip =
-    "pointer-events-none absolute left-full top-1/2 z-50 ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-soft transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100";
+    "pointer-events-none absolute left-full top-1/2 z-[80] ml-3 -translate-y-1/2 translate-x-[-4px] whitespace-nowrap rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-soft transition duration-200 group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100";
   const cerchio =
     "group relative grid h-11 w-11 place-items-center rounded-full transition-colors duration-200";
 
@@ -63,14 +63,14 @@ export default function Sidebar() {
   // 240px: lo spazio torna al contenuto e la navigazione diventa un oggetto
   // unico, una pillola bianca sul canvas, invece di un pannello.
   return (
-    <aside className="hidden w-[84px] shrink-0 flex-col items-center gap-6 py-4 print:hidden md:flex">
-      <Link href="/" className={`${cerchio} bg-inchiostro text-lime`}>
+    <aside className="relative z-[70] hidden w-[88px] shrink-0 flex-col items-center gap-6 py-5 print:hidden md:flex">
+      <Link href="/" className={`${cerchio} bg-inchiostro text-lime shadow-glass ring-1 ring-white/10`}>
         <HeadsetIcon className="h-5 w-5" />
         <span className={tooltip}>Support Desk</span>
       </Link>
 
       <nav
-        className="flex flex-col gap-1.5 rounded-full bg-white p-1.5 shadow-soft ring-1 ring-crema-contorno"
+        className="flex flex-col gap-1.5 rounded-[2rem] bg-white/70 p-2 shadow-glass ring-1 ring-white/70 backdrop-blur-xl"
         aria-label="Navigazione principale"
       >
         {aree.map((area, i) => {
@@ -93,8 +93,8 @@ export default function Sidebar() {
                 onFocus={() => riscalda(area)}
                 className={`${cerchio} ${
                   active
-                    ? "bg-inchiostro text-lime"
-                    : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                    ? "bg-inchiostro text-lime shadow-[0_8px_22px_-10px_rgba(21,21,21,0.8)]"
+                    : "text-caldo-testo hover:bg-white hover:text-inchiostro"
                 }`}
               >
                 <Icona className="h-[18px] w-[18px]" />
@@ -108,7 +108,7 @@ export default function Sidebar() {
       <div className="mt-auto flex flex-col items-center gap-1.5">
         <Link
           href="/knowledge"
-          className={`${cerchio} text-caldo-testo hover:bg-white hover:text-inchiostro`}
+          className={`${cerchio} text-caldo-testo hover:bg-white/80 hover:text-inchiostro`}
         >
           <HelpCircleIcon className="h-[18px] w-[18px]" />
           <span className={tooltip}>Help Center</span>

@@ -51,15 +51,15 @@ const config: Config = {
           testo: "#2B3A00", // testo su lime: 10.4:1
         },
         crema: {
-          DEFAULT: "#ECEDF0", // fondo applicazione. Inchiostro su crema: 14.54:1
-          scuro: "#E3E5E9", // superficie secondaria / hover di riga (1.15:1 dal bianco)
-          bordo: "#E8E9EC", // divisori INTERNI alle card (1.20:1 sul bianco)
+          DEFAULT: "#EDF0F3", // fondo applicazione. Inchiostro su crema: 14.54:1
+          scuro: "#E6EAEF", // superficie secondaria / hover di riga (1.15:1 dal bianco)
+          bordo: "#E5E9EE", // divisori INTERNI alle card (1.20:1 sul bianco)
           // Contorno delle card chiare. Serve perche' le superfici del mockup
           // sono quasi indistinguibili dal fondo: misurato, il bianco sta a
           // 1.081:1 sulla crema e #FDF3E1 addirittura a 1.018:1. Senza un
           // contorno quelle card sarebbero invisibili. #EDEAE0 separa solo
           // 1.114:1, questo arriva a 1.233:1.
-          contorno: "#DADCE1",
+          contorno: "#D9DEE6",
         },
         inchiostro: {
           DEFAULT: "#151515", // testo primario, bottoni primari, card di contrasto
@@ -138,16 +138,18 @@ const config: Config = {
         display: ["var(--font-display)", "ui-sans-serif", "sans-serif"],
       },
       boxShadow: {
-        soft: "0 1px 2px rgb(16 18 24 / 0.04), 0 12px 32px -16px rgb(16 18 24 / 0.18)",
+        soft: "0 1px 2px rgb(23 32 48 / 0.04), 0 18px 42px -22px rgb(23 32 48 / 0.26)",
+        glass:
+          "0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 60px -30px rgb(23 32 48 / 0.32), 0 4px 14px -8px rgb(23 32 48 / 0.12)",
       },
       borderRadius: {
         // Card grandi della sezione Progetti (raggio molto generoso).
-        card: "2rem",
+        card: "1.75rem",
         // Pannelli e riquadri della dashboard: stesso linguaggio, raggio
         // ridotto, altrimenti una griglia di tile diventa una fila di pillole.
-        panel: "1.75rem",
+        panel: "1.5rem",
         // Bottoni, input, select. Sotto il pannello, sopra il nulla.
-        control: "0.875rem",
+        control: "0.9rem",
       },
     },
   },

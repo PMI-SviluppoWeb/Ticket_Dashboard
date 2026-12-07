@@ -5,7 +5,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
@@ -53,7 +53,18 @@ created: 2026-11-25
 - Formato `tk_` + 32 byte casuali; nel DB hash + prefisso.
 - Ambiti: `tickets:read`, `tickets:write`, `clienti:read`.
 - Rate limit 120 richieste/minuto per chiave (in memoria).
-- Idempotenza su `POST /api/esterni/v1/tickets` con `Idempotency-Key`.
+- Idempotenza su `POST /api/esterni/v1/tickets` con `Idempotency-Key`; la
+  chiave salvata è **composta** `"<chiave_api_id>:<Idempotency-Key>"`, così due
+  chiavi che scelgono per caso la stessa stringa non si vedono la risposta.
+
+### Isolamento per credenziale (multi-tenant)
+
+Il ticket creato da una chiave API porta `tickets.created_by_key_id`. Le route
+`GET/POST /api/esterni/v1/tickets/{id}[/messaggi]` verificano che la chiave sia
+la proprietaria del ticket (`ticketAppartieneAChiave` in
+`lib/chiavi-api-regole.ts`): una chiave non legge né scrive i ticket di un'altra
+o quelli non-API (`created_by_key_id` nullo). Le regole pure sono coperte da
+`lib/__tests__/chiavi-api-regole.test.ts`.
 
 ## Prompt injection e contenuti non fidati
 
@@ -93,13 +104,10 @@ solo nomi e valori fittizi.
 ## Punti d'attenzione
 
 > [!warning] Da tenere d'occhio
-> - `ALLOWED_ORIGINS` nel middleware elenca la porta 3000, l'app gira su 3001.
-> - `GET /api/agenti/[id]/esecuzioni` non filtra per operatore: chi può usare un
->   agente di libreria vede le esecuzioni di tutti per quell'agente.
-> - `GET /api/tempi/bersaglio` non chiama `richiediOperatore`: è protetta solo
->   dal middleware (firma/scadenza JWT, non `attivo`/`versione_sessione`).
 > - Il download degli allegati arrivati via email (`allegati_messaggi`) non ha
 >   ancora un endpoint.
+> - Alcune rate limit (API macchina, questionario) sono in memoria: non sono
+>   globali su un deploy multi-istanza.
 
 ## Collegamenti
 

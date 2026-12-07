@@ -6,7 +6,7 @@ aliases:
   - Hermes API
 tags:
   - flusso
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
@@ -38,6 +38,21 @@ Content-Type: application/json
 | `POST /api/esterni/v1/tickets/{id}/messaggi` | `tickets:write` | aggiunge messaggio |
 
 `{id}` accetta id interno o numero `TICK-…`.
+
+## Isolamento per chiave
+
+Il ticket creato con `POST /tickets` salva `tickets.created_by_key_id`. Le
+letture/scritture (`GET /tickets/{id}`, `POST /tickets/{id}/messaggi`) verificano
+che la chiave sia la proprietaria: una chiave vede e scrive solo i ticket che ha
+creato lei. I ticket creati da UI/email/webhook (`created_by_key_id` nullo) sono
+invisibili a tutte le chiavi. L'idempotenza è per chiave (chiave composta
+`"<chiave_api_id>:<Idempotency-Key>"`), quindi due bot non si vedono la risposta.
+
+> [!warning] Ticket WhatsApp preesistenti
+> La migrazione valorizza `created_by_key_id` per i ticket `canale=whatsapp`
+> creati prima di questa colonna **solo se** esiste una sola chiave API attiva.
+> Con più chiavi restano `NULL` e vengono negati (default sicuro): riassegnali
+> con un UPDATE esplicito se sai a chi appartengono.
 
 ## Dettagli
 

@@ -32,23 +32,23 @@ export default function Sezione({
 }: SezioneProps) {
   return (
     <section
-      className={`rounded-panel border border-crema-contorno bg-white ${className}`}
+      className={`rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl ${className}`}
     >
-      <div className="flex items-center gap-2 px-5 py-3">
+      <div className="flex items-center gap-2 px-5 py-3.5">
         <button
           type="button"
           onClick={onToggle}
           aria-expanded={aperta}
           aria-controls={`sezione-${id}`}
-          className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+          className="group flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2 focus-visible:ring-offset-white"
         >
           {icona && (
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-control border border-crema-contorno bg-crema-scuro text-caldo-testo">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
               {icona}
             </span>
           )}
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-bold text-inchiostro">
+            <span className="block truncate font-display text-base font-semibold tracking-tight text-inchiostro">
               {titolo}
             </span>
             {sottotitolo && (
@@ -57,11 +57,13 @@ export default function Sezione({
               </span>
             )}
           </span>
-          <ChevronDownIcon
-            className={`h-4 w-4 shrink-0 text-caldo-testo transition-transform duration-200 ${
-              aperta ? "rotate-180" : ""
-            }`}
-          />
+          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/70 ring-1 ring-white/70 transition-colors duration-200 group-hover:bg-white">
+            <ChevronDownIcon
+              className={`h-4 w-4 text-caldo-testo transition-transform duration-200 ${
+                aperta ? "rotate-180" : ""
+              }`}
+            />
+          </span>
         </button>
         {azioni && <div className="shrink-0">{azioni}</div>}
       </div>
@@ -69,7 +71,7 @@ export default function Sezione({
       {aperta && (
         <div
           id={`sezione-${id}`}
-          className="border-t border-crema-bordo px-5 py-4"
+          className="border-t border-crema-bordo/70 px-5 py-4"
         >
           {children}
         </div>

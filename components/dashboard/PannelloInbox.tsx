@@ -130,7 +130,7 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
         </button>
         <Link
           href="/inbox"
-          className="flex items-center gap-1 rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+          className="flex items-center gap-1 rounded-full border border-white/70 bg-white/70 px-2.5 py-1 text-[11px] font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro"
         >
           Apri inbox
           <ArrowRightIcon className="h-3 w-3" />
@@ -163,20 +163,27 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
           <Scheletro />
         ) : righe.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-stato-ok-bg text-stato-ok-testo">
-              <CheckCircleIcon className="h-5 w-5" />
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime text-lime-testo shadow-[0_12px_30px_-14px_rgba(180,224,60,0.9)]">
+              <CheckCircleIcon className="h-6 w-6" />
             </span>
             <p className="text-sm font-medium text-inchiostro">Nessuna email da verificare</p>
             <p className="text-xs text-caldo-testo">La coda di triage e&apos; vuota.</p>
           </div>
         ) : (
-          <div className="divide-y divide-crema-bordo">
+          <div className="space-y-1 p-2">
             {righe.map((r) => {
               const occupato = busyId === r.id;
               return (
-                <article key={r.id} className="flex items-start gap-3 px-4 py-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-control bg-stato-neutro-bg text-caldo-testo">
-                    <MailIcon className="h-4 w-4" />
+                <article key={r.id} className="flex items-start gap-3 rounded-2xl border border-transparent px-3 py-3 transition-colors duration-200 hover:border-white/70 hover:bg-white/70">
+                  <span
+                    className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl font-display text-[11px] font-semibold ${
+                      r.confidenza !== null && r.confidenza < 0.55
+                        ? "bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo"
+                        : "bg-stato-info-bg text-stato-info-testo ring-1 ring-stato-info-bordo"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {inizialiMittente(r)}
                   </span>
 
                   <div className="min-w-0 flex-1">
@@ -195,7 +202,7 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
                         type="button"
                         disabled={occupato}
                         onClick={() => esegui(r.id, "crea_ticket")}
-                        className="cursor-pointer rounded-control bg-inchiostro px-2.5 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+                        className="cursor-pointer rounded-full bg-inchiostro px-3 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Crea ticket
                       </button>
@@ -203,7 +210,7 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
                         type="button"
                         disabled={occupato}
                         onClick={() => esegui(r.id, "ignora")}
-                        className="cursor-pointer rounded-control border border-crema-contorno px-2.5 py-1 text-[11px] font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                        className="cursor-pointer rounded-full border border-white/70 bg-white/60 px-3 py-1 text-[11px] font-medium text-caldo-testo transition-colors duration-200 hover:bg-white hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         Ignora
                       </button>
@@ -232,6 +239,12 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
       </div>
     </Pannello>
   );
+}
+
+function inizialiMittente(r: InboxRiga): string {
+  const fonte = (r.from_nome || r.from_email || "?").trim();
+  const parti = fonte.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return parti.slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
 function Scheletro() {

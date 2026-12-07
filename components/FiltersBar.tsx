@@ -46,8 +46,8 @@ function PillSelect({ value, onChange, variant, ariaLabel, children }: PillSelec
   // delle azioni primarie (bottoni, voce di sidebar attiva).
   const styles =
     variant === "primary"
-      ? "border-inchiostro bg-inchiostro text-white hover:bg-inchiostro-profondo"
-      : "border-crema-contorno bg-white text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro";
+      ? "border-inchiostro bg-inchiostro text-white shadow-[0_8px_20px_-12px_rgba(21,21,21,0.9)] hover:bg-inchiostro-profondo"
+      : "border-white/70 bg-white/70 text-caldo-testo shadow-sm hover:bg-white hover:text-inchiostro";
 
   return (
     <span className="relative inline-flex">
@@ -118,14 +118,14 @@ export function OrdinaPill({
 // e' il filtro che si usa di piu' — gli urgenti.
 export default function FiltersBar({ filters, moduli, operatori, onChange }: FiltersBarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-5 py-3">
+    <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo/70 bg-white/40 px-4 py-3">
       <div className="relative min-w-[10rem] flex-1">
         <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-caldo-testo" />
         <input
           value={filters.q}
           onChange={(e) => onChange({ q: e.target.value })}
           placeholder="Cerca cliente, numero, modulo…"
-          className="w-full rounded-full border border-crema-contorno bg-white py-1.5 pl-9 pr-3 text-sm text-inchiostro placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+          className="w-full rounded-full border border-white/70 bg-white/80 py-2 pl-9 pr-3 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
         />
       </div>
 

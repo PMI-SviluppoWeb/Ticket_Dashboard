@@ -502,11 +502,10 @@ export default function ProgettiPage() {
   const meta = metaCardProgetti(progetti);
 
   return (
-    // La radice dipinge il proprio fondo crema, coerente con il body
-    // (bg-crema in app/layout.tsx): la radice ha h-full, quindi copre la
-    // pagina per intero.
-    <div className="flex h-full flex-col bg-crema text-inchiostro">
-      <header className="flex flex-wrap items-center gap-2.5 bg-crema px-6 py-4">
+    // La radice è trasparente: lascia vedere l'aurora del layout e permette
+    // alle card dentro <main> di usare il vetro globale.
+    <div className="flex h-full flex-col text-inchiostro">
+      <header className="flex flex-wrap items-center gap-2.5 border-b border-white/60 bg-white/65 px-6 py-4 backdrop-blur-xl">
         <div className="relative w-full max-w-xs">
           <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-caldo-testo" />
           <input
