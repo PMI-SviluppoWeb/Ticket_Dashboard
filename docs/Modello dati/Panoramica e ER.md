@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
@@ -27,6 +27,7 @@ completo e aggiornato delle colonne è in [[Modello dati/Tabelle|Tabelle]]
 | Clienti | `clienti`, `clienti_commerciale` | anagrafica sincronizzata + dati locali |
 | Questionari | `questionari`, `questionari_risposte` | token hashato, risposte JSON |
 | Progetti | `progetti`, `attivita`, `progetti_tickets`, `attivita_google`, `etichette`, `attivita_etichette` | task, collegamenti, sync Google |
+| Calendari esterni | `calendari_sorgente`, `eventi_esterni` | feed ICS importati, sola lettura (fuori dal flusso Google in uscita) |
 | Tempo | `voci_tempo` | cronometro; una voce aperta per operatore |
 | AI | `agenti`, `agenti_esecuzioni`, `agenti_conversazioni`, `agenti_assegnazioni`, `agenti_proposte` | agenti, log, thread, proposte |
 | Documenti | `knowledge_docs`, `knowledge_links` | testo PDF estratto, link |
@@ -55,6 +56,7 @@ erDiagram
   ATTIVITA ||--o{ VOCI_TEMPO : "attivita_id"
   ATTIVITA ||--o| ATTIVITA_GOOGLE : "attivita_id"
 
+  CALENDARI_SORGENTE ||--o{ EVENTI_ESTERNI : "sorgente_id"
   CASELLE_EMAIL ||--o{ CASELLE_OPERATORI : "casella_id"
   CASELLE_EMAIL ||--o{ EMAIL_INBOX : "casella_id"
   TICKETS ||--o{ EMAIL_INBOX : "ticket_id"
@@ -79,7 +81,8 @@ erDiagram
 - **Date**:
   - audit (`data_creazione`, `data_aggiornamento`, `chiuso_il`, ...) in ISO UTC;
   - calendario (`data_inizio`, `data_scadenza`) in `YYYY-MM-DDTHH:mm` **ora di
-    parete**, mai UTC.
+    parete**, mai UTC. Vale anche per gli eventi esterni importati: il parser
+    ICS converte in ora di Roma e conserva a parte `inizio_utc`/`fine_utc`.
 - **JSON**: `persone`, `strumenti`, `payload`, `links`, `voci`, `risposte`.
   Sempre decodificati nel data layer.
 - **Nessuna FK applicata**: cancellazioni e pulizie sono esplicite.

@@ -177,7 +177,11 @@ export function segmentiDelGiorno(
       fineMin,
       continuaPrima: diffMinuti(range.inizio, inizioGiorno) < 0,
       continuaDopo: diffMinuti(range.fine, fineGiorno) > 0,
+      // `tutto_il_giorno` e' esplicito per gli eventi esterni importati da un
+      // feed ICS (VALUE=DATE): senza, un evento 00:00-23:59 finirebbe nella
+      // colonna oraria invece che nella corsia "Tutto il giorno".
       tuttoIlGiorno:
+        evento.tutto_il_giorno === true ||
         durata >= MINUTI_GIORNO ||
         (inizioMin === 0 && fineMin === MINUTI_GIORNO),
     });

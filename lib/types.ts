@@ -690,10 +690,83 @@ export interface AttivitaCalendario extends AttivitaRow {
   cliente_ragione_sociale: string | null;
 }
 
-// Elemento mostrato in calendario. `tipo` e' il punto di estensione per i
-// ticket: oggi vale sempre "attivita".
+// Elemento mostrato in calendario.
+//  - "attivita": evento/task interno, modificabile (sorgente di verita' l'app)
+//  - "esterno":  evento importato da un calendario collegato, in sola lettura
+//  - "ticket":   riservato a una futura estensione
+// I campi `sorgente_*` sono valorizzati solo per "esterno"; per gli altri
+// restano assenti, cosi' i componenti esistenti non cambiano comportamento.
 export interface EventoCalendario extends AttivitaCalendario {
-  tipo: "attivita" | "ticket";
+  tipo: "attivita" | "ticket" | "esterno";
+  // Metadati del calendario di provenienza (solo tipo "esterno").
+  sorgente_id?: string;
+  sorgente_nome?: string;
+  sorgente_colore?: string;
+  owner?: string | null;
+  readonly?: boolean;
+  // true solo per eventi esterni di una sorgente Google "bidirezionale": la UI
+  // abilita l'editor che scrive su Google (Fase 3).
+  modificabile?: boolean;
+  luogo?: string | null;
+  tutto_il_giorno?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Calendari esterni collegati (import read-only in fase 1)
+//
+// Modello generico "sorgente": oggi si implementa il feed ICS, domani si
+// aggiungera' l'API Google (service account / OAuth). La direzione e' gia'
+// prevista per il futuro two-way, ma l'import attuale e' solo in entrata.
+// ---------------------------------------------------------------------------
+
+export type TipoSorgenteCalendario = "ics" | "google_service_account" | "google_oauth";
+export type DirezioneSorgente = "import" | "export" | "bidirezionale";
+
+// Riga della tabella calendari_sorgente. L'URL del feed NON compare mai:
+// resta cifrato sul server e la UI vede solo `ha_feed`.
+export interface CalendarioSorgente {
+  id: string;
+  nome: string;
+  tipo: TipoSorgenteCalendario;
+  calendar_id: string | null;
+  // Solo Google Workspace: email dell'utente da impersonare (domain-wide
+  // delegation). null = si leggono i calendari condivisi col service account.
+  subject_email: string | null;
+  owner_operatore_id: string | null;
+  owner_nome?: string | null;
+  colore: string;
+  direzione: DirezioneSorgente;
+  abilitato: boolean;
+  timezone: string;
+  ultimo_sync: string | null;
+  ultimo_errore: string | null;
+  ha_feed: boolean;
+  // true = c'e' un refresh token OAuth salvato (solo tipo google_oauth).
+  ha_oauth: boolean;
+  data_creazione: string;
+  data_aggiornamento: string;
+}
+
+export interface CalendarioSorgenteInput {
+  nome: string;
+  tipo?: TipoSorgenteCalendario;
+  feed_url?: string | null;
+  calendar_id?: string | null;
+  subject_email?: string | null;
+  owner_operatore_id?: string | null;
+  colore?: string;
+  direzione?: DirezioneSorgente;
+  abilitato?: boolean;
+  timezone?: string;
+}
+
+// Esito di un singolo import, mostrato dal pannello admin.
+export interface EsitoImportSorgente {
+  sorgente_id: string;
+  nome: string;
+  eventi: number;
+  rimossi: number;
+  errore: string | null;
 }
 
 // ---------------------------------------------------------------------------

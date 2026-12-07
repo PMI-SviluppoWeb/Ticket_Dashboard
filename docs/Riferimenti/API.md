@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-01
-commit: 4019b80
+commit: e9a865b
 ---
 
 
@@ -14,7 +14,7 @@ commit: 4019b80
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (92). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (98). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -40,6 +40,11 @@ Route HTTP dell'app (92). Salvo le eccezioni pubbliche (login, questionario, web
 | /api/auth/logout | POST | `app/api/auth/logout/route.ts` |
 | /api/auth/me | GET | `app/api/auth/me/route.ts` |
 | /api/auth/register | POST | `app/api/auth/register/route.ts` |
+| /api/calendari-sorgente | GET, POST | `app/api/calendari-sorgente/route.ts` |
+| /api/calendari-sorgente/[id] | PATCH, DELETE | `app/api/calendari-sorgente/[id]/route.ts` |
+| /api/calendari-sorgente/[id]/oauth/start | GET | `app/api/calendari-sorgente/[id]/oauth/start/route.ts` |
+| /api/calendari-sorgente/[id]/sync | POST | `app/api/calendari-sorgente/[id]/sync/route.ts` |
+| /api/calendari-sorgente/oauth/callback | GET | `app/api/calendari-sorgente/oauth/callback/route.ts` |
 | /api/calendario | GET | `app/api/calendario/route.ts` |
 | /api/caselle | GET, POST | `app/api/caselle/route.ts` |
 | /api/caselle/[id] | GET, PATCH, DELETE | `app/api/caselle/[id]/route.ts` |
@@ -65,6 +70,7 @@ Route HTTP dell'app (92). Salvo le eccezioni pubbliche (login, questionario, web
 | /api/esterni/v1/tickets/[id]/messaggi | POST | `app/api/esterni/v1/tickets/[id]/messaggi/route.ts` |
 | /api/etichette | GET, POST | `app/api/etichette/route.ts` |
 | /api/etichette/[id] | PATCH, DELETE | `app/api/etichette/[id]/route.ts` |
+| /api/eventi-esterni/[id] | PATCH, DELETE | `app/api/eventi-esterni/[id]/route.ts` |
 | /api/gmail/callback | GET | `app/api/gmail/callback/route.ts` |
 | /api/gmail/connect | GET | `app/api/gmail/connect/route.ts` |
 | /api/google/calendari | GET | `app/api/google/calendari/route.ts` |

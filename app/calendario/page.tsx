@@ -39,6 +39,8 @@ import {
   limitiDaGiorni,
 } from "@/lib/calendario-griglia";
 import PannelloCalendario from "@/components/calendario/PannelloCalendario";
+import PannelloSorgenti from "@/components/calendario/PannelloSorgenti";
+import EditorEventoEsterno from "@/components/calendario/EditorEventoEsterno";
 import PopoverEvento from "@/components/calendario/PopoverEvento";
 import VistaGiorno from "@/components/calendario/VistaGiorno";
 import VistaSettimanaOraria from "@/components/calendario/VistaSettimanaOraria";
@@ -135,6 +137,35 @@ const GOOGLE_DOT_LABEL: Record<string, string> = {
 };
 
 function ChipEvento({ e, onModifica }: { e: EventoCalendario; onModifica?: (e: EventoCalendario) => void }) {
+  // Evento di un calendario esterno: sola lettura, nessun click di modifica.
+  // Il colore identifica la sorgente (intestazione del pannello "Calendari").
+  if (e.tipo === "esterno") {
+    const colore = e.sorgente_colore || "#6B7280";
+    const titolo = `${e.titolo}${e.data_scadenza ? ` (${formatOra(e.data_scadenza)})` : ""}${
+      e.sorgente_nome ? ` · ${e.sorgente_nome}` : ""
+    } (${e.modificabile ? "clicca per modificare" : "calendario esterno, sola lettura"})`;
+    const classi =
+      "block truncate rounded-control border border-crema-contorno bg-crema-scuro px-1.5 py-0.5 text-[10px] font-medium text-inchiostro";
+    const stile = { borderLeftColor: colore, borderLeftWidth: 3 };
+    if (e.modificabile) {
+      return (
+        <button
+          type="button"
+          onClick={() => onModifica?.(e)}
+          className={`${classi} w-full cursor-pointer text-left transition-colors duration-200 hover:brightness-[0.97]`}
+          style={stile}
+          title={titolo}
+        >
+          {e.titolo}
+        </button>
+      );
+    }
+    return (
+      <span className={classi} style={stile} title={titolo}>
+        {e.titolo}
+      </span>
+    );
+  }
   const origine: OrigineEvento = origineEvento(e);
   const classe = `block truncate rounded-control border px-1.5 py-0.5 text-[10px] font-medium transition-colors duration-200 ${ORIGINE_STYLES[origine]}`;
   const google = e.google_stato ? ` · ${GOOGLE_DOT_LABEL[e.google_stato]}` : "";
@@ -889,6 +920,12 @@ export default function CalendarioPage() {
   const [etichetteErrore, setEtichetteErrore] = useState("");
   const [etichetteEsito, setEtichetteEsito] = useState("");
 
+  // --- Calendari esterni (import ICS/Google) -------------------------------
+  const [showSorgenti, setShowSorgenti] = useState(false);
+  const [avvisoOauth, setAvvisoOauth] = useState("");
+  // Evento esterno in modifica (solo sorgenti Google bidirezionali).
+  const [eventoEsterno, setEventoEsterno] = useState<EventoCalendario | null>(null);
+
   // --- Google Calendar -----------------------------------------------------
   const [showGoogle, setShowGoogle] = useState(false);
   const [gStato, setGStato] = useState<StatoGoogle | null>(null);
@@ -1007,6 +1044,30 @@ export default function CalendarioPage() {
 
   useEffect(() => {
     loadEventi();
+  }, [loadEventi]);
+
+  // Ritorno dal consenso Google per una sorgente esterna: avviso + pulizia
+  // dell'URL (così un refresh non ripete il messaggio).
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const esito = params.get("cal_oauth");
+    if (!esito) return;
+    if (esito === "ok") {
+      setAvvisoOauth(
+        "Calendario Google collegato. Apri «Calendari» e premi «Sincronizza» per importare gli eventi."
+      );
+      loadEventi();
+    } else {
+      const motivo = params.get("motivo");
+      setAvvisoOauth(
+        `Collegamento Google non riuscito${motivo ? ` (${motivo})` : ""}. Riprova dal pannello Calendari.`
+      );
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.delete("cal_oauth");
+    url.searchParams.delete("motivo");
+    window.history.replaceState({}, "", url.toString());
   }, [loadEventi]);
 
   useEffect(() => {
@@ -1150,7 +1211,9 @@ export default function CalendarioPage() {
   const eventiVisibili = useMemo(() => {
     const persona = personaFiltro.trim().toLowerCase();
     return eventi.filter((e) => {
-      if (!originiAttive.has(origineEvento(e))) return false;
+      // Gli eventi esterni non hanno un'"origine" interna: restano visibili a
+      // prescindere dai toggle progetto/cliente/generico.
+      if (e.tipo !== "esterno" && !originiAttive.has(origineEvento(e))) return false;
 
       if (etichetteAttive.size > 0) {
         const ids = (e.etichette ?? []).map((et) => et.id);
@@ -1183,7 +1246,10 @@ export default function CalendarioPage() {
       cliente: 0,
       generico: 0,
     };
-    for (const e of eventi) out[origineEvento(e)] += 1;
+    for (const e of eventi) {
+      if (e.tipo === "esterno") continue; // contano solo le righe interne
+      out[origineEvento(e)] += 1;
+    }
     return out;
   }, [eventi]);
 
@@ -1290,6 +1356,11 @@ export default function CalendarioPage() {
   // Le date arrivano gia' in formato datetime-local (RE_DATETIME_LOCAL),
   // quindi il form si riempie senza conversioni.
   const apriModificaEvento = (e: EventoCalendario) => {
+    // Eventi esterni: editor dedicato, solo se la sorgente e' bidirezionale.
+    if (e.tipo === "esterno") {
+      if (e.modificabile) setEventoEsterno(e);
+      return;
+    }
     setForm(formDaEvento(e));
     setFormError("");
     setEditingId(e.id);
@@ -1378,6 +1449,12 @@ export default function CalendarioPage() {
 
   const apriPopoverEvento = useCallback(
     (e: EventoCalendario, ancora: { x: number; y: number }) => {
+      // Evento esterno: niente popover delle attività, si apre l'editor
+      // dedicato (che scrive su Google) solo se la sorgente lo consente.
+      if (e.tipo === "esterno") {
+        if (e.modificabile) setEventoEsterno(e);
+        return;
+      }
       const range = inizioFineEvento(e);
       // Il popover compatto ha una sola data: un evento di più giorni
       // verrebbe compresso a 24h al primo salvataggio. Per quelli si apre
@@ -1829,10 +1906,14 @@ export default function CalendarioPage() {
   // ESC chiude il livello più alto: etichette (se aperte da dentro), poi il
   // modal evento, poi il drawer del pannello. Il popover ha il suo listener.
   useEffect(() => {
-    if (!showForm && !showEtichette && !showPannello) return;
+    if (!showForm && !showEtichette && !showPannello && !showSorgenti && !eventoEsterno) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (showEtichette) {
+      if (eventoEsterno) {
+        setEventoEsterno(null);
+      } else if (showSorgenti) {
+        setShowSorgenti(false);
+      } else if (showEtichette) {
         setShowEtichette(false);
         setEtichetteErrore("");
         setEtichetteEsito("");
@@ -1845,7 +1926,7 @@ export default function CalendarioPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [showForm, showEtichette, showPannello]);
+  }, [showForm, showEtichette, showPannello, showSorgenti, eventoEsterno]);
 
   // Lo stesso pannello serve al desktop (colonna fissa) e al drawer mobile.
   // Nessun id interno: le due copie possono convivere nel DOM senza
@@ -1927,6 +2008,22 @@ export default function CalendarioPage() {
                 </span>
               )}
             </button>
+            {operatore?.ruolo === "admin" && (
+              <button
+                type="button"
+                onClick={() => setShowSorgenti((v) => !v)}
+                title="Calendari esterni collegati (import ICS)"
+                aria-expanded={showSorgenti}
+                className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                  showSorgenti
+                    ? "border-inchiostro bg-inchiostro text-white"
+                    : "border-crema-contorno bg-white text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                }`}
+              >
+                <CalendarIcon className="h-3.5 w-3.5" />
+                Calendari
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setShowGoogle((v) => !v)}
@@ -2067,6 +2164,12 @@ export default function CalendarioPage() {
           {avviso}
         </p>
 
+        {avvisoOauth && (
+          <p className="mb-4 rounded-control border border-stato-info-bordo bg-stato-info-bg px-3 py-2 text-xs font-medium text-stato-info-testo">
+            {avvisoOauth}
+          </p>
+        )}
+
         {error && (
           <p className="mb-4 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg px-3 py-2 text-xs font-medium text-stato-urgenza-testo">
             {error}
@@ -2090,6 +2193,14 @@ export default function CalendarioPage() {
           onVerifica={verificaCalendario}
           onChiudi={() => setShowGoogle(false)}
         />}
+
+        {showSorgenti && (
+          <PannelloSorgenti
+            operatori={operatori}
+            onChiudi={() => setShowSorgenti(false)}
+            onImportato={loadEventi}
+          />
+        )}
 
         {showEtichette && (
           <EtichetteModal
@@ -2513,6 +2624,17 @@ export default function CalendarioPage() {
           onDettagli={vaiAiDettagli}
         />
       )}
+
+      {eventoEsterno && (
+        <EditorEventoEsterno
+          evento={eventoEsterno}
+          onChiudi={() => setEventoEsterno(null)}
+          onSalvato={() => {
+            setEventoEsterno(null);
+            loadEventi();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -2628,6 +2750,53 @@ function VistaAgenda({
             </div>
             <div>
               {eventiGiorno.map((e) => {
+                if (e.tipo === "esterno") {
+                  const corpoEsterno = (
+                    <>
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-baseline gap-2">
+                          <span className="tabular shrink-0 text-xs font-bold text-caldo-testo">
+                            {e.tutto_il_giorno ? "Tutto il giorno" : formatOra(e.data_scadenza) || "—"}
+                          </span>
+                          <span className="truncate text-sm font-semibold text-inchiostro">
+                            {e.titolo}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 truncate text-[11px] text-caldo-testo">
+                          {e.sorgente_nome ?? "Calendario esterno"}
+                          {e.owner ? ` · ${e.owner}` : ""} ·{" "}
+                          {e.modificabile ? "clicca per modificare" : "sola lettura"}
+                        </p>
+                      </div>
+                      <span
+                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                        style={{ backgroundColor: e.sorgente_colore || "#6B7280" }}
+                        aria-hidden="true"
+                      />
+                    </>
+                  );
+                  const classiEsterno =
+                    "flex items-center justify-between gap-3 border-b border-crema-bordo px-4 py-3";
+                  return e.modificabile ? (
+                    <button
+                      key={e.id}
+                      type="button"
+                      onClick={() => onModifica(e)}
+                      className={`${classiEsterno} w-full cursor-pointer text-left transition-colors duration-200 hover:bg-crema-scuro`}
+                      title={`${e.titolo} (clicca per modificare)`}
+                    >
+                      {corpoEsterno}
+                    </button>
+                  ) : (
+                    <div
+                      key={e.id}
+                      className={classiEsterno}
+                      title={`${e.titolo} (calendario esterno, sola lettura)`}
+                    >
+                      {corpoEsterno}
+                    </div>
+                  );
+                }
                 const origine = origineEvento(e);
                 const corpo = (
                   <>

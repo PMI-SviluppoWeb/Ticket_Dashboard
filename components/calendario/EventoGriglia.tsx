@@ -87,6 +87,79 @@ function EventoGriglia({
     touchAction: "none" as const,
   };
 
+  // Evento importato da un calendario esterno. Il colore e' quello della
+  // sorgente. Non partecipa al drag/resize (niente controparte in
+  // /api/attivita), ma se la sorgente e' Google bidirezionale il click apre
+  // l'editor dedicato che scrive su Google.
+  if (evento.tipo === "esterno") {
+    const colore = evento.sorgente_colore || "#6B7280";
+    const classiEsterno = [
+      "absolute z-10 overflow-hidden rounded-control border border-crema-contorno bg-crema-scuro text-left text-inchiostro",
+      evento.modificabile ? "cursor-pointer hover:brightness-[0.97]" : "",
+      pos.continuaPrima ? "rounded-t-none" : "",
+      pos.continuaDopo ? "rounded-b-none" : "",
+    ]
+      .filter(Boolean)
+      .join(" ");
+    const contenuto = (
+      <>
+        <span
+          className="pointer-events-none absolute inset-y-0 left-0 w-[3px]"
+          style={{ backgroundColor: colore }}
+          aria-hidden="true"
+        />
+        <span className="pointer-events-none block pl-2 pr-1.5 pt-0.5">
+          <span className="block truncate text-[11px] font-semibold leading-tight">
+            {pos.continuaPrima ? "↳ " : ""}
+            {evento.titolo}
+          </span>
+          {!compatta && (
+            <span className="mt-0.5 block truncate text-[10px] font-medium tabular-nums opacity-80">
+              {orario}
+              {evento.sorgente_nome ? ` · ${evento.sorgente_nome}` : ""}
+            </span>
+          )}
+        </span>
+      </>
+    );
+    const titoloEsterno = `${evento.titolo} — ${orario}${
+      evento.sorgente_nome ? ` · ${evento.sorgente_nome}` : ""
+    } (${evento.modificabile ? "clicca per modificare" : "calendario esterno, sola lettura"})`;
+
+    if (evento.modificabile) {
+      return (
+        <button
+          type="button"
+          data-evento={evento.id}
+          onClick={(ev) => {
+            if (daIgnorareClick()) {
+              ev.stopPropagation();
+              return;
+            }
+            onApri(evento, { x: ev.clientX, y: ev.clientY });
+          }}
+          className={classiEsterno}
+          style={{ ...stile, borderLeftColor: colore }}
+          title={titoloEsterno}
+          aria-label={`${evento.titolo}, ${orario}, calendario esterno, modifica`}
+        >
+          {contenuto}
+        </button>
+      );
+    }
+    return (
+      <div
+        data-evento={evento.id}
+        className={classiEsterno}
+        style={{ ...stile, borderLeftColor: colore }}
+        title={titoloEsterno}
+        aria-label={`${evento.titolo}, ${orario}, calendario esterno`}
+      >
+        {contenuto}
+      </div>
+    );
+  }
+
   const classi = [
     "absolute z-10 overflow-hidden rounded-control border text-left transition-opacity",
     ORIGINE_STYLES[origine],

@@ -6,14 +6,14 @@ aliases:
 tags:
   - architettura
   - runtime
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
 # Runtime e processi
 
 L'app ha **due processi** da tenere vivi: il server Next e il worker che legge
-le email e sincronizza i clienti.
+le email, sincronizza i clienti e importa i calendari esterni.
 
 ## In locale
 
@@ -31,6 +31,7 @@ stampa una diagnostica delle integrazioni e avvia in parallelo:
 | IMAP | legge le caselle `tipo=imap`, manda al webhook | `IMAP_POLL_INTERVAL_MS` (default 120 s) |
 | Gmail | legge le caselle `tipo=gmail` via API OAuth | `GMAIL_POLL_INTERVAL_MS` (default 300 s) |
 | Sync clienti | aggiorna l'anagrafica da Arca | `SYNC_CLIENTI_INTERVAL_MS` (default 6 h) |
+| Calendari | importa i calendari esterni (feed ICS e Google API) | `CALENDARIO_POLL_INTERVAL_MS` (default 15 min) |
 
 I due worker email usano un cursore persistente (UID IMAP / epoch Gmail) e un
 backoff esponenziale; un errore su una casella non ferma le altre.
@@ -74,4 +75,5 @@ Le più importanti per il runtime: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
 
 - [[Operatività/Setup locale|Setup locale]] · [[Operatività/Deploy Docker|Deploy Docker]]
 - [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Sync clienti|Sync clienti]]
+- [[Flussi/Import calendari|Import calendari]]
 - [[Riferimenti/Script e worker|Script e worker]]

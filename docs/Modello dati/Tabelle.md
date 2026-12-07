@@ -6,7 +6,7 @@ tags:
   - riferimento
   - database
 aggiornato: 2026-12-01
-commit: 4019b80
+commit: e9a865b
 ---
 
 
@@ -14,7 +14,7 @@ commit: 4019b80
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (37). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (39). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -28,6 +28,7 @@ Indice rapido:
 - `attivita`
 - `attivita_etichette`
 - `attivita_google`
+- `calendari_sorgente`
 - `caselle_email`
 - `caselle_operatori`
 - `chiavi_api`
@@ -37,6 +38,7 @@ Indice rapido:
 - `email_inbox`
 - `email_log`
 - `etichette`
+- `eventi_esterni`
 - `impostazioni`
 - `knowledge_docs`
 - `knowledge_links`
@@ -202,6 +204,28 @@ Indice rapido:
 | `data_creazione` | TEXT NOT NULL |
 | `data_aggiornamento` | TEXT NOT NULL |
 
+## calendari_sorgente
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `nome` | TEXT NOT NULL |
+| `tipo` | TEXT NOT NULL DEFAULT 'ics' |
+| `feed_url_cifrato` | TEXT |
+| `calendar_id` | TEXT |
+| `subject_email` | TEXT |
+| `sync_token` | TEXT |
+| `oauth_refresh_token_cifrato` | TEXT |
+| `owner_operatore_id` | TEXT |
+| `colore` | TEXT NOT NULL DEFAULT '#6B7280' |
+| `direzione` | TEXT NOT NULL DEFAULT 'import' |
+| `abilitato` | INTEGER NOT NULL DEFAULT 1 CHECK (abilitato IN (0,1)) |
+| `timezone` | TEXT NOT NULL DEFAULT 'Europe/Rome' |
+| `ultimo_sync` | TEXT |
+| `ultimo_errore` | TEXT |
+| `data_creazione` | TEXT NOT NULL |
+| `data_aggiornamento` | TEXT NOT NULL |
+
 ## caselle_email
 
 | Colonna | Definizione |
@@ -327,6 +351,32 @@ Indice rapido:
 | `nome` | TEXT NOT NULL UNIQUE |
 | `colore` | TEXT NOT NULL DEFAULT '#6B7280' |
 | `data_creazione` | TEXT NOT NULL |
+
+## eventi_esterni
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `sorgente_id` | TEXT NOT NULL |
+| `external_event_id` | TEXT NOT NULL |
+| `ical_uid` | TEXT |
+| `titolo` | TEXT NOT NULL |
+| `descrizione` | TEXT |
+| `luogo` | TEXT |
+| `data_inizio` | TEXT NOT NULL |
+| `data_scadenza` | TEXT NOT NULL |
+| `tutto_il_giorno` | INTEGER NOT NULL DEFAULT 0 CHECK (tutto_il_giorno IN (0,1)) |
+| `timezone` | TEXT NOT NULL DEFAULT 'Europe/Rome' |
+| `inizio_utc` | TEXT |
+| `fine_utc` | TEXT |
+| `owner_operatore_id` | TEXT |
+| `stato` | TEXT NOT NULL DEFAULT 'confirmed' |
+| `serie_id` | TEXT |
+| `etag` | TEXT |
+| `raw` | TEXT |
+| `sync_batch` | TEXT |
+| `data_creazione` | TEXT NOT NULL |
+| `data_aggiornamento` | TEXT NOT NULL |
 
 ## impostazioni
 

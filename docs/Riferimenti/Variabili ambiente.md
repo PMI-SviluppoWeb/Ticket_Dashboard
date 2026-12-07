@@ -6,7 +6,7 @@ tags:
   - riferimento
   - ambiente
 aggiornato: 2026-12-01
-commit: 4019b80
+commit: e9a865b
 ---
 
 
@@ -32,6 +32,7 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | `ARCA_WEB_RETRIES` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_WEB_TIMEOUT_MS` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_WEB_USER` | `.env.example`, `.env.docker.example` | — |
+| `CALENDARIO_POLL_INTERVAL_MS` | `.env.example`, `.env.docker.example` | sì |
 | `DB_TRACE` | — | sì |
 | `EMAIL_AUTOMATICHE_DISATTIVATE` | `.env.example`, `.env.docker.example` | sì |
 | `EMAIL_FROM` | `.env.example`, `.env.docker.example` | sì |

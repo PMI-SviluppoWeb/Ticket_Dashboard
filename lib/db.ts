@@ -404,6 +404,76 @@ CREATE TABLE IF NOT EXISTS attivita_google (
 CREATE INDEX IF NOT EXISTS idx_attivita_google_stato    ON attivita_google (stato);
 CREATE INDEX IF NOT EXISTS idx_attivita_google_calendar ON attivita_google (calendar_id);
 
+-- Calendari esterni collegati (fase 1: feed ICS in sola lettura).
+-- Una riga per calendario importato. L'app resta la fonte di verita' per le
+-- attivita': queste righe NON partecipano alla sync in uscita verso Google.
+-- La colonna feed_url_cifrato contiene l'URL segreto del feed cifrato
+-- (lib/cifratura.ts): un URL iCal segreto e' a tutti gli effetti una credenziale.
+CREATE TABLE IF NOT EXISTS calendari_sorgente (
+  id                  TEXT PRIMARY KEY,
+  nome                TEXT NOT NULL,
+  tipo                TEXT NOT NULL DEFAULT 'ics'
+                      CHECK (tipo IN ('ics','google_service_account','google_oauth')),
+  feed_url_cifrato    TEXT,
+  calendar_id         TEXT,
+  subject_email       TEXT,
+  sync_token          TEXT,
+  oauth_refresh_token_cifrato TEXT,
+  owner_operatore_id  TEXT,
+  colore              TEXT NOT NULL DEFAULT '#6B7280',
+  direzione           TEXT NOT NULL DEFAULT 'import'
+                      CHECK (direzione IN ('import','export','bidirezionale')),
+  abilitato           INTEGER NOT NULL DEFAULT 1 CHECK (abilitato IN (0,1)),
+  timezone            TEXT NOT NULL DEFAULT 'Europe/Rome',
+  ultimo_sync         TEXT,
+  ultimo_errore       TEXT,
+  data_creazione      TEXT NOT NULL,
+  data_aggiornamento  TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_calendari_sorgente_abilitato
+  ON calendari_sorgente (abilitato);
+CREATE INDEX IF NOT EXISTS idx_calendari_sorgente_owner
+  ON calendari_sorgente (owner_operatore_id);
+
+-- Eventi importati dai calendari esterni. NON sono attivita': vivono in una
+-- tabella separata per non entrare nella sync Google in uscita (nessun loop) e
+-- per poter essere cancellati/risincronizzati senza toccare il dominio.
+-- data_inizio/data_scadenza sono gia' naive nel fuso di Europe/Rome, cosi'
+-- la query del calendario resta la stessa; inizio_utc/fine_utc conservano
+-- l'istante esatto per il futuro write-back.
+-- sync_batch marca gli eventi visti nell'ultimo import: quelli con batch
+-- diverso sono spariti dal feed e vengono rimossi.
+CREATE TABLE IF NOT EXISTS eventi_esterni (
+  id                  TEXT PRIMARY KEY,
+  sorgente_id         TEXT NOT NULL,
+  external_event_id   TEXT NOT NULL,
+  ical_uid            TEXT,
+  titolo              TEXT NOT NULL,
+  descrizione         TEXT,
+  luogo               TEXT,
+  data_inizio         TEXT NOT NULL,
+  data_scadenza       TEXT NOT NULL,
+  tutto_il_giorno     INTEGER NOT NULL DEFAULT 0 CHECK (tutto_il_giorno IN (0,1)),
+  timezone            TEXT NOT NULL DEFAULT 'Europe/Rome',
+  inizio_utc          TEXT,
+  fine_utc            TEXT,
+  owner_operatore_id  TEXT,
+  stato               TEXT NOT NULL DEFAULT 'confirmed',
+  serie_id            TEXT,
+  etag                TEXT,
+  raw                 TEXT,
+  sync_batch          TEXT,
+  data_creazione      TEXT NOT NULL,
+  data_aggiornamento  TEXT NOT NULL,
+  UNIQUE (sorgente_id, external_event_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_eventi_esterni_sorgente_scadenza
+  ON eventi_esterni (sorgente_id, data_scadenza);
+CREATE INDEX IF NOT EXISTS idx_eventi_esterni_scadenza
+  ON eventi_esterni (data_scadenza);
+
 -- Tempi di lavorazione. Una voce appartiene a UNA cosa: un'attivita' (task di
 -- progetto o evento sciolto), un ticket, oppure nessuna delle due (tempo
 -- "generico", registrato dall'header quando non si e' scelto un bersaglio).
@@ -782,6 +852,24 @@ async function initSchema(): Promise<void> {
   try {
     await getClient().execute(
       "ALTER TABLE caselle_email ADD COLUMN gmail_da_epoch INTEGER"
+    );
+  } catch { /* Column already exists */ }
+  // Calendari esterni: delega Workspace (subject_email) e cursore del sync
+  // incrementale Google (sync_token). Additive: i DB creati nella Fase 1 non
+  // hanno ancora queste colonne.
+  try {
+    await getClient().execute(
+      "ALTER TABLE calendari_sorgente ADD COLUMN subject_email TEXT"
+    );
+  } catch { /* Column already exists */ }
+  try {
+    await getClient().execute(
+      "ALTER TABLE calendari_sorgente ADD COLUMN sync_token TEXT"
+    );
+  } catch { /* Column already exists */ }
+  try {
+    await getClient().execute(
+      "ALTER TABLE calendari_sorgente ADD COLUMN oauth_refresh_token_cifrato TEXT"
     );
   } catch { /* Column already exists */ }
   // Agenti AI: provider per agente + trace delle esecuzioni con strumenti.

@@ -53,11 +53,14 @@ agenti AI.
 - [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] — AI propone, umano approva
 - [[Flussi/Sync clienti|Sync clienti]] — Arca (API o SQL Server) → anagrafica locale
 - [[Flussi/Google Calendar|Google Calendar]] — attività → evento Google (una direzione)
+- [[Flussi/Import calendari|Import calendari]] — calendari esterni → app (ICS, sola lettura)
 - [[Flussi/API macchina Hermes|API macchina Hermes]] — bot WhatsApp con chiave API
 
 ## Integrazioni
 
 - [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] — creazione documento V05 con CreateDocEng
+- [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]] — feed iCal provider-agnostico
+- [[Integrazioni/Google Calendar API (import)|Google Calendar API (import)]] — service account / domain-wide delegation
 
 ## Riferimenti e modello dati
 

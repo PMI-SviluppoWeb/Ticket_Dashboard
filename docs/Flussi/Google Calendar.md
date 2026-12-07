@@ -5,7 +5,7 @@ aliases:
   - Google Calendar
 tags:
   - flusso
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
@@ -14,6 +14,12 @@ created: 2026-11-25
 Sincronizzazione **one-way** app → Google: le attività con data diventano eventi
 su un calendario condiviso con un service account. Gli eventi creati in Google
 non tornano indietro.
+
+> [!info] Non confondere con l'import
+> Questo flusso è l'**export** delle attività interne verso Google. L'ingresso
+> dei calendari esterni (commerciale, operatori) è un flusso separato, in sola
+> lettura, su feed ICS: vedi [[Flussi/Import calendari|Import calendari]].
+> Gli eventi importati **non** vengono mai riscritti su Google.
 
 ## Configurazione
 
@@ -68,7 +74,7 @@ non tornano indietro.
 
 ## Dove guardare
 
-- [[Aree/Calendario|Calendario]]
+- [[Aree/Calendario|Calendario]] · [[Flussi/Import calendari|Import calendari]]
 - `lib/google-calendar.ts`, `lib/google-evento.ts`, `lib/google-sync.ts`
 - `app/api/google/*`
 - [[Riferimenti/Variabili ambiente|Variabili ambiente]]

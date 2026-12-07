@@ -233,24 +233,71 @@ export default function VistaSettimanaOraria({
                   key={colonna.chiave}
                   className="min-w-[92px] flex-1 space-y-0.5 border-l border-crema-bordo px-1 py-1"
                 >
-                  {colonna.tuttoIlGiorno.slice(0, 2).map((segmento) => (
-                    <button
-                      key={segmento.evento.id}
-                      type="button"
-                      onClick={(e) =>
-                        onEventoClick(segmento.evento, {
-                          x: e.clientX,
-                          y: e.clientY,
-                        })
-                      }
-                      className={`block w-full cursor-pointer truncate rounded-control border px-1.5 py-0.5 text-left text-[10px] font-medium ${
-                        ORIGINE_STYLES[origineEvento(segmento.evento)]
-                      }`}
-                      title={segmento.evento.titolo}
-                    >
-                      {segmento.evento.titolo}
-                    </button>
-                  ))}
+                  {colonna.tuttoIlGiorno.slice(0, 2).map((segmento) =>
+                    segmento.evento.tipo === "esterno" ? (
+                      // Evento esterno: colore della sorgente. Se modificabile,
+                      // il click apre l'editor dedicato.
+                      segmento.evento.modificabile ? (
+                        <button
+                          key={segmento.evento.id}
+                          type="button"
+                          onClick={(e) =>
+                            onEventoClick(segmento.evento, {
+                              x: e.clientX,
+                              y: e.clientY,
+                            })
+                          }
+                          className="block w-full cursor-pointer truncate rounded-control border border-crema-contorno bg-crema-scuro px-1.5 py-0.5 text-left text-[10px] font-medium text-inchiostro transition-colors duration-200 hover:brightness-[0.97]"
+                          style={{
+                            borderLeftColor:
+                              segmento.evento.sorgente_colore || "#6B7280",
+                            borderLeftWidth: 3,
+                          }}
+                          title={`${segmento.evento.titolo}${
+                            segmento.evento.sorgente_nome
+                              ? ` · ${segmento.evento.sorgente_nome}`
+                              : ""
+                          } (clicca per modificare)`}
+                        >
+                          {segmento.evento.titolo}
+                        </button>
+                      ) : (
+                        <div
+                          key={segmento.evento.id}
+                          className="block w-full truncate rounded-control border border-crema-contorno bg-crema-scuro px-1.5 py-0.5 text-[10px] font-medium text-inchiostro"
+                          style={{
+                            borderLeftColor:
+                              segmento.evento.sorgente_colore || "#6B7280",
+                            borderLeftWidth: 3,
+                          }}
+                          title={`${segmento.evento.titolo}${
+                            segmento.evento.sorgente_nome
+                              ? ` · ${segmento.evento.sorgente_nome}`
+                              : ""
+                          } (sola lettura)`}
+                        >
+                          {segmento.evento.titolo}
+                        </div>
+                      )
+                    ) : (
+                      <button
+                        key={segmento.evento.id}
+                        type="button"
+                        onClick={(e) =>
+                          onEventoClick(segmento.evento, {
+                            x: e.clientX,
+                            y: e.clientY,
+                          })
+                        }
+                        className={`block w-full cursor-pointer truncate rounded-control border px-1.5 py-0.5 text-left text-[10px] font-medium ${
+                          ORIGINE_STYLES[origineEvento(segmento.evento)]
+                        }`}
+                        title={segmento.evento.titolo}
+                      >
+                        {segmento.evento.titolo}
+                      </button>
+                    )
+                  )}
                   {colonna.tuttoIlGiorno.length > 2 && (
                     <span className="block text-[10px] font-medium text-caldo-testo">
                       +{colonna.tuttoIlGiorno.length - 2}

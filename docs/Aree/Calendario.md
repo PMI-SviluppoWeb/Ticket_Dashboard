@@ -5,7 +5,7 @@ aliases:
   - Agenda
 tags:
   - area/calendario
-verificato_al_commit: 81b3f92
+verificato_al_commit: e9a865b
 created: 2026-11-25
 ---
 
@@ -14,6 +14,10 @@ created: 2026-11-25
 Calendario condiviso di eventi e task: attività di progetto, eventi con cliente,
 eventi generici. Viste giorno/settimana/mese/agenda, drag&resize e sync
 **una direzione** verso Google Calendar.
+
+In più, dai calendari esterni collegati (commerciale, operatori) arrivano eventi
+**in sola lettura** via feed ICS: si vedono insieme alle attività ma non si
+modificano dall'app. Vedi [[Flussi/Import calendari|Import calendari]].
 
 ## Pagine e componenti
 
@@ -34,6 +38,9 @@ eventi generici. Viste giorno/settimana/mese/agenda, drag&resize e sync
 | `/api/attivita/[id]` | PATCH, DELETE |
 | `/api/etichette` + `[id]` | CRUD etichette |
 | `/api/google/stato`, `/config`, `/calendari`, `/verifica`, `/sync` | stato e gestione Google |
+| `/api/calendari-sorgente` + `[id]` + `[id]/sync` | CRUD sorgenti esterne (admin) e import manuale |
+| `/api/calendari-sorgente/[id]/oauth/start` + `/oauth/callback` | consenso Google per sorgenti OAuth |
+| `/api/eventi-esterni/[id]` | PATCH/DELETE con write-back su Google (sorgenti bidirezionali) |
 
 ## Dati e logica
 
@@ -46,8 +53,19 @@ eventi generici. Viste giorno/settimana/mese/agenda, drag&resize e sync
 - `lib/google-calendar.ts` — client service account, token cache, retry.
 - `lib/google-sync.ts` — orchestrazione, tombstone, riconciliazione.
 - `lib/etichette.ts` — CRUD etichette e pivot `attivita_etichette`.
+- `lib/ics.ts` — parser ICS/iCal puro (fusi, ricorrenze, all-day).
+- `lib/google-calendar-import.ts` — client Google worker-safe (service account,
+  OAuth, `events.list` full/delta).
+- `lib/calendar-oauth.ts` — consenso Google (PKCE) e scambio codice.
+- `lib/import-calendario.ts` — dispatch ICS/Google, snapshot/delta e riconciliazione.
+- `lib/calendario-worker.ts` — import periodico (`CALENDARIO_POLL_INTERVAL_MS`).
+- `lib/calendari-sorgente.ts`, `lib/eventi-esterni.ts` — CRUD sorgenti, lettura e
+  aggiornamento locale dopo il write-back.
+- `components/calendario/EditorEventoEsterno.tsx` — editor degli eventi esterni
+  modificabili.
 - Tabelle: `attivita`, `progetti`, `clienti`, `etichette`,
-  `attivita_etichette`, `attivita_google`, `impostazioni`.
+  `attivita_etichette`, `attivita_google`, `impostazioni`,
+  `calendari_sorgente`, `eventi_esterni`.
 
 ## Flussi
 
@@ -80,11 +98,24 @@ per ogni attività `sincronizzaAttivita` decide insert/update/delete/spostamento
 Gli errori diventano righe `attivita_google` in `ERRORE` con tentativi e ultimo
 errore; la UI permette "Riprova gli errori".
 
+### Calendari esterni (import)
+
+Admin apre **Calendari** → aggiunge una sorgente **ICS** (URL segreto),
+**Google service account** (condivisione o domain-wide delegation) oppure
+**Google OAuth** (l'operatore collega il proprio account) → il worker la importa
+a intervalli regolari, oppure subito con «Sincronizza». Gli eventi finiscono in
+`eventi_esterni` e `GET /api/calendario` li unisce alle attività. Se la sorgente
+Google è impostata **bidirezionale**, gli eventi esterni si possono modificare
+o eliminare dall'app (scrittura su Google). Gli ICS restano in sola lettura.
+Dettagli in [[Flussi/Import calendari|Import calendari]].
+
 ## Permessi
 
 - Calendario, attività ed etichette: qualsiasi operatore autenticato.
 - Lettura stato/config Google: tutti; **scrittura config, verifica e sync: solo
   admin** (la UI è dentro il calendario, non in `/admin`).
+- Configurazione dei calendari esterni (API e pannello "Calendari"): **solo
+  admin**; gli eventi importati sono visibili a tutti.
 
 ## Punti d'attenzione
 
@@ -105,9 +136,18 @@ errore; la UI permette "Riprova gli errori".
 >   `DA_CANCELLARE` e la riconciliazione le smaltisce.
 > - `sincronizzaAttivita` non lancia mai al chiamante: un errore Google non fa
 >   fallire il salvataggio.
+> - Gli eventi esterni (`tipo: "esterno"`) sono **read-only** di default; sono
+>   modificabili solo se la sorgente Google è **bidirezionale** (editor dedicato
+>   con scrittura su Google via `If-Match`). Gli ICS restano sempre read-only.
+>   Non entrano mai nella sync Google in uscita (nessun loop).
+> - Le ricorrenze esterne sono materializzate nella finestra `[-60, +400]` giorni:
+>   fuori da lì non compaiono finché non rientrano nella finestra.
+> - Google usa il **sync incrementale** (`sync_token`): un token scaduto (410) o
+>   un master ricorrente modificato fanno rifare lo snapshot completo.
 
 ## Collegamenti
 
-- [[Flussi/Google Calendar|Google Calendar]]
+- [[Flussi/Google Calendar|Google Calendar]] · [[Flussi/Import calendari|Import calendari]]
+- [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]]
 - [[Aree/Progetti|Progetti]] · [[Aree/Admin|Admin]]
 - [[Riferimenti/Variabili ambiente|Variabili ambiente]]

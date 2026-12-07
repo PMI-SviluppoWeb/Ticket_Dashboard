@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-01
-commit: 4019b80
+commit: e9a865b
 ---
 
 
@@ -14,7 +14,7 @@ commit: 4019b80
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (78). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (85). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -33,8 +33,11 @@ Moduli server/client di `lib/` (78). La descrizione e' il primo commento del fil
 | `lib/auth.ts` | PBKDF2: 600k iterazioni (OWASP 2024) per gli hash nuovi. Gli hash storici (100k) restano validi e vengono ricalcolati automaticamente al primo login riuscito, senza richiedere un reset password a nessuno. |
 | `lib/autoconfig.ts` | =========================================================================== Auto-scoperta impostazioni IMAP/SMTP da un semplice indirizzo email (stile Outlook/Thunderbird): l'utente non inserisce mai host e porte.  Pipeline a cascata, in ordine:   1.… |
 | `lib/cache.ts` | =========================================================================== Memo in-process per i dati di CONFIGURAZIONE.  Non e' la cache delle risposte HTTP (quella sta in `lib/api-cache.ts`): qui si evita di ripetere la stessa query al database quando… |
+| `lib/calendar-oauth.ts` | =========================================================================== OAuth 2.0 (PKCE) per collegare il calendario Google di un operatore.  Riusa il client OAuth delle caselle Gmail (stesse GOOGLE_GMAIL_CLIENT_ID/SECRET) e il pattern state + PKCE con… |
+| `lib/calendari-sorgente.ts` | =========================================================================== CRUD dei calendari esterni collegati.  Tipi supportati:  - "ics": feed iCal, URL segreto cifrato in `feed_url_cifrato`;  - "google_service_account": Google Calendar API, con il… |
 | `lib/calendario-form.ts` | =========================================================================== Ponte tra EventoCalendario, il form completo e il popover compatto. Funzioni pure: niente fetch, niente React.… |
 | `lib/calendario-griglia.ts` | =========================================================================== Matematica della griglia oraria: nessun React, nessun DOM.  Gli orari del calendario sono stringhe naive "YYYY-MM-DDTHH:mm" (ora di parete di Roma), non istanti UTC. Per sommare… |
+| `lib/calendario-worker.ts` | Import periodico dei calendari esterni (feed ICS). Gira nello stesso processo dei worker email/sync-clienti: nessun nuovo container, un loop in piu'.  Un feed rotto o una sorgente disattivata non fermano le altre: ogni errore resta su… |
 | `lib/calendario.ts` | Funzioni pure di supporto al calendario: nessun accesso al DB, nessuna libreria di date. Tutto con Date nativo. |
 | `lib/caselle-worker.ts` | Lettura caselle email per l'IMAP worker (processo separato da Next).  Questo modulo NON importa lib/db.ts (server-only esploderebbe fuori da Next) ne lib/caselle.ts (che a sua volta importa db): usa direttamente il client Turso condiviso di… |
 | `lib/caselle.ts` | Accesso dati per le caselle email multi-account.  Ogni riga = un account IMAP+SMTP pollato dall'IMAP worker e usato per le risposte. Le password viaggiano solo cifrate (lib/cifratura.ts): qui le funzioni di lettura "grezza" sono private e le API espongono… |
@@ -57,12 +60,16 @@ Moduli server/client di `lib/` (78). La descrizione e' il primo commento del fil
 | `lib/email.ts` | Timeout comuni: senza, un SMTP che non risponde lascia appesa la richiesta HTTP che sta aspettando l'invio (es. il cambio di stato di un ticket): il default di sistema di nodemailer e' di 2 minuti, troppo per una richiesta utente. |
 | `lib/esterni.ts` | Ricerca cliente per numero di telefono per l'API macchina (bot WhatsApp). Restituisce SOLO l'anagrafica che corrisponde a quel numero: il bot non deve poter enumerare i clienti. |
 | `lib/etichette.ts` | =========================================================================== ETICHETTE PERSONALIZZATE DEL CALENDARIO.  Due tabelle: `etichette` (anagrafica nome+colore) e `attivita_etichette` (assegnazione N:N). Le scritture sulla pivot qui NON passano da… |
+| `lib/eventi-esterni.ts` | =========================================================================== Lettura degli eventi importati dai calendari esterni, proiettati nella stessa forma di `EventoCalendario` usata dal calendario interno.  Gli eventi esterni sono SEMPRE read-only:… |
 | `lib/gmail-oauth.ts` | =========================================================================== OAuth 2.0 (PKCE) + Gmail API per il collegamento account Gmail delle caselle.  Zero-configuration per l'utente: nessuna porta, nessun server, nessuna password. L'utente clicca,… |
 | `lib/gmail-worker.ts` | Worker di polling Gmail via OAuth 2.0 + Gmail API (affianca l'IMAP worker: le caselle IMAP restano pollate da lib/imap-worker.ts, quelle Gmail qui).  Stesso flusso di consegna: ogni email scaricata viene POSTata al webhook /api/hooks/email (dedup,… |
+| `lib/google-calendar-import.ts` | =========================================================================== Client Google Calendar per l'IMPORT (Fase 2), usato anche dal worker.  PERCHE' UN SECONDO CLIENT: lib/google-calendar.ts ha `import "server-only"`, che nel worker (tsx, fuori da… |
 | `lib/google-calendar.ts` | =========================================================================== Client HTTP verso Google Calendar. Autenticazione con service account (RS256).  REGOLA DI MANUTENZIONE — in questo file non si chiama MAI `fetch` direttamente: ogni chiamata passa… |
 | `lib/google-evento.ts` | Funzioni PURE per la sincronizzazione Google Calendar: nessun accesso al DB, nessuna rete, nessuna libreria di date. Sono il pezzo verificabile senza credenziali, ed e' qui che vive tutta la logica delicata sui fusi. |
 | `lib/google-sync.ts` | =========================================================================== Orchestrazione della sincronizzazione App -> Google.  Principio: queste funzioni NON LANCIANO MAI verso il chiamante. Google non e' la fonte di verita' e non deve mai far fallire… |
+| `lib/ics.ts` | =========================================================================== Parser ICS/iCal PURO per l'import dei calendari esterni (Fase 1).  Nessun accesso al DB, nessuna rete, nessuna dipendenza esterna: si importa nei test e nel worker. L'output e'… |
 | `lib/imap-worker.ts` | Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di dotenv.config(), quindi una variabile catturata a livello di modulo resterebbe al default e il valore in .env… |
+| `lib/import-calendario.ts` | =========================================================================== Import dei calendari esterni (sola lettura).  Tipi supportati:  - "ics": feed iCal lungo (snapshot completo);  - "google_service_account": Google Calendar API, con o senza… |
 | `lib/impostazioni.ts` | Store chiave/valore generico per la configurazione modificabile a runtime.  Non contiene SEGRETI: le credenziali Google stanno in variabili d'ambiente (il DB e' Turso, remoto e condiviso). Qui solo dati non sensibili. |
 | `lib/knowledge-links.ts` | — |
 | `lib/knowledge.ts` | — |
