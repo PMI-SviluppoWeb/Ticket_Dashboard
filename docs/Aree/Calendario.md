@@ -5,7 +5,7 @@ aliases:
   - Agenda
 tags:
   - area/calendario
-verificato_al_commit: e9a865b
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 
@@ -16,8 +16,9 @@ eventi generici. Viste giorno/settimana/mese/agenda, drag&resize e sync
 **una direzione** verso Google Calendar.
 
 In più, dai calendari esterni collegati (commerciale, operatori) arrivano eventi
-**in sola lettura** via feed ICS: si vedono insieme alle attività ma non si
-modificano dall'app. Vedi [[Flussi/Import calendari|Import calendari]].
+via feed ICS o Google: si vedono insieme alle attività e sono **in sola lettura**
+tranne quelli di una sorgente Google **bidirezionale**, modificabili dall'app
+con write-back su Google. Vedi [[Flussi/Import calendari|Import calendari]].
 
 ## Pagine e componenti
 
@@ -25,8 +26,11 @@ modificano dall'app. Vedi [[Flussi/Import calendari|Import calendari]].
 | --- | --- |
 | Pagina calendario | `app/calendario/page.tsx` |
 | Pannello laterale e filtri | `components/calendario/PannelloCalendario.tsx`, `FiltriAvanzati.tsx` |
+| Sorgenti esterne | `components/calendario/PannelloSorgenti.tsx` |
+| Modali (config Google, calendari) | `components/ui/Modal.tsx` |
 | Vista settimana/giorno | `VistaSettimanaOraria.tsx`, `VistaGiorno.tsx`, `ColonnaGiorno.tsx` |
 | Editor evento | `PopoverEvento.tsx`, `EventoGriglia.tsx` |
+| Editor eventi esterni | `components/calendario/EditorEventoEsterno.tsx` |
 | Drag/resize | `components/calendario/useTrascinamentoEvento.ts` |
 
 ## API

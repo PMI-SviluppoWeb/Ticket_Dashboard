@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 81b3f92
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 

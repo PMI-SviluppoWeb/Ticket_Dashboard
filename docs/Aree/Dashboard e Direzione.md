@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 81b3f92
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 
@@ -27,7 +27,9 @@ Tre viste diverse, spesso confuse tra loro:
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, lista da
   `GET /api/tickets`.
 - Per un operatore il filtro ticket parte su "I miei"; l'admin vede tutto.
-- Pannelli: ticket, calendario, inbox, task.
+- Hero con saluto e KPI animati (`components/dashboard/HeroSintesi.tsx`,
+  `Contatore.tsx`), poi i quattro pannelli in griglia: ticket, calendario,
+  inbox, task.
 - Aggiornamento periodico con `usePolling`.
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.

@@ -7,14 +7,15 @@ aliases:
 tags:
   - integrazione
   - calendario
-verificato_al_commit: e9a865b
+verificato_al_commit: 7bf03a3
 created: 2026-12-01
 ---
 
 # Google Calendar API (import)
 
-Import **in sola lettura** dei calendari Google tramite lo stesso service account
-già usato per l'export. Due modalità, scelte per singola sorgente:
+Import dei calendari Google tramite lo stesso service account già usato per
+l'export: la lettura è sempre attiva, la scrittura è opzionale per sorgente. Due
+modalità di lettura, scelte per singola sorgente:
 
 1. **Condivisione** — il calendario è condiviso con l'email del service account
    con permesso di lettura. Si indica solo `calendar_id` (es. l'ID del calendario

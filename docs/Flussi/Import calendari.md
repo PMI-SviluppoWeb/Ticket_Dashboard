@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - calendario
-verificato_al_commit: e9a865b
+verificato_al_commit: 7bf03a3
 created: 2026-12-01
 ---
 

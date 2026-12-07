@@ -5,7 +5,7 @@ aliases:
   - Google Calendar
 tags:
   - flusso
-verificato_al_commit: e9a865b
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 
@@ -17,9 +17,10 @@ non tornano indietro.
 
 > [!info] Non confondere con l'import
 > Questo flusso è l'**export** delle attività interne verso Google. L'ingresso
-> dei calendari esterni (commerciale, operatori) è un flusso separato, in sola
-> lettura, su feed ICS: vedi [[Flussi/Import calendari|Import calendari]].
-> Gli eventi importati **non** vengono mai riscritti su Google.
+> dei calendari esterni (commerciale, operatori) è un flusso separato: feed ICS
+> in sola lettura e sorgenti Google con import, più write-back opzionale per le
+> sole sorgenti **bidirezionali**. Vedi [[Flussi/Import calendari|Import calendari]].
+> Gli eventi importati **non** entrano in questa sync in uscita.
 
 ## Configurazione
 

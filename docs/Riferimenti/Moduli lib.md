@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-01
-commit: e9a865b
+aggiornato: 2026-12-07
+commit: 7bf03a3
 ---
 
 
@@ -14,7 +14,7 @@ commit: e9a865b
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (85). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (87). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -41,6 +41,7 @@ Moduli server/client di `lib/` (85). La descrizione e' il primo commento del fil
 | `lib/calendario.ts` | Funzioni pure di supporto al calendario: nessun accesso al DB, nessuna libreria di date. Tutto con Date nativo. |
 | `lib/caselle-worker.ts` | Lettura caselle email per l'IMAP worker (processo separato da Next).  Questo modulo NON importa lib/db.ts (server-only esploderebbe fuori da Next) ne lib/caselle.ts (che a sua volta importa db): usa direttamente il client Turso condiviso di… |
 | `lib/caselle.ts` | Accesso dati per le caselle email multi-account.  Ogni riga = un account IMAP+SMTP pollato dall'IMAP worker e usato per le risposte. Le password viaggiano solo cifrate (lib/cifratura.ts): qui le funzioni di lettura "grezza" sono private e le API espongono… |
+| `lib/chiavi-api-regole.ts` | Regole pure dell'isolamento per credenziale delle API macchina.  Modulo SENZA dipendenze (niente server-only, niente DB) cosi' le regole di sicurezza sono testabili direttamente. La logica applicativa in lib/chiavi-api.ts importa da qui. |
 | `lib/chiavi-api.ts` | =========================================================================== Chiavi API macchina (bot WhatsApp su Hermes).  Nel DB vive SOLO l'hash SHA-256 della chiave: il valore in chiaro viene restituito una volta sola alla creazione. La chiave… |
 | `lib/cifratura.ts` | Crittografia AES-256-GCM per le password delle caselle email.  Le credenziali STANNO nel DB (scelta esplicita: configurazione completa dall'applicazione), ma cifrate con una chiave che vive solo in env (ENCRYPTION_KEY): senza quella chiave i valori sono… |
 | `lib/clienti-commerciale.ts` | — |
@@ -67,6 +68,7 @@ Moduli server/client di `lib/` (85). La descrizione e' il primo commento del fil
 | `lib/google-calendar.ts` | =========================================================================== Client HTTP verso Google Calendar. Autenticazione con service account (RS256).  REGOLA DI MANUTENZIONE — in questo file non si chiama MAI `fetch` direttamente: ogni chiamata passa… |
 | `lib/google-evento.ts` | Funzioni PURE per la sincronizzazione Google Calendar: nessun accesso al DB, nessuna rete, nessuna libreria di date. Sono il pezzo verificabile senza credenziali, ed e' qui che vive tutta la logica delicata sui fusi. |
 | `lib/google-sync.ts` | =========================================================================== Orchestrazione della sincronizzazione App -> Google.  Principio: queste funzioni NON LANCIANO MAI verso il chiamante. Google non e' la fonte di verita' e non deve mai far fallire… |
+| `lib/http-guard.ts` | Guard sul corpo delle richieste PUBBLICHE (senza sessione).  Next.js App Router non impone un limite alla dimensione di `request.json()`: un POST con un body enorme viene letto e parsato in memoria prima che qualsiasi controllo applicativo (rate limit,… |
 | `lib/ics.ts` | =========================================================================== Parser ICS/iCal PURO per l'import dei calendari esterni (Fase 1).  Nessun accesso al DB, nessuna rete, nessuna dipendenza esterna: si importa nei test e nel worker. L'output e'… |
 | `lib/imap-worker.ts` | Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di dotenv.config(), quindi una variabile catturata a livello di modulo resterebbe al default e il valore in .env… |
 | `lib/import-calendario.ts` | =========================================================================== Import dei calendari esterni (sola lettura).  Tipi supportati:  - "ics": feed iCal lungo (snapshot completo);  - "google_service_account": Google Calendar API, con o senza… |

@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - ambiente
-aggiornato: 2026-12-01
-commit: e9a865b
+aggiornato: 2026-12-07
+commit: 7bf03a3
 ---
 
 
@@ -19,6 +19,7 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | Variabile | Presente negli esempi | Letta dal codice |
 | --- | --- | --- |
 | `AI_MODEL_DEFAULT` | — | sì |
+| `ALLOWED_ORIGINS` | `.env.example` | sì |
 | `APP_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_API_BASE_URL` | `.env.example`, `.env.docker.example` | sì |
 | `ARCA_API_KEY` | `.env.example`, `.env.docker.example` | sì |

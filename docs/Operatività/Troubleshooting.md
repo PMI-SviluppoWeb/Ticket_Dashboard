@@ -5,7 +5,7 @@ aliases:
   - FAQ operativa
 tags:
   - operativita
-verificato_al_commit: c2cd2e7
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 

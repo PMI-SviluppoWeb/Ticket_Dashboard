@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 2fea9fa
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 
@@ -20,9 +20,12 @@ alla chiusura con rapportino.
 | --- | --- |
 | Dettaglio pagina | `app/tickets/[id]/page.tsx` → `components/TicketPage.tsx` |
 | Header sticky | `components/ticket/TicketHeader.tsx` |
+| Command bar sticky | `components/ticket/TicketCommandBar.tsx` |
 | Conversazione | `components/ticket/TicketConversazione.tsx` |
+| Timeline attività | `components/ticket/TicketAttivita.tsx` |
 | Chiusura (ticket chiusi) | `components/ticket/TicketChiusura.tsx` |
 | Card richiudibile | `components/ticket/Sezione.tsx` |
+| Modali | `components/ui/Modal.tsx` |
 | Assistente AI | `components/AssistenteTicket.tsx` (modalità `embedded`) |
 | SLA admin | `app/admin/sla/page.tsx` |
 
@@ -33,10 +36,14 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
 - **Header**: numero, titolo, stato, priorità, SLA, azioni (`Rispondi`,
   `Chiudi ticket`, `Riapri ticket`, menu `⋯` con dettagli sistema ed Elimina).
   La modifica di **stato / priorità / operatore** sta qui, con un solo `Salva`.
+- **Command bar sticky**: compare quando l'header esce dallo schermo; sub-nav
+  (Conversazione, Note e allegati, Attività, Email, Cliente) e azioni rapide
+  (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`).
 - **Assistente AI**: striscia a tutta larghezza, chiusa di default.
-- **Colonna principale**: Conversazione (sempre aperta) e **Note e allegati**
+- **Colonna principale**: Conversazione (sempre aperta), **Note e allegati**
   con due segmenti: *Interne* (nota libera) e *Tecniche* (form + elenco +
-  allegati). Il form della nota si apre solo su richiesta.
+  allegati), e **Attività** con la timeline della cronologia. Il form della
+  nota si apre solo su richiesta.
 - **Rail**: **Tempo** (timer e date), **Cliente** (contatti + `Dati ERP`
   richiudibile), **Email** (form + log, chiusa di default e aperta da
   `Rispondi`).

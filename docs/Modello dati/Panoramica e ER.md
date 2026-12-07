@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: e9a865b
+verificato_al_commit: 7bf03a3
 created: 2026-11-25
 ---
 
@@ -27,7 +27,7 @@ completo e aggiornato delle colonne è in [[Modello dati/Tabelle|Tabelle]]
 | Clienti | `clienti`, `clienti_commerciale` | anagrafica sincronizzata + dati locali |
 | Questionari | `questionari`, `questionari_risposte` | token hashato, risposte JSON |
 | Progetti | `progetti`, `attivita`, `progetti_tickets`, `attivita_google`, `etichette`, `attivita_etichette` | task, collegamenti, sync Google |
-| Calendari esterni | `calendari_sorgente`, `eventi_esterni` | feed ICS importati, sola lettura (fuori dal flusso Google in uscita) |
+| Calendari esterni | `calendari_sorgente`, `eventi_esterni` | import ICS/Google; write-back opzionale per sorgenti Google bidirezionali (fuori dalla sync in uscita delle attività) |
 | Tempo | `voci_tempo` | cronometro; una voce aperta per operatore |
 | AI | `agenti`, `agenti_esecuzioni`, `agenti_conversazioni`, `agenti_assegnazioni`, `agenti_proposte` | agenti, log, thread, proposte |
 | Documenti | `knowledge_docs`, `knowledge_links` | testo PDF estratto, link |

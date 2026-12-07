@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - pagine
-aggiornato: 2026-12-01
-commit: e9a865b
+aggiornato: 2026-12-07
+commit: 7bf03a3
 ---
 
 
