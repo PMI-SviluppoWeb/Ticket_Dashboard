@@ -52,13 +52,16 @@ COPY --from=builder --chown=app:app /app/lib ./lib
 # senza che nessun lockfile lo registri.
 RUN npm install -g tsx@4.23.13
 
-# La directory uploads e' un volume: deve esistere ed essere scrivibile
-# dall'utente non root.
-RUN mkdir -p /app/uploads && chown -R app:app /app/uploads
+# Le directory uploads/ e backups/ sono volumi: devono esistere ed essere
+# scrivibili dall'utente non root (il backup pre-deploy gira in questo image).
+RUN mkdir -p /app/uploads /app/backups && chown -R app:app /app/uploads /app/backups
 
 USER app
 
 EXPOSE 3001
 
 ENTRYPOINT ["/sbin/tini", "--"]
-CMD ["sh", "scripts/start-services.sh"]
+# Comando di default: SOLO il web server. Il worker e' un servizio separato in
+# docker-compose (command override), cosi' un loop morto non lascia in piedi un
+# container "sano" che non processa piu' email.
+CMD ["node_modules/.bin/next", "start", "-p", "3001", "-H", "0.0.0.0"]

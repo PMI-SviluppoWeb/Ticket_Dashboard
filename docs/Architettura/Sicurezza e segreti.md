@@ -5,7 +5,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 756d748
 created: 2026-11-25
 ---
 
@@ -83,9 +83,10 @@ o quelli non-API (`created_by_key_id` nullo). Le regole pure sono coperte da
 | API macchina | 120 richieste / min per chiave | memoria del processo |
 | Questionario pubblico | 20 richieste / min per IP+token | memoria del processo |
 
-> [!info] Un solo processo
-> I rate limit in memoria assumono una singola istanza. In un deploy multi-istanza
-> non sono globali.
+> [!info] Una sola istanza web
+> I rate limit in memoria assumono una singola istanza web. In un deploy
+> multi-istanza non sono globali. Il worker è un processo separato e non serve
+> queste route.
 
 ## Dati in chiaro
 

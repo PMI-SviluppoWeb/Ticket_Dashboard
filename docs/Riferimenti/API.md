@@ -14,7 +14,7 @@ commit: 7bf03a3
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (98). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (99). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ Route HTTP dell'app (98). Salvo le eccezioni pubbliche (login, questionario, web
 | /api/google/stato | GET | `app/api/google/stato/route.ts` |
 | /api/google/sync | POST | `app/api/google/sync/route.ts` |
 | /api/google/verifica | POST | `app/api/google/verifica/route.ts` |
+| /api/health | GET | `app/api/health/route.ts` |
 | /api/hooks/email | POST | `app/api/hooks/email/route.ts` |
 | /api/impostazioni/email-interni | GET, PATCH | `app/api/impostazioni/email-interni/route.ts` |
 | /api/inbox | GET | `app/api/inbox/route.ts` |
@@ -120,6 +121,7 @@ Route HTTP dell'app (98). Salvo le eccezioni pubbliche (login, questionario, web
 ## Route pubbliche
 
 - `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/register`
+- `/api/health` (stato sintetico per healthcheck docker e monitoraggio)
 - `/api/questionario` (token del questionario pubblico)
 - `/api/hooks/email` (webhook worker, protetto da `x-webhook-secret`)
 - `/api/gmail/callback` (OAuth Gmail)

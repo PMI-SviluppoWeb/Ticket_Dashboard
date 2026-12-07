@@ -4,12 +4,19 @@ import { startImapWorker } from "../lib/imap-worker";
 import { startGmailWorker } from "../lib/gmail-worker";
 import { startSyncClientiWorker } from "../lib/sync-worker";
 import { startCalendarioWorker } from "../lib/calendario-worker";
+import { avviaBattitoWorker } from "../lib/worker-heartbeat";
 
 // Carica variabili d'ambiente da .env.local
 config({ path: resolve(__dirname, "../.env.local") });
 
 // Anche .env come fallback
 config({ path: resolve(__dirname, "../.env") });
+
+// Battito letto da /api/health: se il processo muore, il monitor lo vede.
+avviaBattitoWorker("worker", {
+  pid: process.pid,
+  avviato: new Date().toISOString(),
+});
 
 console.log("=================================");
 console.log("  Email Worker (IMAP + Gmail) - Avvio");

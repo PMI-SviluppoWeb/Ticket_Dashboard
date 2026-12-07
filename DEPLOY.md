@@ -1,8 +1,12 @@
 # Deploy con Docker
 
-Stack: `ticket-dashboard` (build multi-stage, Next.js + worker IMAP), build locale
-avviato dal runner GitHub Actions dentro il container Proxmox (vedi §4).
-Porta: **3001**.
+Stack: due container Docker dalla stessa immagine multi-stage:
+
+- `ticket-dashboard` (web Next.js), porta **3001**;
+- `ticket-worker` (IMAP/Gmail/sync clienti/calendari), nessuna porta.
+
+Build locale avviata dal runner GitHub Actions dentro il container Proxmox
+(vedi §4).
 
 ---
 
@@ -46,24 +50,28 @@ docker compose config           # se non errori, il file è valido
 ### 1.5 Build e avvio
 ```powershell
 docker compose up -d --build
-docker compose ps               # ticket-dashboard deve diventare "healthy" dopo ~15s
+docker compose ps               # ticket-dashboard e ticket-worker "healthy" dopo ~20s
 docker compose logs -f ticket-dashboard
+docker compose logs -f worker
 ```
 
 ### 1.6 Test funzionali
 - `http://localhost:3001` → login e caricamento dashboard
-- Nei log cercare `IMAP` → il worker deve fare il poll senza errori
-- Inviare/registrare una email di test → deve comparire il ticket (verifica webhook + IMAP)
+- `http://localhost:3001/api/health` → `ok: true`, `worker.stato: "ok"`
+- Nei log del **worker** cercare `IMAP` → il poll deve girare senza errori
+- Inviare/registrare una email di test → deve comparire il ticket (webhook + worker)
 - Caricare un allegato su un ticket → deve comparire nella cartella `uploads/`
 
 ### 1.7 Monitoraggio risorse (stesso comando da usare sul server)
 ```powershell
 docker stats                    # RAM/CPU live (Ctrl+C per uscire)
 docker compose logs ticket-dashboard | findstr Error
+docker compose logs worker | findstr Error
 ```
 
-> Nota: in locale per i test basta avviare solo l'app:
-> `docker compose up -d --build ticket-dashboard`
+> Nota: per un test solo-UI si può avviare `docker compose up -d --build
+> ticket-dashboard`, ma senza il servizio `worker` le email non vengono
+> processate e `/api/health` risponderà `503`.
 
 ---
 
@@ -73,48 +81,20 @@ Questi punti sono critici per il funzionamento in produzione:
 
 | # | Problema | Soluzione |
 |---|----------|-----------|
-| 1 | `uploads/` non montato → allegati persi ad ogni rebuild | volume `- ./uploads:/app/uploads` |
+| 1 | `uploads/` non montato → allegati persi ad ogni rebuild | volume `- ./uploads:/app/uploads` (più `./backups`) |
 | 2 | Nessun limite RAM/CPU e nessuna rotazione dei log (i log su Windows mangiano disco) | `deploy.resources.limits` + `logging` con max-size |
 | 3 | Il standalone di Next ascolta su `:3000`, ma la mappatura è `3001:3001` | `PORT=3001` + `HOSTNAME=0.0.0.0` in `environment` |
-| 4 | `localhost` risolve su IPv6 `::1`, che il server non serve → healthcheck/Webhook falliscono | usare `127.0.0.1` in healthcheck e `WEBHOOK_URL` |
+| 4 | `localhost`/`127.0.0.1` dentro il worker **non** è il web | healthcheck web su `127.0.0.1`; `WEBHOOK_URL` del worker su `http://ticket-dashboard:3001/api/hooks/email` |
+| 5 | Worker morto invisibile | servizio `worker` separato + healthcheck sul battito |
 
-Riferimento – impostazioni attese nel `docker-compose.yml`:
+Il `docker-compose.yml` reale è la fonte di verità; in sintesi:
 
-```yaml
-services:
-  ticket-dashboard:
-    build: .
-    container_name: ticket-dashboard
-    restart: unless-stopped
-    ports:
-      - "3001:3001"
-    env_file:
-      - .env
-    environment:
-      - NODE_ENV=production
-      - PORT=3001                        # standalone Next ascolta su 3000 di default
-      - HOSTNAME=0.0.0.0                 # altrimenti si lega al solo hostname del container
-      - IMAP_POLL_INTERVAL_MS=300000
-      - WEBHOOK_URL=http://127.0.0.1:3001/api/hooks/email
-    volumes:
-      - ./uploads:/app/uploads                  # persistenza allegati
-    deploy:
-      resources:
-        limits:
-          memory: 1G
-          cpus: "1.5"
-    logging:
-      driver: local
-      options:
-        max-size: "10m"
-        max-file: "3"
-    healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
-```
+- `ticket-dashboard`: web, porta `3001`, volumi `uploads/` e `backups/`,
+  healthcheck `GET /api/health?scope=web`;
+- `worker`: stesso image, `command: ["tsx", "scripts/start-worker-docker.ts"]`,
+  healthcheck `tsx scripts/health-worker.ts`, limite 512 MB / 1 CPU;
+- backup manuale: riusa il servizio `ticket-dashboard` (nessun servizio
+  dedicato), `uptime-kuma` (profile `monitoring`) opzionale.
 
 ---
 
@@ -216,22 +196,27 @@ docker compose up -d --build
 ```powershell
 # Log in tempo reale
 docker compose logs -f ticket-dashboard
+docker compose logs -f worker
 
 # Log filtrati
-docker compose logs ticket-dashboard | findstr IMAP
+docker compose logs worker | findstr IMAP
+docker compose logs worker | findstr Error
 docker compose logs ticket-dashboard | findstr Error
 
 # Stato / risorse
 docker compose ps
 docker stats
+curl http://127.0.0.1:3001/api/health
 
 # Riavviare / fermare / ricostruire
 docker compose restart ticket-dashboard
+docker compose restart worker
 docker compose down
 docker compose up -d --build
 
-# Debug: entrare nel container
+# Debug: entrare nei container
 docker exec -it ticket-dashboard sh
+docker exec -it ticket-worker sh
 
 # Pulizia disco
 docker system df
@@ -516,7 +501,8 @@ HERMES_BASE_URL=http://127.0.0.1:8642/v1
 HERMES_API_KEY=<stesso API_SERVER_KEY>
 ```
 
-Riavvia app e worker. In `/admin/agenti` il footer mostra **"Provider
+Ricrea app e worker (`docker compose up -d --force-recreate ticket-dashboard
+worker`). In `/admin/agenti` il footer mostra **"Provider
 attivo: Hermes"** — le esecuzioni passano dall'agent di Hermes con la sua
 memoria.
 
@@ -555,9 +541,11 @@ memoria.
 | `env file .env not found` | manca `.env` → `Copy-Item .env.docker.example .env` |
 | `/api/hooks/email` risponde 503 | manca `WEBHOOK_SECRET` in `.env` (o il container non è stato riavviato dopo l'aggiunta) |
 | `/api/hooks/email` risponde 401 | `WEBHOOK_SECRET` diverso tra i due lati: deve essere lo stesso valore |
-| Container `unhealthy` | `docker compose logs ticket-dashboard` e controllare `.env` (IMAP/SMTP/Turso) |
+| Web `unhealthy` | `docker compose logs ticket-dashboard`; `curl /api/health?scope=web`; controllare Turso |
+| Worker `unhealthy` | `docker compose logs worker`; healthcheck = battito > 120 s (loop fermo o crash) |
+| Email ferme ma web ok | `/api/health`: se `worker.stato` non è `ok`, guardare i log del worker |
 | Il job di deploy non parte | runner self-hosted non registrato/avviato → GitHub → Settings → Actions → Runners |
 | Allegati non trovati dopo rebuild | verificare il volume `./uploads:/app/uploads` |
-| Log IMAP/worker | `docker compose logs ticket-dashboard \| findstr IMAP` |
-| Entra nel container | `docker exec -it ticket-dashboard sh` |
-| Riavvio pulito | `docker compose restart ticket-dashboard` |
+| Log IMAP/worker | `docker compose logs worker \| findstr IMAP` |
+| Entra nel container | `docker exec -it ticket-dashboard sh` (web) o `ticket-worker` (worker) |
+| Riavvio pulito | `docker compose restart ticket-dashboard worker` |

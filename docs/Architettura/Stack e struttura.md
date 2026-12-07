@@ -5,7 +5,7 @@ aliases:
   - Stack
 tags:
   - architettura
-verificato_al_commit: 81b3f92
+verificato_al_commit: 756d748
 created: 2026-11-25
 ---
 
@@ -13,7 +13,8 @@ created: 2026-11-25
 
 Applicazione **Next.js 14 App Router** per il supporto clienti PMI Software.
 Frontend e backend convivono nello stesso processo Next; i processi di
-background (email, sync) girano in un worker separato.
+background (email, sync, calendari) girano in un worker separato. In produzione
+web e worker sono due container Docker distinti.
 
 ## Stack
 

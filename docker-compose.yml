@@ -1,4 +1,6 @@
 services:
+  # Web server (Next.js). Non esegue piu' i worker: prima un worker morto
+  # lasciava il container "up" e le email smettevano di entrare in silenzio.
   ticket-dashboard:
     build: .
     container_name: ticket-dashboard
@@ -11,15 +13,11 @@ services:
       - NODE_ENV=production
       - PORT=3001
       - HOSTNAME=0.0.0.0
-      - IMAP_POLL_INTERVAL_MS=300000
-      # Polling caselle Gmail (OAuth). APP_BASE_URL (Redirect URI pubblico)
-      # e GOOGLE_GMAIL_CLIENT_* arrivano da env_file .env — vedi DEPLOY.md §9.
-      - GMAIL_POLL_INTERVAL_MS=300000
-      - WEBHOOK_URL=http://127.0.0.1:3001/api/hooks/email
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
       - ./uploads:/app/uploads
+      - ./backups:/app/backups
     deploy:
       resources:
         limits:
@@ -31,8 +29,63 @@ services:
         max-size: "10m"
         max-file: "3"
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001"]
+      # scope=web: un worker fermo NON deve far restartare il web.
+      # wget di BusyBox (Alpine): -q -O sono supportati ovunque; un 503 esce != 0.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/api/health?scope=web"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 20s
+
+  # Worker IMAP/Gmail/sync clienti/calendari. Il webhook usa il nome del
+  # servizio (non 127.0.0.1: nel container worker il web non c'e').
+  worker:
+    build: .
+    container_name: ticket-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - IMAP_POLL_INTERVAL_MS=300000
+      - GMAIL_POLL_INTERVAL_MS=300000
+      - CALENDARIO_POLL_INTERVAL_MS=900000
+      - WEBHOOK_URL=http://ticket-dashboard:3001/api/hooks/email
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["tsx", "scripts/start-worker-docker.ts"]
+    healthcheck:
+      # Legge il battito scritto dal worker; se il loop si ferma, unhealthy.
+      test: ["CMD", "tsx", "scripts/health-worker.ts"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 20s
+
+  # Backup manuale: si riusa il servizio web (stessa immagine, nessuna build
+  # duplicata). Scrivere in ./backups richiede --user root: la dir e' del
+  # runner/host e l'utente `app` del container non puo' crearvi file.
+  #   docker compose run --rm --no-deps --user root \
+  #     ticket-dashboard tsx scripts/backup-turso.ts
+
+  # Monitoraggio opzionale: `docker compose --profile monitoring up -d uptime-kuma`
+  # UI su http://<server>:3002 ; monitorare http://ticket-dashboard:3001/api/health
+  uptime-kuma:
+    profiles: ["monitoring"]
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    ports:
+      - "3002:3001"
+    volumes:
+      - ./uptime-kuma:/app/data

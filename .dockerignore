@@ -24,3 +24,8 @@ graphify-out/
 hermes-gmail-*.json
 *-service-account*.json
 README.md
+
+# Client desktop e file solo-host: non servono nell'immagine del server.
+desktop/
+deploy/
+uptime-kuma/

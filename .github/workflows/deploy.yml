@@ -25,11 +25,24 @@ jobs:
       # Gate: se typecheck o test falliscono il job si ferma qui e il container
       # in produzione non viene toccato. Gira nello stesso ambiente della build
       # (stage `check` del Dockerfile), quindi non serve Node sul runner.
+      # Backup PRIMA di toccare i container: se il dump fallisce il deploy si
+      # ferma e la produzione resta com'era.
+      - name: Backup pre-deploy
+        run: |
+          mkdir -p backups
+          # Il servizio web monta gia' ./backups:/app/backups: non aggiungere
+          # un secondo -v sullo stesso target (Docker lo rifiuta).
+          docker compose run --rm --no-deps --user root \
+            ticket-dashboard tsx scripts/backup-turso.ts
+          find backups -type f -mtime +14 -delete || true
+
       - name: Verifiche statiche (typecheck + test)
         run: docker build --target check .
 
+      # --wait attende gli healthcheck di web E worker: se il worker non scrive
+      # il battito il deploy fallisce invece di sembrare riuscito.
       - name: Build e avvio
-        run: docker compose up -d --build --wait --wait-timeout 120
+        run: docker compose up -d --build --wait --wait-timeout 180
 
       - name: Stato servizi
         run: docker compose ps

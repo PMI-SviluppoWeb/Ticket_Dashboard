@@ -53,7 +53,7 @@ agenti AI.
 - [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] — AI propone, umano approva
 - [[Flussi/Sync clienti|Sync clienti]] — Arca (API o SQL Server) → anagrafica locale
 - [[Flussi/Google Calendar|Google Calendar]] — attività → evento Google (una direzione)
-- [[Flussi/Import calendari|Import calendari]] — calendari esterni → app (ICS, sola lettura)
+- [[Flussi/Import calendari|Import calendari]] — calendari esterni (ICS e Google), import + write-back opzionale
 - [[Flussi/API macchina Hermes|API macchina Hermes]] — bot WhatsApp con chiave API
 
 ## Integrazioni
@@ -75,7 +75,9 @@ agenti AI.
 - [[Operatività/Deploy Docker|Deploy Docker]] — immagine, compose, verifiche
 - [[Operatività/Proxmox e container|Proxmox e container]] — LXC, Docker, env e log
 - [[Operatività/Recuperare email non importate|Recuperare email non importate]] — cursore IMAP e backfill
-- [[Operatività/Backup e ripristino|Backup e ripristino]] — Turso
+- [[Operatività/Backup e ripristino|Backup e ripristino]] — Turso, uploads, timer systemd
+- [[Operatività/Monitoraggio e health|Monitoraggio e health]] — `/api/health`, battito worker, Uptime Kuma
+- [[Operatività/App desktop (Electron)|App desktop (Electron)]] — client Windows 10/11
 - [[Operatività/Troubleshooting|Troubleshooting]] — problemi ricorrenti
 
 ## Documenti storici

@@ -1,0 +1,13 @@
+[Unit]
+Description=Backup Ticket Dashboard (Turso + uploads)
+Documentation=https://github.com/PMI-SviluppoWeb/Ticket_Dashboard
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# ADATTARE al percorso reale del compose sul server (vedi docs/Operativita/Proxmox e container.md).
+WorkingDirectory=/opt/actions-runner/app/_work/Ticket_Dashboard/Ticket_Dashboard
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/bin/sh scripts/backup-host.sh
+TimeoutStartSec=30min

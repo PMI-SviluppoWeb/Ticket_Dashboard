@@ -23,6 +23,8 @@ const PUBLIC_PATHS = new Set([
   "/api/auth/logout",
   "/api/auth/me",
   "/api/auth/register",
+  // Healthcheck docker e monitoraggio: non espone dati, solo stato sintetico.
+  "/api/health",
   // Questionario cliente: link pubblico con token, nessuna sessione.
   "/questionario",
   "/api/questionario",

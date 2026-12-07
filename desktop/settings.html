@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' file:; img-src 'self' file: data:"
+    />
+    <title>Server Ticket Dashboard</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: #1e293b;
+      }
+      body {
+        margin: 0;
+        padding: 24px 28px;
+        background: #f4f6fb;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 18px;
+      }
+      p {
+        margin: 0 0 16px;
+        font-size: 13px;
+        color: #64748b;
+        line-height: 1.45;
+      }
+      code {
+        font-size: 12px;
+        background: #e2e8f0;
+        padding: 1px 5px;
+        border-radius: 4px;
+      }
+      input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 10px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        font-size: 14px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      }
+      .errore {
+        min-height: 18px;
+        margin: 8px 0 0;
+        font-size: 12px;
+        color: #dc2626;
+      }
+      .azioni {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 18px;
+      }
+      button {
+        padding: 9px 16px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      #annulla {
+        background: #fff;
+        border-color: #cbd5e1;
+        color: #334155;
+      }
+      button[type="submit"] {
+        background: #2563eb;
+        color: #fff;
+      }
+      button:hover {
+        filter: brightness(0.97);
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Server Ticket Dashboard</h1>
+    <p>
+      Indirizzo del server sulla rete locale, ad esempio
+      <code>http://192.168.0.29:3001</code>.
+    </p>
+    <form id="form">
+      <input
+        id="url"
+        type="url"
+        required
+        spellcheck="false"
+        autocomplete="off"
+        placeholder="http://192.168.0.29:3001"
+      />
+      <p id="errore" class="errore" role="alert"></p>
+      <div class="azioni">
+        <button type="button" id="annulla">Annulla</button>
+        <button type="submit">Salva e connetti</button>
+      </div>
+    </form>
+    <script src="settings.js"></script>
+  </body>
+</html>

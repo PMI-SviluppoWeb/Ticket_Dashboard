@@ -2,6 +2,13 @@ import { startImapWorker } from "../lib/imap-worker";
 import { startGmailWorker } from "../lib/gmail-worker";
 import { startSyncClientiWorker } from "../lib/sync-worker";
 import { startCalendarioWorker } from "../lib/calendario-worker";
+import { avviaBattitoWorker } from "../lib/worker-heartbeat";
+
+// Battito letto da /api/health e dal healthcheck del container worker.
+avviaBattitoWorker("worker", {
+  pid: process.pid,
+  avviato: new Date().toISOString(),
+});
 
 console.log("=================================");
 console.log("  Email Worker (IMAP + Gmail) - Docker");

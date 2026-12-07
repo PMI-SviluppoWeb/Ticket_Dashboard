@@ -1,7 +1,8 @@
 import { syncClienti } from "./sync/sync-clienti";
 
 // Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso
-// processo dei worker email: nessun nuovo container, un loop in piu'.
+// processo degli altri worker (un loop in piu'), dentro il servizio `worker`
+// di docker-compose: separato dal web, non un container aggiuntivo.
 //
 // Se la sorgente non e' configurata, il primo tentativo fallisce e viene
 // loggato: il worker email non deve fermarsi per questo.

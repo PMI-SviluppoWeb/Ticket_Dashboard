@@ -14,7 +14,7 @@ commit: 7bf03a3
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (87). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (89). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -37,7 +37,7 @@ Moduli server/client di `lib/` (87). La descrizione e' il primo commento del fil
 | `lib/calendari-sorgente.ts` | =========================================================================== CRUD dei calendari esterni collegati.  Tipi supportati:  - "ics": feed iCal, URL segreto cifrato in `feed_url_cifrato`;  - "google_service_account": Google Calendar API, con il… |
 | `lib/calendario-form.ts` | =========================================================================== Ponte tra EventoCalendario, il form completo e il popover compatto. Funzioni pure: niente fetch, niente React.… |
 | `lib/calendario-griglia.ts` | =========================================================================== Matematica della griglia oraria: nessun React, nessun DOM.  Gli orari del calendario sono stringhe naive "YYYY-MM-DDTHH:mm" (ora di parete di Roma), non istanti UTC. Per sommare… |
-| `lib/calendario-worker.ts` | Import periodico dei calendari esterni (feed ICS). Gira nello stesso processo dei worker email/sync-clienti: nessun nuovo container, un loop in piu'.  Un feed rotto o una sorgente disattivata non fermano le altre: ogni errore resta su… |
+| `lib/calendario-worker.ts` | Import periodico dei calendari esterni (feed ICS). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Un feed rotto o una sorgente disattivata non… |
 | `lib/calendario.ts` | Funzioni pure di supporto al calendario: nessun accesso al DB, nessuna libreria di date. Tutto con Date nativo. |
 | `lib/caselle-worker.ts` | Lettura caselle email per l'IMAP worker (processo separato da Next).  Questo modulo NON importa lib/db.ts (server-only esploderebbe fuori da Next) ne lib/caselle.ts (che a sua volta importa db): usa direttamente il client Turso condiviso di… |
 | `lib/caselle.ts` | Accesso dati per le caselle email multi-account.  Ogni riga = un account IMAP+SMTP pollato dall'IMAP worker e usato per le risposte. Le password viaggiano solo cifrate (lib/cifratura.ts): qui le funzioni di lettura "grezza" sono private e le API espongono… |
@@ -68,6 +68,7 @@ Moduli server/client di `lib/` (87). La descrizione e' il primo commento del fil
 | `lib/google-calendar.ts` | =========================================================================== Client HTTP verso Google Calendar. Autenticazione con service account (RS256).  REGOLA DI MANUTENZIONE — in questo file non si chiama MAI `fetch` direttamente: ogni chiamata passa… |
 | `lib/google-evento.ts` | Funzioni PURE per la sincronizzazione Google Calendar: nessun accesso al DB, nessuna rete, nessuna libreria di date. Sono il pezzo verificabile senza credenziali, ed e' qui che vive tutta la logica delicata sui fusi. |
 | `lib/google-sync.ts` | =========================================================================== Orchestrazione della sincronizzazione App -> Google.  Principio: queste funzioni NON LANCIANO MAI verso il chiamante. Google non e' la fonte di verita' e non deve mai far fallire… |
+| `lib/health.ts` | Logica pura della salute del sistema: nessuna dipendenza da DB, server-only o Node, cosi' e' testabile e riusabile sia dall'API sia dagli script worker. |
 | `lib/http-guard.ts` | Guard sul corpo delle richieste PUBBLICHE (senza sessione).  Next.js App Router non impone un limite alla dimensione di `request.json()`: un POST con un body enorme viene letto e parsato in memoria prima che qualsiasi controllo applicativo (rate limit,… |
 | `lib/ics.ts` | =========================================================================== Parser ICS/iCal PURO per l'import dei calendari esterni (Fase 1).  Nessun accesso al DB, nessuna rete, nessuna dipendenza esterna: si importa nei test e nel worker. L'output e'… |
 | `lib/imap-worker.ts` | Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di dotenv.config(), quindi una variabile catturata a livello di modulo resterebbe al default e il valore in .env… |
@@ -91,7 +92,7 @@ Moduli server/client di `lib/` (87). La descrizione e' il primo commento del fil
 | `lib/report-ore.ts` | =========================================================================== Report ore (fatturazione agenzia).  Risponde a "quante ore su questo cliente a ottobre?": le voci di tempo (voci_tempo) vengono agganciate al cliente attraverso i due bersagli… |
 | `lib/sla-config.ts` | — |
 | `lib/sla.ts` | =========================================================================== SLA: obiettivi in MINUTI LAVORATIVI, calcolati sull'orario d'ufficio.  Modulo puro (niente DB) cosi' i conti sono testabili: un errore qui sposta le scadenze di ore o di giorni. Il… |
-| `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo dei worker email: nessun nuovo container, un loop in piu'.  Se la sorgente non e' configurata, il primo tentativo fallisce e viene loggato: il worker email non deve… |
+| `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Se la sorgente non e' configurata, il… |
 | `lib/sync/config.ts` | ────────────────────────────────────────────────────────────── MODIFICA QUI I CAMPI SEGUENTI: ────────────────────────────────────────────────────────────── |
 | `lib/sync/db.ts` | Lettura lazy delle env: gli import vengono hoistati prima di dotenv.config(), quindi non leggere process.env a livello di modulo. |
 | `lib/sync/sources/api-source.ts` | Formato OData standard |
@@ -105,3 +106,4 @@ Moduli server/client di `lib/` (87). La descrizione e' il primo commento del fil
 | `lib/types.ts` | Colonne strutturate (Fase 1): affiancano i campi testuali storici. |
 | `lib/useDebounce.ts` | =========================================================================== Debounce di un valore.  Si usa sulla ricerca: senza, ogni carattere digitato e' una richiesta HTTP e quindi una scansione `LIKE '%...%'` sul database remoto. 250 ms e' lo stesso… |
 | `lib/usePolling.ts` | =========================================================================== Polling che sa quando smettere.  Un `setInterval` che continua a scheda nascosta chiede al database anche mentre nessuno guarda: con un DB remoto e' traffico (e CPU) buttato. Qui… |
+| `lib/worker-heartbeat.ts` | Scrittura del battito del worker. Questo modulo NON importa "server-only": gira sia nel processo Next sia nel worker tsx, come lib/turso-client.ts.  La tabella viene creata qui al primo battito: il worker parte prima che il web abbia inizializzato lo… |

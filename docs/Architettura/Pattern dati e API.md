@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: 81b3f92
+verificato_al_commit: 756d748
 created: 2026-11-25
 ---
 
@@ -17,11 +17,14 @@ created: 2026-11-25
 - **Turso/libSQL** remoto via `@libsql/client`. Il client è creato in
   `lib/turso-client.ts` (senza `server-only`, perché lo usano anche i worker) e
   `lib/db.ts` lo espone all'app.
-- `lib/db.ts` contiene **tutto lo schema** in una stringa `SCHEMA` (37 tabelle):
+- `lib/db.ts` contiene **tutto lo schema** in una stringa `SCHEMA` (40 tabelle):
   viene eseguito in modo lazy al primo accesso (`ensureSchema`).
 - Non c'è ORM: SQL esplicito con parametri nominativi `@nome` / `:nome`.
 - Migrazioni **additive** (`ALTER TABLE ... ADD COLUMN`) eseguite a ogni avvio,
-  protette da `SCHEMA_VERSION` (oggi `4`) per le migrazioni dati una tantum.
+  protette da `SCHEMA_VERSION` (oggi `5`) per le migrazioni dati una tantum.
+- I worker non passano da `ensureSchema` (server-only): usano
+  `lib/turso-client.ts` e, per il solo battito, creano da sé
+  `worker_heartbeat`. Vedi [[Operatività/Monitoraggio e health|Monitoraggio e health]].
 
 > [!warning] Regola dello schema
 > Lo schema viene spezzato sul `;`: nessun DDL può contenere `;` o `@` nudo nei

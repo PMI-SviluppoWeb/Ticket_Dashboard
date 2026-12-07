@@ -1,0 +1,43 @@
+name: CI
+
+# Il deploy su main ha gia' il gate typecheck+test dentro l'immagine Docker
+# (stage `check`). Qui si controllano le PR e i branch: lint, typecheck, test,
+# build e link della documentazione PRIMA del merge.
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installa dipendenze
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Link documentazione
+        run: npm run docs:stato

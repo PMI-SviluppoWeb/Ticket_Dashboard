@@ -1,7 +1,7 @@
 node_modules/
 .next/
 out/
-build/
+/build/
 *.tsbuildinfo
 next-env.d.ts
 
@@ -32,6 +32,14 @@ temp/
 # vanno MAI versionate. Le credenziali reali stanno in GOOGLE_PRIVATE_KEY.
 hermes-gmail-*.json
 *-service-account*.json
+
+# Monitoraggio opzionale (volume di Uptime Kuma)
+uptime-kuma/
+
+# Client desktop Electron: dipendenze e artefatti di build
+desktop/node_modules/
+desktop/dist/
+desktop/out/
 
 # Output di graphify (rigenerabile con `graphify update .`)
 graphify-out/

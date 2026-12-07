@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' file:; img-src 'self' file: data:"
+    />
+    <title>Server non raggiungibile</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        color: #1e293b;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #f4f6fb;
+      }
+      .card {
+        width: 420px;
+        padding: 32px;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.08);
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: #64748b;
+        line-height: 1.5;
+      }
+      code {
+        display: inline-block;
+        margin: 10px 0 20px;
+        padding: 4px 8px;
+        font-size: 13px;
+        background: #f1f5f9;
+        border-radius: 6px;
+      }
+      .azioni {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      button {
+        padding: 10px 16px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      #riprova {
+        background: #2563eb;
+        color: #fff;
+      }
+      #cambia {
+        background: #fff;
+        border-color: #cbd5e1;
+        color: #334155;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>Server non raggiungibile</h1>
+      <p>
+        Controlla di essere collegato alla rete aziendale e che il server sia
+        acceso.
+      </p>
+      <code id="server">—</code>
+      <div class="azioni">
+        <button type="button" id="riprova">Riprova</button>
+        <button type="button" id="cambia">Cambia server</button>
+      </div>
+    </main>
+    <script src="error.js"></script>
+  </body>
+</html>

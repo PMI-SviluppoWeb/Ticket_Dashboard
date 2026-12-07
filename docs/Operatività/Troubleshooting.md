@@ -5,7 +5,7 @@ aliases:
   - FAQ operativa
 tags:
   - operativita
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 756d748
 created: 2026-11-25
 ---
 
@@ -84,7 +84,8 @@ created: 2026-11-25
 | Sintomo | Causa | Cosa fare |
 | --- | --- | --- |
 | Allegati spariti dopo rebuild | `uploads/` non montato | volume nel compose |
-| Container unhealthy | dipendenze/worker/porta | `docker compose logs`, `ps` |
+| Container unhealthy | dipendenze/worker/porta | `docker compose logs`, `ps`, `curl /api/health` |
+| Email non arrivano ma web ok | worker fermo | `/api/health` → `worker.stato`; log `worker`; [[Operatività/Monitoraggio e health\|Monitoraggio e health]] |
 | Env modificato ma non applicato | container non ricreato | [[Operatività/Proxmox e container\|Proxmox e container]] |
 | CORS bloccato | origine non dichiarata | aggiungerla a `ALLOWED_ORIGINS` (lista separata da virgole) |
 | Conteggi cruscotto diversi | fusi orari (Rome vs processo) | verificare il periodo e l'ambiente |

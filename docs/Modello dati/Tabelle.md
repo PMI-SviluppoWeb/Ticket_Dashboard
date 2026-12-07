@@ -14,7 +14,7 @@ commit: 7bf03a3
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (39). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (40). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -57,6 +57,7 @@ Indice rapido:
 - `tickets`
 - `tickets_storico_stati`
 - `voci_tempo`
+- `worker_heartbeat`
 
 ## agenti
 
@@ -645,3 +646,11 @@ Indice rapido:
 | `fine` | TEXT |
 | `data_creazione` | TEXT NOT NULL |
 | `data_aggiornamento` | TEXT NOT NULL |
+
+## worker_heartbeat
+
+| Colonna | Definizione |
+| --- | --- |
+| `nome` | TEXT PRIMARY KEY |
+| `ultimo_battito` | TEXT NOT NULL |
+| `dettagli` | TEXT |

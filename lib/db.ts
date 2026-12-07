@@ -785,6 +785,15 @@ CREATE INDEX IF NOT EXISTS idx_rapportini_stato
   ON rapportini (stato, data_creazione DESC);
 CREATE INDEX IF NOT EXISTS idx_rapportini_cliente
   ON rapportini (cliente_id, data_creazione DESC);
+
+-- Battito dei processi worker (IMAP/Gmail/sync clienti/calendari). L'API
+-- /api/health la legge per distinguere "web vivo" da "worker vivo": sono due
+-- container separati dal deploy docker a servizi split.
+CREATE TABLE IF NOT EXISTS worker_heartbeat (
+  nome           TEXT PRIMARY KEY,
+  ultimo_battito TEXT NOT NULL,
+  dettagli       TEXT
+);
 `;
 
 // NOTA sui due vincoli dello SCHEMA (che viene splittato su ";"):

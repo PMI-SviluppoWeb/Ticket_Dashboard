@@ -9,7 +9,7 @@ tags:
   - operativita
   - docker
   - proxmox
-verificato_al_commit: 4019b80
+verificato_al_commit: 756d748
 created: 2026-11-30
 ---
 
@@ -19,7 +19,7 @@ Procedura per entrare nel **container LXC Proxmox**, trovare il **container Dock
 
 > [!info] Nel nostro ambiente
 > - LXC Proxmox: **`ticket-stack`**
-> - Container Docker atteso: **`ticket-dashboard`** (verificare sempre con `docker ps`)
+> - Container Docker attesi: **`ticket-dashboard`** (web) e **`ticket-worker`** (worker) — verificare sempre con `docker ps`
 > - Cartella compose (esempio reale): `/opt/actions-runner/app/_work/Ticket_Dashboard/Ticket_Dashboard`
 > - Sorgente delle env: **`/opt/secrets/ticket-dashboard.env`**
 
@@ -92,7 +92,7 @@ ps -ef | grep -E 'tsx|next'
 ```
 
 > [!warning] Non modificare l'env dentro il container
-> `docker exec` e l'aggiunta di variabili nella shell **non cambiano** il processo Next già avviato. Le env vengono lette da Docker alla creazione del container.
+> `docker exec` e l'aggiunta di variabili nella shell **non cambiano** i processi web/worker già avviati. Le env vengono lette da Docker alla creazione dei container.
 
 ## 5. Modificare le variabili d'ambiente
 
@@ -111,9 +111,9 @@ sudo nano /opt/secrets/ticket-dashboard.env
 # 2. porta la copia nel workspace del compose
 sudo cp /opt/secrets/ticket-dashboard.env "$PROJECT_DIR/.env"
 
-# 3. ricrea il container (restart NON ricarica l'env)
+# 3. ricrea i container (restart NON ricarica l'env)
 cd "$PROJECT_DIR"
-sudo docker compose up -d --force-recreate ticket-dashboard
+sudo docker compose up -d --force-recreate ticket-dashboard worker
 sudo docker compose ps
 ```
 
@@ -154,35 +154,41 @@ docker inspect ticket-dashboard \
 ```bash
 # log in tempo reale
 docker compose logs -f ticket-dashboard
+docker compose logs -f worker
 
-# ultime 3 ore, filtrate
-docker compose logs --since 3h ticket-dashboard \
-  | grep -Ei 'IMAP|Gmail|Arca|webhook|Errore|High water'
+# ultime 3 ore, filtrate (worker)
+docker compose logs --since 3h worker \
+  | grep -Ei 'IMAP|Gmail|Arca|calendari|webhook|Errore|High water'
 
 # stato e risorse
 docker compose ps
 docker stats
+curl -s http://127.0.0.1:3001/api/health
 
-# processi dentro il container (Next + worker)
-docker exec ticket-dashboard ps -ef | grep -E 'tsx|start-worker|next'
+# processi: web e worker sono container separati
+docker exec ticket-dashboard ps -ef | grep next
+docker exec ticket-worker ps -ef | grep -E 'tsx|start-worker'
 ```
 
 > [!note] Heartbeat del worker
-> Il worker IMAP scrive `[IMAP] Poll completato: …=UID …` a ogni ciclo.
-> Se non compare per più di due intervalli di poll, il worker è fermo o non
-> riesce a leggere le caselle: controlla processo e log senza `--since`.
+> Il worker scrive un battito in `worker_heartbeat` ogni 30 s. `GET
+> /api/health` riporta `worker.stato`: se è `vecchio` (oltre 120 s) il loop è
+> fermo o il processo è morto. Dettagli in
+> [[Operatività/Monitoraggio e health|Monitoraggio e health]].
 
 > [!warning] Healthcheck e worker
-> L'healthcheck del container controlla solo HTTP su Next. Se il worker email muore, il container può restare “healthy”: controllare i log e i processi quando le email non arrivano.
+> Il web ha healthcheck `scope=web` (solo DB); il worker ha un healthcheck
+> separato sul battito. `docker compose ps` mostra lo stato di entrambi: se il
+> worker è `unhealthy` le email non arrivano anche se il web è `healthy`.
 
 ## 8. Riavviare correttamente
 
 ```bash
 # ricreare dopo una modifica env
-docker compose up -d --force-recreate ticket-dashboard
+docker compose up -d --force-recreate ticket-dashboard worker
 
 # riavvio semplice (NON ricarica env)
-docker compose restart ticket-dashboard
+docker compose restart ticket-dashboard worker
 
 # fermare e riavviare
 docker compose down

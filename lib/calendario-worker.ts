@@ -1,7 +1,8 @@
 import { sincronizzaTutte } from "./import-calendario";
 
 // Import periodico dei calendari esterni (feed ICS). Gira nello stesso processo
-// dei worker email/sync-clienti: nessun nuovo container, un loop in piu'.
+// degli altri worker (un loop in piu'), dentro il servizio `worker` di
+// docker-compose: separato dal web, non un container aggiuntivo.
 //
 // Un feed rotto o una sorgente disattivata non fermano le altre: ogni errore
 // resta su calendari_sorgente.ultimo_errore e viene ritentato al ciclo dopo.

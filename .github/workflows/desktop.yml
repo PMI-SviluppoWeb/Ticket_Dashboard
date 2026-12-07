@@ -1,0 +1,48 @@
+name: Desktop Windows
+
+# Installer non firmato: al primo avvio Windows mostra SmartScreen
+# ("Ulteriori informazioni > Esegui comunque"). Per uso interno e' accettabile.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["desktop-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - name: Installa dipendenze desktop
+        working-directory: desktop
+        run: npm ci
+
+      - name: Genera installer
+        working-directory: desktop
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Carica artefatto
+        uses: actions/upload-artifact@v4
+        with:
+          name: ticket-dashboard-windows
+          # [0-9] esclude il file __uninstaller.exe generato accanto all'installer
+          path: desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe
+          if-no-files-found: error
+
+      - name: Allega alla release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe

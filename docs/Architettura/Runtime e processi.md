@@ -6,21 +6,26 @@ aliases:
 tags:
   - architettura
   - runtime
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 756d748
 created: 2026-11-25
 ---
 
 # Runtime e processi
 
-L'app ha **due processi** da tenere vivi: il server Next e il worker che legge
-le email, sincronizza i clienti e importa i calendari esterni.
+L'app ha **due processi da tenere vivi**: il server Next (web) e il worker che
+legge le email, sincronizza i clienti e importa i calendari esterni.
+
+In produzione sono **due container separati** (`ticket-dashboard` e
+`ticket-worker`) costruiti dalla stessa immagine. Prima erano nello stesso
+container: se il worker moriva, il container restava "up" e le email smettevano
+di entrare senza che nessuno se ne accorgesse.
 
 ## In locale
 
 ```powershell
 npm install
 npm run dev      # terminale 1: Next su http://localhost:3001
-npm run worker   # terminale 2: IMAP + Gmail + sync clienti
+npm run worker   # terminale 2: IMAP + Gmail + sync clienti + calendari
 ```
 
 `npm run worker` = `tsx scripts/start-worker.ts`; carica `.env.local` e `.env`,
@@ -41,10 +46,16 @@ backoff esponenziale; un errore su una casella non ferma le altre.
 - `Dockerfile` multi-stage su Node 22 Alpine:
   `deps` → `prod-deps` → `check` (typecheck + test) → `builder` → `runner`.
 - Il container gira **non-root** (`app`), con `tini` come entrypoint.
-- `CMD` = `scripts/start-services.sh`: avvia il worker in background e poi
-  `next start -p 3001 -H 0.0.0.0`; uno `SIGTERM` ferma entrambi.
-- `docker-compose.yml`: porta `3001`, `env_file: .env`, volume
-  `./uploads:/app/uploads`, limiti 1 GB / 1.5 CPU, log rotation, healthcheck.
+- `CMD` del runner = **solo** `next start -p 3001 -H 0.0.0.0`.
+- `docker-compose.yml` definisce:
+  - `ticket-dashboard`: web, porta `3001`, volumi `uploads/` e `backups/`,
+    healthcheck su `/api/health?scope=web`;
+  - `worker`: stesso image, `command: tsx scripts/start-worker-docker.ts`,
+    `WEBHOOK_URL=http://ticket-dashboard:3001/api/hooks/email`, healthcheck
+    `tsx scripts/health-worker.ts`.
+- Il worker scrive un **battito ogni 30 s** nella tabella `worker_heartbeat`;
+  oltre 120 s senza battito `/api/health` risponde `503`. Dettagli in
+  [[Operatività/Monitoraggio e health|Monitoraggio e health]].
 - Il worker Docker usa `scripts/start-worker-docker.ts` (niente dotenv: le env
   arrivano dal container).
 
@@ -55,8 +66,13 @@ backoff esponenziale; un errore su una casella non ferma le altre.
 
 ## Webhook email
 
-Il worker non scrive nel DB: fa una `POST` a
-`http://127.0.0.1:3001/api/hooks/email` con header `x-webhook-secret`.
+Il worker non scrive nel DB: fa una `POST` a `/api/hooks/email` con header
+`x-webhook-secret`.
+
+- In locale: `http://127.0.0.1:3001/api/hooks/email`.
+- In Docker: `http://ticket-dashboard:3001/api/hooks/email` (nome del servizio
+  compose; dentro il container worker `127.0.0.1` **non** è il web).
+
 La route (`app/api/hooks/email/route.ts`) fa deduplica, triage e crea o
 aggancia il ticket. Dettagli in [[Flussi/Email a ticket|Email a ticket]].
 
@@ -74,6 +90,7 @@ Le più importanti per il runtime: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
 ## Collegamenti
 
 - [[Operatività/Setup locale|Setup locale]] · [[Operatività/Deploy Docker|Deploy Docker]]
+- [[Operatività/Monitoraggio e health|Monitoraggio e health]]
 - [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Sync clienti|Sync clienti]]
 - [[Flussi/Import calendari|Import calendari]]
 - [[Riferimenti/Script e worker|Script e worker]]

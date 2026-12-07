@@ -1,0 +1,54 @@
+{
+  "name": "ticket-dashboard-desktop",
+  "productName": "Ticket Dashboard",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Client desktop Windows per Ticket Dashboard",
+  "main": "main.js",
+  "author": "PMI SviluppoWeb",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis",
+    "dist:dir": "electron-builder --win dir"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "it.pmisviluppoweb.ticketdashboard",
+    "productName": "Ticket Dashboard",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "settings.html",
+      "settings.js",
+      "error.html",
+      "error.js",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Ticket-Dashboard-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ticket Dashboard"
+    }
+  }
+}

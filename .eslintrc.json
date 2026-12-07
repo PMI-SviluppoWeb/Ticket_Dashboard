@@ -1,4 +1,4 @@
 {
   "extends": ["next/core-web-vitals"],
-  "ignorePatterns": ["node_modules/", ".next/", "graphify-out/", "public/", "uploads/"]
+  "ignorePatterns": ["node_modules/", ".next/", "graphify-out/", "public/", "uploads/", "desktop/", "deploy/", "uptime-kuma/"]
 }

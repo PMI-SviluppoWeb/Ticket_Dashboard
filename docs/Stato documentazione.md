@@ -17,20 +17,18 @@ commit: 7bf03a3
 | Voce | Valore |
 | --- | --- |
 | Ultimo commit di codice | `7bf03a3` |
-| HEAD al momento della generazione | `7bf03a3` |
+| HEAD al momento della generazione | `756d748` |
 | Data generazione | 2026-12-07 |
-| Grafo costruito al commit | `7bf03a31` (2026-12-07) |
-| Grafo | 3063 nodi · 8423 archi · 152 community |
-| Articoli wiki in `_grafo/` | 165 |
-| Note curate | 39 |
+| Grafo costruito al commit | `756d7489` (2026-12-07) |
+| Grafo | 3162 nodi · 8572 archi · 150 community |
+| Articoli wiki in `_grafo/` | 163 |
+| Note curate | 41 |
 | Link rotti | 0 |
 
 ## Note curate e anzianita'
 
 | Nota | Verificata al commit | Stato |
 | --- | --- | --- |
-| [[Architettura/Pattern dati e API|Pattern dati e API]] | `81b3f92` | ferma da 19 commit |
-| [[Architettura/Stack e struttura|Stack e struttura]] | `81b3f92` | ferma da 19 commit |
 | [[Aree/AI e Agenti|AI e Agenti]] | `81b3f92` | ferma da 19 commit |
 | [[Aree/Admin|Admin]] | `81b3f92` | ferma da 19 commit |
 | [[Aree/Clienti|Clienti]] | `81b3f92` | ferma da 19 commit |
@@ -46,16 +44,15 @@ commit: 7bf03a3
 | [[Flussi/Sync clienti|Sync clienti]] | `81b3f92` | ferma da 19 commit |
 | [[Glossario|Glossario]] | `81b3f92` | ferma da 19 commit |
 | [[MIGRAZIONE-API-ARCA|MIGRAZIONE-API-ARCA]] | `81b3f92` | ferma da 19 commit |
-| [[Operatività/Backup e ripristino|Backup e ripristino]] | `81b3f92` | ferma da 19 commit |
-| [[Operatività/Deploy Docker|Deploy Docker]] | `81b3f92` | ferma da 19 commit |
 | [[Operatività/Setup locale|Setup locale]] | `81b3f92` | ferma da 19 commit |
 | [[hermes-api|hermes-api]] | `81b3f92` | ferma da 19 commit |
 | [[Operatività/Recuperare email non importate|Recuperare email non importate]] | `537f3a2` | ferma da 18 commit |
 | [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] | `4019b80` | ferma da 15 commit |
-| [[Operatività/Proxmox e container|Proxmox e container]] | `4019b80` | ferma da 15 commit |
 | [[Architettura/Autenticazione e ruoli|Autenticazione e ruoli]] | `7bf03a3` | allineata |
-| [[Architettura/Runtime e processi|Runtime e processi]] | `7bf03a3` | allineata |
-| [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] | `7bf03a3` | allineata |
+| [[Architettura/Pattern dati e API|Pattern dati e API]] | `756d748` | allineata |
+| [[Architettura/Runtime e processi|Runtime e processi]] | `756d748` | allineata |
+| [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] | `756d748` | allineata |
+| [[Architettura/Stack e struttura|Stack e struttura]] | `756d748` | allineata |
 | [[Aree/Calendario|Calendario]] | `7bf03a3` | allineata |
 | [[Aree/Dashboard e Direzione|Dashboard e Direzione]] | `7bf03a3` | allineata |
 | [[Aree/Ticket|Ticket]] | `7bf03a3` | allineata |
@@ -65,7 +62,12 @@ commit: 7bf03a3
 | [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]] | `7bf03a3` | allineata |
 | [[Integrazioni/Google Calendar API (import)|Google Calendar API (import)]] | `7bf03a3` | allineata |
 | [[Modello dati/Panoramica e ER|Panoramica e ER]] | `7bf03a3` | allineata |
-| [[Operatività/Troubleshooting|Troubleshooting]] | `7bf03a3` | allineata |
+| [[Operatività/App desktop (Electron)|App desktop (Electron)]] | `756d748` | allineata |
+| [[Operatività/Backup e ripristino|Backup e ripristino]] | `756d748` | allineata |
+| [[Operatività/Deploy Docker|Deploy Docker]] | `756d748` | allineata |
+| [[Operatività/Monitoraggio e health|Monitoraggio e health]] | `756d748` | allineata |
+| [[Operatività/Proxmox e container|Proxmox e container]] | `756d748` | allineata |
+| [[Operatività/Troubleshooting|Troubleshooting]] | `756d748` | allineata |
 
 ### Note senza `verificato_al_commit`
 

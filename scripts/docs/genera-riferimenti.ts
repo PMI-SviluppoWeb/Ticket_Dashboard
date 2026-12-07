@@ -203,12 +203,13 @@ function generaApi(): void {
     testata("API", ["auto", "riferimento", "api"]),
     avvisoAuto(),
     `Route HTTP dell'app (${righe.length}). Salvo le eccezioni pubbliche ` +
-      "(login, questionario, webhook email, callback Gmail, `/api/esterni/*`), " +
+      "(login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), " +
       "richiedono la sessione operatore; le route admin richiedono ruolo `admin`.\n",
     tabella(["Route", "Metodi", "File"], righe),
     "",
     "## Route pubbliche\n",
     "- `/api/auth/login`, `/api/auth/logout`, `/api/auth/me`, `/api/auth/register`",
+    "- `/api/health` (stato sintetico per healthcheck docker e monitoraggio)",
     "- `/api/questionario` (token del questionario pubblico)",
     "- `/api/hooks/email` (webhook worker, protetto da `x-webhook-secret`)",
     "- `/api/gmail/callback` (OAuth Gmail)",
@@ -249,9 +250,10 @@ const WORKER = [
   "lib/gmail-worker.ts",
   "lib/sync-worker.ts",
   "lib/caselle-worker.ts",
+  "lib/worker-heartbeat.ts",
   "scripts/start-worker.ts",
   "scripts/start-worker-docker.ts",
-  "scripts/start-services.sh",
+  "scripts/health-worker.ts",
 ];
 
 function generaScript(): void {
@@ -273,8 +275,10 @@ function generaScript(): void {
     tabella(["File", "Descrizione dal codice"], righeScript),
     "",
     "## Worker e processi in background\n",
-    "Avviati da `scripts/start-worker.ts` (locale) o da `scripts/start-services.sh` " +
-      "(Docker) insieme al server Next.\n",
+    "Avviati da `scripts/start-worker.ts` (locale) o dal servizio `worker` di " +
+      "`docker-compose.yml` (produzione): stesso image del web, processo separato. " +
+      "Il battito e' scritto da `lib/worker-heartbeat.ts` e controllato da " +
+      "`scripts/health-worker.ts` e da `/api/health`.\n",
     tabella(["File", "Descrizione dal codice"], righeWorker),
     "",
   ].join("\n");
