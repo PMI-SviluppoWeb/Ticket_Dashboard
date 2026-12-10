@@ -1,0 +1,3 @@
+# Cartella del feed auto-update del client desktop.
+# I file (latest.yml, installer .exe, .blockmap) sono pubblicati dal workflow
+# "Desktop Windows" e serviti da /api/desktop/updates. Non versionarli.

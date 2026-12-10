@@ -11,6 +11,7 @@ const {
 } = require("electron");
 const fs = require("fs");
 const path = require("path");
+const { autoUpdater } = require("electron-updater");
 
 // URL di produzione. L'utente puo' cambiarlo da File > Cambia server… (o dalla
 // pagina di errore) senza ricompilare: la configurazione vive in userData.
@@ -22,6 +23,14 @@ let settingsWindow = null;
 let badgeIcon = null;
 let unreadBadge = 0;
 let ultimaNotifica = 0;
+
+// Auto-update (solo app installata). Il feed è servito dall'app stessa, quindi
+// segue il server configurato: nessun IP hardcoded.
+const INTERVALLO_UPDATE_MS = 6 * 60 * 60 * 1000;
+let controllaAggiornamenti = null;
+let aggiornamentoInCorso = false;
+let updateManuale = false;
+let versioneProntaMostrata = null;
 
 function configPath() {
   return path.join(app.getPath("userData"), "config.json");
@@ -281,6 +290,126 @@ function mostraInformazioni() {
   else dialog.showMessageBox(opzioni);
 }
 
+function feedAggiornamenti() {
+  return `${leggiConfig().serverUrl}/api/desktop/updates`;
+}
+
+function aggiornaFeed() {
+  if (!app.isPackaged) return;
+  try {
+    autoUpdater.setFeedURL({ provider: "generic", url: feedAggiornamenti() });
+  } catch (err) {
+    console.error("[update] feed non valido:", err?.message ?? err);
+  }
+}
+
+function messaggioUpdate(tipo, titolo, testo, dettaglio) {
+  const opzioni = {
+    type: tipo,
+    title: titolo,
+    message: testo,
+    detail: dettaglio,
+    buttons: ["OK"],
+  };
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    dialog.showMessageBox(mainWindow, opzioni);
+  } else {
+    dialog.showMessageBox(opzioni);
+  }
+}
+
+// Configura electron-updater: controllo all'avvio, ogni 6 ore e dal menu.
+// In sviluppo (non packaged) non fa nulla.
+function configuraAggiornamenti() {
+  if (!app.isPackaged) {
+    controllaAggiornamenti = () => {};
+    return;
+  }
+
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = false;
+  aggiornaFeed();
+
+  autoUpdater.on("update-available", (info) => {
+    console.log(`[update] disponibile ${info?.version ?? "?"}`);
+  });
+
+  autoUpdater.on("update-not-available", () => {
+    aggiornamentoInCorso = false;
+    if (updateManuale) {
+      updateManuale = false;
+      messaggioUpdate(
+        "info",
+        "Aggiornamenti",
+        "Nessun aggiornamento disponibile.",
+        `Versione installata: ${app.getVersion()}`
+      );
+    }
+  });
+
+  autoUpdater.on("error", (err) => {
+    aggiornamentoInCorso = false;
+    console.error("[update] errore:", err?.message ?? err);
+    if (updateManuale) {
+      updateManuale = false;
+      messaggioUpdate(
+        "warning",
+        "Aggiornamenti",
+        "Impossibile verificare gli aggiornamenti.",
+        String(err?.message ?? err)
+      );
+    }
+  });
+
+  autoUpdater.on("update-downloaded", (info) => {
+    aggiornamentoInCorso = false;
+    updateManuale = false;
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+
+    // Non ripetere il dialog per la stessa versione se l'utente ha rimandato.
+    if (versioneProntaMostrata === info?.version) return;
+    versioneProntaMostrata = info?.version ?? "?";
+
+    dialog
+      .showMessageBox(mainWindow, {
+        type: "info",
+        title: "Aggiornamento pronto",
+        message: `È disponibile la versione ${info?.version ?? "nuova"} di Ticket Dashboard.`,
+        detail:
+          "Riavvia ora per installarla. Se scegli Più tardi, verrà installata alla chiusura dell'app.",
+        buttons: ["Riavvia ora", "Più tardi"],
+        defaultId: 0,
+        cancelId: 1,
+        noLink: true,
+      })
+      .then(({ response }) => {
+        if (response === 0) {
+          setImmediate(() => autoUpdater.quitAndInstall());
+        }
+      })
+      .catch(() => {
+        /* dialog chiuso: si installa alla chiusura */
+      });
+  });
+
+  controllaAggiornamenti = (manuale = false) => {
+    if (aggiornamentoInCorso) return;
+    aggiornamentoInCorso = true;
+    updateManuale = Boolean(manuale);
+    // Il server può essere cambiato a runtime: il feed va riallineato.
+    aggiornaFeed();
+    autoUpdater.checkForUpdates().catch((err) => {
+      aggiornamentoInCorso = false;
+      updateManuale = false;
+      console.error("[update] check fallito:", err?.message ?? err);
+    });
+  };
+
+  setTimeout(() => controllaAggiornamenti(false), 10_000);
+  setInterval(() => controllaAggiornamenti(false), INTERVALLO_UPDATE_MS);
+}
+
 function creaMenu() {
   const template = [
     {
@@ -311,6 +440,14 @@ function creaMenu() {
           label: "Apri nel browser",
           click: () => apriEsterno(leggiConfig().serverUrl),
         },
+        ...(app.isPackaged
+          ? [
+              {
+                label: "Verifica aggiornamenti",
+                click: () => controllaAggiornamenti?.(true),
+              },
+            ]
+          : []),
         { label: "Informazioni", click: () => mostraInformazioni() },
       ],
     },
@@ -331,6 +468,7 @@ ipcMain.handle("config:set-server", (_event, valore) => {
   }
 
   scriviConfig({ ...leggiConfig(), serverUrl });
+  aggiornaFeed();
 
   if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.loadURL(serverUrl);
@@ -378,6 +516,7 @@ if (!app.requestSingleInstanceLock()) {
 
     creaMenu();
     createMainWindow();
+    configuraAggiornamenti();
 
     app.on("activate", () => {
       if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

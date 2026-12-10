@@ -29,3 +29,5 @@ README.md
 desktop/
 deploy/
 uptime-kuma/
+# Installer di aggiornamento: montati come volume, non copiati nell'immagine.
+desktop-updates/

@@ -6,7 +6,7 @@ tags:
   - riferimento
   - runtime
 aggiornato: 2026-12-10
-commit: 2fd25fa
+commit: 781056d
 ---
 
 

@@ -42,6 +42,8 @@ function isPublicPath(pathname: string): boolean {
   // chiave API, non con la sessione del browser. E' un namespace separato e
   // volutamente pubblico a livello di middleware.
   if (pathname.startsWith("/api/esterni/")) return true;
+  // Feed aggiornamenti del client desktop: file pubblici (installer e manifest).
+  if (pathname.startsWith("/api/desktop/updates/")) return true;
   // Pagina pubblica di tracciamento: /traccia/<token>.
   if (pathname === "/traccia" || pathname.startsWith("/traccia/")) return true;
   return PUBLIC_PATHS.has(pathname);

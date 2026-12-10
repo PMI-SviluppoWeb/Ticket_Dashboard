@@ -60,7 +60,7 @@ worker è un servizio compose con `command` override.
 
 | Servizio | Ruolo | Dettagli |
 | --- | --- | --- |
-| `ticket-dashboard` | web | porta `3001:3001`, volumi `uploads/` e `backups/`, 1 GB / 1.5 CPU |
+| `ticket-dashboard` | web | porta `3001:3001`, volumi `uploads/`, `backups/` e `desktop-updates/`, 1 GB / 1.5 CPU |
 | `worker` | email/sync/calendari | stesso image, `WEBHOOK_URL=http://ticket-dashboard:3001/...`, 512 MB / 1 CPU |
 | `uptime-kuma` | monitoraggio opzionale (`profile monitoring`) | UI su `3002` |
 
@@ -81,6 +81,12 @@ Log: rotazione 10 MB × 3 su entrambi i servizi.
 > [!warning] `uploads/` è un volume
 > Se non è montato, gli allegati spariscono a ogni rebuild. È il primo punto da
 > controllare in caso di file mancanti. È montato anche `backups/` per i dump.
+
+> [!note] `desktop-updates/` è il feed auto-update
+> Il workflow **Desktop Windows** copia qui installer e `latest.yml`; la route
+> `/api/desktop/updates` li serve ai client. È un volume, quindi i file
+> sopravvivono ai rebuild e un nuovo rilascio desktop non richiede un redeploy
+> web. Vedi [[Operatività/App desktop (Electron)|App desktop (Electron)]].
 
 ## Variabili in produzione
 

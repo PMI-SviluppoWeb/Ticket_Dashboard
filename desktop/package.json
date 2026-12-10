@@ -1,7 +1,7 @@
 {
   "name": "ticket-dashboard-desktop",
   "productName": "Ticket Dashboard",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Client desktop Windows per Ticket Dashboard",
   "main": "main.js",
@@ -11,6 +11,9 @@
     "start": "electron .",
     "dist": "electron-builder --win nsis",
     "dist:dir": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   },
   "devDependencies": {
     "electron": "^45.0.0",
@@ -32,6 +35,12 @@
       "error.js",
       "build/icon.png",
       "build/badge.png"
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "http://192.168.0.29:3001/api/desktop/updates"
+      }
     ],
     "win": {
       "target": [

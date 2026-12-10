@@ -41,6 +41,11 @@ desktop/node_modules/
 desktop/dist/
 desktop/out/
 
+# Feed auto-update del client desktop: installer e manifest sono file host,
+# pubblicati dal workflow e montati nel container. Si versiona solo la cartella.
+desktop-updates/*
+!desktop-updates/.gitkeep
+
 # Output di graphify (rigenerabile con `graphify update .`)
 graphify-out/
 

@@ -18,6 +18,8 @@ services:
     volumes:
       - ./uploads:/app/uploads
       - ./backups:/app/backups
+      # Feed auto-update del client desktop (servito da /api/desktop/updates).
+      - ./desktop-updates:/app/desktop-updates
     deploy:
       resources:
         limits:

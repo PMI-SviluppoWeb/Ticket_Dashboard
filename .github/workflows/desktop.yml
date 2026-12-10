@@ -27,22 +27,64 @@ jobs:
         working-directory: desktop
         run: npm ci
 
+      # --publish never: il feed è interno (cartella desktop-updates), non una
+      # release remota. electron-builder genera comunque latest.yml.
       - name: Genera installer
         working-directory: desktop
-        run: npm run dist
+        run: npm run dist -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Elenca artefatti
+        working-directory: desktop
+        shell: pwsh
+        run: Get-ChildItem dist | Select-Object Name, Length
 
       - name: Carica artefatto
         uses: actions/upload-artifact@v4
         with:
           name: ticket-dashboard-windows
           # [0-9] esclude il file __uninstaller.exe generato accanto all'installer
-          path: desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe
+          path: |
+            desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe
+            desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe.blockmap
+            desktop/dist/latest.yml
           if-no-files-found: error
 
       - name: Allega alla release
         if: startsWith(github.ref, 'refs/tags/desktop-v')
         uses: softprops/action-gh-release@v2
         with:
-          files: desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe
+          files: |
+            desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe
+            desktop/dist/Ticket-Dashboard-Setup-*[0-9].exe.blockmap
+            desktop/dist/latest.yml
+
+  # Pubblica il feed nella cartella montata nel container web. Gira sul runner
+  # self-hosted (stesso host dell'app), quindi ha accesso alla cartella del
+  # progetto e a ./desktop-updates. Non serve un redeploy: la route
+  # /api/desktop/updates legge i file dalla cartella in tempo reale.
+  publish-feed:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    runs-on: self-hosted
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Preserva .env, uploads/ e desktop-updates/ tra un deploy e l'altro.
+          clean: false
+
+      - name: Scarica artefatto
+        uses: actions/download-artifact@v4
+        with:
+          name: ticket-dashboard-windows
+          path: desktop-dist
+
+      - name: Pubblica nella cartella servita
+        shell: bash
+        run: |
+          mkdir -p desktop-updates
+          find desktop-dist -type f \( -name "latest.yml" -o -name "*.exe" -o -name "*.blockmap" \) -exec cp -f {} desktop-updates/ \;
+          chmod -R a+rX desktop-updates
+          ls -lh desktop-updates

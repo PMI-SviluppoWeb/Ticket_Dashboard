@@ -7,7 +7,7 @@ aliases:
 tags:
   - operativita
   - desktop
-verificato_al_commit: 8ba7d14
+verificato_al_commit: 781056d
 created: 2026-12-07
 ---
 
@@ -64,6 +64,40 @@ In alternativa, l'installer si scarica dall'artefatto del workflow
 - Una sola istanza: un secondo avvio riporta in primo piano la finestra aperta.
 - Nessuna modalità offline e nessuna cache dei dati.
 
+## Aggiornamenti automatici
+
+Dalla versione **1.0.2** il client controlla e installa da solo le nuove
+versioni della shell Electron. Le modifiche **web** (ticket, email, tracking,
+escalation, clienti) non richiedono un installer: arrivano subito col deploy
+del server, perché l'app carica il server.
+
+- Feed: `${serverUrl}/api/desktop/updates` (segue **File → Cambia server**).
+- Controllo all'avvio e ogni **6 ore**; download in background.
+- A fine download: dialog **“Riavvia ora” / “Più tardi”**. “Più tardi” installa
+  alla chiusura dell'app.
+- Menu **Aiuto → Verifica aggiornamenti** per un controllo immediato.
+- Solo app **installata** (NSIS): nella build `win-unpacked`/dev non si attiva.
+
+### Come si pubblica una nuova versione
+
+1. Modifica `desktop/`, poi bump `version` in `desktop/package.json`
+   (es. `1.0.2` → `1.0.3`).
+2. Commit + push su `main`.
+3. Tag e push:
+   ```bash
+   git tag desktop-v1.0.3
+   git push origin desktop-v1.0.3
+   ```
+4. Il workflow **Desktop Windows** compila installer + `latest.yml` + blockmap.
+   Il job `publish-feed` (runner self-hosted) copia i file in
+   `desktop-updates/`, montata nel container web.
+5. La route `/api/desktop/updates` li serve subito: nessun redeploy necessario.
+6. I client aggiornano entro 6 ore (o subito da **Aiuto → Verifica aggiornamenti**).
+
+> [!warning] Prima installazione
+> I PC con la 1.0.1 devono installare **una volta** la 1.0.2 (prima versione
+> con auto-update). Dalla 1.0.2 in poi gli aggiornamenti sono automatici.
+
 ## Notifiche desktop
 
 La campanella in alto a destra è la stessa dell'app web: pannello e badge
@@ -101,10 +135,12 @@ Con l'app aperta (anche minimizzata):
 - **OAuth Google**: alcuni provider bloccano il consenso dentro client embedded.
   In quel caso il collegamento Gmail va fatto dal browser; l'app desktop resta
   utilizzabile per tutto il resto.
-- **Nessun auto-update**: per aggiornare si reinstalla la nuova versione sopra la
-  vecchia; `config.json` e la sessione restano.
-- L'installer non è firmato: SmartScreen a ogni nuova versione, finché non si
-  acquista un certificato.
+- **Auto-update solo dalla 1.0.2**: la prima versione con il meccanismo va
+  installata a mano; poi il client si aggiorna da solo dal feed interno.
+- L'installer non è firmato: auto-update interno di solito evita SmartScreen,
+  ma resta consigliato un certificato di firma del codice.
+- Il feed espone solo installer e `latest.yml` (nessun dato applicativo); resta
+  raggiungibile sulla LAN come l'app.
 
 ## Verifica
 
