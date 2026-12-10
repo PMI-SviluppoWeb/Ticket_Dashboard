@@ -6,7 +6,7 @@ tags:
   - riferimento
   - runtime
 aggiornato: 2026-12-10
-commit: d7e9c97
+commit: fab5aab
 ---
 
 
@@ -54,7 +54,7 @@ Avviati da `scripts/start-worker.ts` (locale) o dal servizio `worker` di `docker
 
 | File | Descrizione dal codice |
 | --- | --- |
-| `lib/imap-worker.ts` | Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di dotenv.config(), quindi una variabile catturata a livello di modulo resterebbe al default e il valore in .env… |
+| `lib/imap-worker.ts` | Timeout della POST al webhook. Il triage AI può essere lento, ma un'email non deve bloccare il poll per sempre: oltre questo limite l'UID resta da ritentare al ciclo successivo. Il resto della casella continua. |
 | `lib/gmail-worker.ts` | Worker di polling Gmail via OAuth 2.0 + Gmail API (affianca l'IMAP worker: le caselle IMAP restano pollate da lib/imap-worker.ts, quelle Gmail qui).  Stesso flusso di consegna: ogni email scaricata viene POSTata al webhook /api/hooks/email (dedup,… |
 | `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Se la sorgente non e' configurata, il… |
 | `lib/caselle-worker.ts` | Lettura caselle email per l'IMAP worker (processo separato da Next).  Questo modulo NON importa lib/db.ts (server-only esploderebbe fuori da Next) ne lib/caselle.ts (che a sua volta importa db): usa direttamente il client Turso condiviso di… |

@@ -27,6 +27,10 @@ const INTENTS: EmailIntent[] = [
 ];
 const PRIORITA_VALIDE: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
 
+// OpenRouter non deve poter bloccare il webhook (e quindi il worker IMAP) per
+// sempre: oltre questo limite si usa il fallback prudente.
+const TRIAGE_TIMEOUT_MS = 15_000;
+
 const SYSTEM_PROMPT = `Sei un triage di email per un'azienda di software gestionale.
 
 Devi decidere se l'email e' una richiesta di assistenza da lavorare ("ticket"),
@@ -227,6 +231,7 @@ export async function classifyEmail(opts: {
           },
         ],
       }),
+      signal: AbortSignal.timeout(TRIAGE_TIMEOUT_MS),
     });
 
     if (!response.ok) {

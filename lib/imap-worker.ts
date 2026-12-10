@@ -8,6 +8,11 @@ import {
 } from "./caselle-worker";
 
 const WEBHOOK_URL = process.env.WEBHOOK_URL ?? "http://localhost:3001/api/hooks/email";
+
+// Timeout della POST al webhook. Il triage AI può essere lento, ma un'email
+// non deve bloccare il poll per sempre: oltre questo limite l'UID resta da
+// ritentare al ciclo successivo. Il resto della casella continua.
+const WEBHOOK_TIMEOUT_MS = 45_000;
 // Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di
 // webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di
 // dotenv.config(), quindi una variabile catturata a livello di modulo
@@ -291,34 +296,48 @@ async function processEmail(raw: Uint8Array, casellaId: string): Promise<void> {
 
   console.log(`[IMAP] Email ricevuta in ${casellaId}: "${subject}" da ${fromAddress}`);
 
-  const response = await fetch(WEBHOOK_URL, {
-    method: "POST",
-    headers: webhookHeaders(),
-    body: JSON.stringify({
-      messageId,
-      from: fromAddress,
-      fromName,
-      subject,
-      body,
-      bodyHtml,
-      date: parsed.date ?? undefined,
-      casellaId,
-      headers,
-      inReplyTo: headers["in-reply-to"],
-      references: headers["references"],
-      attachments: allegati,
-    }),
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), WEBHOOK_TIMEOUT_MS);
+  try {
+    const response = await fetch(WEBHOOK_URL, {
+      method: "POST",
+      headers: webhookHeaders(),
+      body: JSON.stringify({
+        messageId,
+        from: fromAddress,
+        fromName,
+        subject,
+        body,
+        bodyHtml,
+        date: parsed.date ?? undefined,
+        casellaId,
+        headers,
+        inReplyTo: headers["in-reply-to"],
+        references: headers["references"],
+        attachments: allegati,
+      }),
+      signal: controller.signal,
+    });
 
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Webhook error ${response.status}: ${text}`);
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Webhook error ${response.status}: ${text}`);
+    }
+
+    const result = await response.json();
+    console.log(
+      `[IMAP] Esito: ${result.ticket ?? result.esito ?? result.skipped ?? "N/A"}`
+    );
+  } catch (err) {
+    if (err instanceof Error && err.name === "AbortError") {
+      throw new Error(
+        `Webhook non ha risposto entro ${WEBHOOK_TIMEOUT_MS} ms.`
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
   }
-
-  const result = await response.json();
-  console.log(
-    `[IMAP] Esito: ${result.ticket ?? result.esito ?? result.skipped ?? "N/A"}`
-  );
 }
 
 async function pollCasella(id: string, conn: Connessione): Promise<void> {
@@ -395,6 +414,9 @@ async function pollCasella(id: string, conn: Connessione): Promise<void> {
 
     console.log(`[IMAP] Trovate ${newUids.length} email nuove da processare (${id}).`);
 
+    let cursoreBloccato = false;
+    let primoErrore: number | null = null;
+
     for (const uid of newUids) {
       try {
         const msg = await client.fetchOne(uid, { source: true, uid: true });
@@ -403,18 +425,29 @@ async function pollCasella(id: string, conn: Connessione): Promise<void> {
         }
         // Segna come letta dopo l'elaborazione riuscita
         await client.messageFlagsAdd(uid, ["\\Seen"]);
-        // Aggiorna cursore in memoria E su DB
-        if (uid > conn.highWaterMark) {
+        // Aggiorna cursore in memoria E su DB, ma NON oltre il primo UID in
+        // errore: le email successive vengono comunque processate, però il
+        // prossimo ciclo deve ritentare quella fallita.
+        if (!cursoreBloccato && uid > conn.highWaterMark) {
           conn.highWaterMark = uid;
           highWaterMarkPerCasella.set(id, uid);
           await salvaCursoreCasella(id, uid, conn.uidValidita);
         }
       } catch (err) {
+        cursoreBloccato = true;
+        if (primoErrore === null) primoErrore = uid;
         console.error(`[IMAP] Errore elaborazione UID ${uid} in ${id}:`, err);
-        // NON avanzare oltre un UID fallito: il cursore resta prima di lui,
-        // cosi' il prossimo ciclo lo ritenta (il webhook deduplica).
-        break;
+        // Non interrompere: un'email che fallisce (allegato anomalo, provider
+        // AI lento, webhook in timeout) non deve fermare tutte le successive.
+        // Il cursore resta prima di questo UID e verrà ritentato.
       }
+    }
+
+    if (primoErrore !== null) {
+      console.warn(
+        `[IMAP] Cursore fermo a UID ${conn.highWaterMark} (primo errore: UID ${primoErrore}). ` +
+          "Le email successive sono state processate; quella in errore verrà ritentata."
+      );
     }
   } finally {
     lock.release();

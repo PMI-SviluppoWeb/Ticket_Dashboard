@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-10
-commit: d7e9c97
+commit: fab5aab
 ---
 
 

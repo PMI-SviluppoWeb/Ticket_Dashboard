@@ -5,7 +5,7 @@ aliases:
   - FAQ operativa
 tags:
   - operativita
-verificato_al_commit: 756d748
+verificato_al_commit: fab5aab
 created: 2026-11-25
 ---
 
@@ -26,7 +26,7 @@ created: 2026-11-25
 | Webhook `503` | `WEBHOOK_SECRET` mancante | impostarlo in `.env` (app e worker) |
 | Email non arriva | worker spento / casella non abilitata | `npm run worker`, `/admin/email`, tab inbox |
 | Email in casella ma non in app | cursore IMAP oltre il massimo, UIDVALIDITY, cartella non INBOX o casella non assegnata | [[Operatività/Recuperare email non importate\|Recuperare email non importate]] |
-| IMAP bloccato | un UID fallisce e il cursore non avanza | guardare i log, correggere e riavviare |
+| IMAP bloccato | un UID fallisce: il worker ora processa le successive ma il cursore resta sulla prima in errore | `npm run diagnostica-cursori`, cercare `Errore elaborazione UID` nei log; la email viene ritentata |
 | Gmail `401/403` | refresh token scaduto/revocato | ricollegare l'account da `/admin/email` |
 | Form caselle disabilitato | manca `ENCRYPTION_KEY` | impostarla (≥32 caratteri) e riavviare |
 | Nessuna email automatica | `EMAIL_AUTOMATICHE_DISATTIVATE=true` | riattivare; le manuali restano |

@@ -65,6 +65,25 @@ async function main() {
         console.log(`  max UID casella:  ${maxUid}`);
         console.log(`  UID > cursore:    ${daProcessare}`);
 
+        // Mostra le prime email non processate: se il worker è fermo su una
+        // di queste, il soggetto/mittente rende immediato capire quale.
+        const davanti = all.filter((uid) => uid > cursore).slice(0, 5);
+        if (davanti.length > 0) {
+          console.log("  Prime email non processate:");
+          for (const uid of davanti) {
+            const msg = await client.fetchOne(uid, {
+              envelope: true,
+              uid: true,
+            });
+            if (!msg) continue;
+            console.log(
+              `    UID ${uid} | ${msg.envelope?.date?.toISOString() ?? "?"} | ` +
+                `${msg.envelope?.from?.[0]?.address ?? "?"} | ` +
+                `${msg.envelope?.subject ?? "(nessun oggetto)"}`
+            );
+          }
+        }
+
         if (validitaDiversa) {
           anomalie += 1;
           console.warn("  ATTENZIONE: UIDVALIDITY diversa. Il worker azzerera' il cursore.");

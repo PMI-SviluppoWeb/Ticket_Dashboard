@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-10
-commit: d7e9c97
+commit: fab5aab
 ---
 
 
@@ -74,7 +74,7 @@ Moduli server/client di `lib/` (94). La descrizione e' il primo commento del fil
 | `lib/health.ts` | Logica pura della salute del sistema: nessuna dipendenza da DB, server-only o Node, cosi' e' testabile e riusabile sia dall'API sia dagli script worker. |
 | `lib/http-guard.ts` | Guard sul corpo delle richieste PUBBLICHE (senza sessione).  Next.js App Router non impone un limite alla dimensione di `request.json()`: un POST con un body enorme viene letto e parsato in memoria prima che qualsiasi controllo applicativo (rate limit,… |
 | `lib/ics.ts` | =========================================================================== Parser ICS/iCal PURO per l'import dei calendari esterni (Fase 1).  Nessun accesso al DB, nessuna rete, nessuna dipendenza esterna: si importa nei test e nel worker. L'output e'… |
-| `lib/imap-worker.ts` | Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di dotenv.config(), quindi una variabile catturata a livello di modulo resterebbe al default e il valore in .env… |
+| `lib/imap-worker.ts` | Timeout della POST al webhook. Il triage AI può essere lento, ma un'email non deve bloccare il poll per sempre: oltre questo limite l'UID resta da ritentare al ciclo successivo. Il resto della casella continua. |
 | `lib/import-calendario.ts` | =========================================================================== Import dei calendari esterni (sola lettura).  Tipi supportati:  - "ics": feed iCal lungo (snapshot completo);  - "google_service_account": Google Calendar API, con o senza… |
 | `lib/impostazioni.ts` | Store chiave/valore generico per la configurazione modificabile a runtime.  Non contiene SEGRETI: le credenziali Google stanno in variabili d'ambiente (il DB e' Turso, remoto e condiviso). Qui solo dati non sensibili. |
 | `lib/knowledge-links.ts` | — |

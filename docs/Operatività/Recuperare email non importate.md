@@ -8,7 +8,7 @@ tags:
   - operativita
   - email
   - imap
-verificato_al_commit: 537f3a2
+verificato_al_commit: fab5aab
 created: 2026-11-30
 ---
 
@@ -115,6 +115,35 @@ Poi nell'app:
 - se il mittente è un cliente noto, non deve sparire in silenzio;
 - controlla `email_inbox` e `tickets` con `canale='email'`.
 
+## Una email in errore non ferma più la casella
+
+Fino al 10/12/2026 il poll si interrompeva al **primo UID fallito**: una sola
+email "avvelenata" (provider AI lento, webhook in timeout, allegato anomalo)
+bloccava tutte le successive. Incidente reale: `assistenza@pmisoftware.it`
+ferma a UID **1588**; la prima non processata era la **1589** ("errore in
+import dati da gold" di `colucci.lina@ribasud.it`) e la email di test
+(UID **1607**) restava dietro, senza comparire in nessuna tab.
+
+Ora:
+
+- il webhook ha un timeout (**45 s**) e il triage AI ne ha uno più breve
+  (**15 s**, con fallback prudente);
+- un UID in errore viene loggato e **si passa alla email successiva**;
+- il cursore non supera l'UID in errore: quella email viene ritentata a ogni
+  ciclo finché non passa; le successive, già importate, vengono deduplicate
+  dal webhook.
+
+Per capire quale email è ferma:
+
+```bash
+npm run diagnostica-cursori
+# oppure
+docker exec ticket-dashboard tsx scripts/diagnostica-cursori.ts
+```
+
+Oltre a cursore e max UID, ora stampa le **prime email non processate** con
+UID, data, mittente e oggetto.
+
 ## Cursore e UIDVALIDITY
 
 Il worker salva `ultimo_uid` e `uid_validita` in `caselle_email`.
@@ -122,8 +151,10 @@ Il worker salva `ultimo_uid` e `uid_validita` in `caselle_email`.
 - **UIDVALIDITY diversa**: gli UID non sono confrontabili; il worker azzera il
   cursore e al primo poll si riallinea al massimo. Le email precedenti possono
   essere saltate: recupero manuale.
-- **UID fallito**: il cursore non avanza oltre l'UID in errore; il ciclo
-  successivo lo ritenta. Cerca `Errore elaborazione UID` nei log.
+- **UID fallito**: il worker processa comunque le email successive, ma il
+  cursore resta **prima** dell'UID in errore: al ciclo successivo lo ritenta.
+  Cerca `Errore elaborazione UID` nei log. Webhook e triage AI hanno un
+  timeout, quindi non possono più bloccare la casella all'infinito.
 - **Email lette**: non vengono filtrate. Il worker cerca tutti gli UID >
   cursore, anche se già `\Seen` da webmail/Outlook.
 - **Cartella**: il worker legge solo `INBOX`. Email in Spam/Archivio non
