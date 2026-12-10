@@ -6,7 +6,7 @@ tags:
   - riferimento
   - runtime
 aggiornato: 2026-12-10
-commit: c6b092c
+commit: 842ec94
 ---
 
 
@@ -37,6 +37,7 @@ commit: c6b092c
 | `scripts/migrate-sqlite-to-turso.cjs` | Migrazione one-shot: copia i dati da data/tickets.db (SQLite) a Turso (libSQL). Preserva gli id esistenti, quindi URL e riferimenti restano validi.  Uso: node scripts/migrate-sqlite-to-turso.cjs Richiede che .env.local contenga TURSO_DATABASE_URL e… |
 | `scripts/poll-mail.ts` | Carica l'ambiente PRIMA di importare i worker: i moduli leggono le env in modo lazy, ma le connessioni usano i valori al momento della chiamata. |
 | `scripts/pulizia-email.ts` | Pulizia dei ticket nati da email (tipicamente la vecchia casella di .env che riceveva posta promozionale).  SICUREZZA: di default NON cancella nulla. Mostra solo l'anteprima.    npx tsx scripts/pulizia-email.ts   npx tsx scripts/pulizia-email.ts --da… |
+| `scripts/riallinea-contatore-ticket.ts` | =========================================================================== Riallinea il contatore dei ticket al massimo numero già presente.  Se `impostazioni.contatore_ticket` è dietro rispetto a `TICK-xxxxxx` esistente (ticket creati da script, import o… |
 | `scripts/riallinea-cursore-casella.ts` | =========================================================================== Riallinea manualmente il cursore UID di una casella IMAP.  USARE CON Cautela: impostare il cursore troppo indietro fa riprocessare email vecchie (il webhook deduplica per… |
 | `scripts/start-hermes-gateway.ps1` | — |
 | `scripts/start-worker-docker.ts` | Battito letto da /api/health e dal healthcheck del container worker. |

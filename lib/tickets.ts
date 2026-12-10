@@ -70,8 +70,17 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
   // di corsa tra due creazioni concorrenti.
   const statements: BatchStatement[] = [
     {
+      // Il contatore deve superare anche il massimo numero già presente:
+      // un ticket creato fuori dal contatore (script/import/manuale) lo
+      // lascerebbe indietro e il prossimo INSERT andrebbe in conflitto su
+      // `numero` (UNIQUE), facendo fallire la creazione del ticket.
       sql: `UPDATE impostazioni
-            SET valore = CAST(CAST(valore AS INTEGER) + 1 AS TEXT),
+            SET valore = CAST(MAX(
+                  CAST(valore AS INTEGER) + 1,
+                  COALESCE((
+                    SELECT MAX(CAST(substr(numero, 6) AS INTEGER)) FROM tickets
+                  ), 0) + 1
+                ) AS TEXT),
                 data_aggiornamento = @ts
             WHERE chiave = 'contatore_ticket'`,
       params: { ts: creatoIso },

@@ -8,7 +8,7 @@ tags:
   - operativita
   - email
   - imap
-verificato_al_commit: fab5aab
+verificato_al_commit: 842ec94
 created: 2026-11-30
 ---
 
@@ -143,6 +143,29 @@ docker exec ticket-dashboard tsx scripts/diagnostica-cursori.ts
 
 Oltre a cursore e max UID, ora stampa le **prime email non processate** con
 UID, data, mittente e oggetto.
+
+## Email valide ma nessun ticket: contatore ticket
+
+Se le email classificate “ticket” non compaiono né in Posta in arrivo né tra i
+ticket, controlla `impostazioni.contatore_ticket`. Se è **dietro** rispetto al
+massimo `TICK-xxxxxx` esistente (ticket creati da script/import/test diretto),
+il prossimo INSERT prova a riusare un numero e fallisce sul vincolo UNIQUE: il
+ticket non viene creato e il webhook va in errore. Le email “da verificare” o
+“ignorate” invece passano, perché non creano un ticket.
+
+Diagnosi e recupero:
+
+```bash
+# dry-run: mostra contatore e massimo numero
+npm run contatore:riallinea
+
+# scrive il contatore al massimo esistente
+npm run contatore:riallinea -- --conferma
+```
+
+Dopo il riallineamento il worker ritenta le email ferme e crea i ticket.
+`createTicket` ora porta comunque il contatore almeno al massimo esistente, così
+un ticket creato fuori sequenza non blocca più i successivi.
 
 ## Cursore e UIDVALIDITY
 

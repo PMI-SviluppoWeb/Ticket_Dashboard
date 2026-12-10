@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: c5fe416
+verificato_al_commit: 842ec94
 created: 2026-11-25
 ---
 
@@ -87,7 +87,8 @@ stava guardando.
 ## Dati e logica
 
 - `lib/tickets.ts` — CRUD, numerazione `TICK-%06d`, storico stati, contatti,
-  eliminazione.
+  eliminazione. Il contatore viene sempre portato almeno al massimo numero
+  esistente, così un ticket creato fuori sequenza non blocca i successivi.
 - `lib/sla.ts` — calcolo SLA su **minuti lavorativi** (orario, pausa, festivi).
 - `lib/sla-config.ts` — configurazione in `impostazioni.sla_config`.
 - `lib/allegati.ts` — whitelist MIME, nomi sanitizzati.

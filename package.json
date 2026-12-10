@@ -19,6 +19,7 @@
     "poll-mail": "tsx scripts/poll-mail.ts",
     "diagnostica-cursori": "tsx scripts/diagnostica-cursori.ts",
     "cursore:riallinea": "tsx scripts/riallinea-cursore-casella.ts",
+    "contatore:riallinea": "tsx scripts/riallinea-contatore-ticket.ts",
     "sync-clienti": "npx tsx scripts/sync-clienti.ts",
     "arca:dry-run": "tsx scripts/arca-rapportino-dry-run.ts"
   },
