@@ -20,6 +20,7 @@ import SectionBar from "@/components/SectionBar";
 import AccessiCasellaPanel from "@/components/caselle/AccessiCasellaPanel";
 import { useOperatore } from "@/lib/operatore-client";
 import type { CasellaEmail, CasellaEmailInput } from "@/lib/types";
+import type { WorkerPolling } from "@/lib/worker-intervals";
 
 type FormData = CasellaEmailInput;
 
@@ -60,6 +61,30 @@ const FONTE_LABEL: Record<string, string> = {
   guess: "stimata",
 };
 
+type PollingMinuti = {
+  imap: number;
+  gmail: number;
+  calendario: number;
+  sync: number;
+  escalation: number;
+};
+
+const POLLING_MINUTI_DEFAULT: PollingMinuti = {
+  imap: 5,
+  gmail: 5,
+  calendario: 15,
+  sync: 360,
+  escalation: 15,
+};
+
+const CAMPI_POLLING = [
+  { key: "imap", label: "IMAP (caselle)", min: 1, max: 60 },
+  { key: "gmail", label: "Gmail OAuth", min: 1, max: 60 },
+  { key: "calendario", label: "Calendari esterni", min: 1, max: 1440 },
+  { key: "sync", label: "Sync clienti Arca", min: 1, max: 10080 },
+  { key: "escalation", label: "Escalation ticket", min: 1, max: 1440 },
+] as const;
+
 function CaselleEmailPageContent() {
   const seqRef = useRef(0);
   const searchParams = useSearchParams();
@@ -87,6 +112,13 @@ function CaselleEmailPageContent() {
   const [interniExtra, setInterniExtra] = useState("");
   const [interniMsg, setInterniMsg] = useState<string | null>(null);
   const [salvandoInterni, setSalvandoInterni] = useState(false);
+
+  // Intervalli del worker (secondi/minuti gestiti in UI, salvati in ms).
+  const [pollingMinuti, setPollingMinuti] = useState<PollingMinuti>(
+    POLLING_MINUTI_DEFAULT
+  );
+  const [salvandoPolling, setSalvandoPolling] = useState(false);
+  const [pollingMsg, setPollingMsg] = useState<string | null>(null);
 
   // Auto-scoperta IMAP/SMTP (stile Outlook): l'utente inserisce solo email
   // e password, i server li trova /api/caselle/scopri. Stati:
@@ -164,6 +196,72 @@ function CaselleEmailPageContent() {
       setSalvandoInterni(false);
     }
   }, [interniExtra]);
+
+  const caricaPolling = useCallback(async () => {
+    try {
+      const res = await fetch("/api/impostazioni/worker-polling", {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { polling?: WorkerPolling };
+      if (!data.polling) return;
+      setPollingMinuti({
+        imap: Math.max(1, Math.round(data.polling.imapMs / 60_000)),
+        gmail: Math.max(1, Math.round(data.polling.gmailMs / 60_000)),
+        calendario: Math.max(1, Math.round(data.polling.calendarioMs / 60_000)),
+        sync: Math.max(1, Math.round(data.polling.syncClientiMs / 60_000)),
+        escalation: Math.max(1, Math.round(data.polling.escalationMs / 60_000)),
+      });
+    } catch {
+      /* la sezione resta con i valori di default */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin) void caricaPolling();
+  }, [isAdmin, caricaPolling]);
+
+  const salvaPolling = useCallback(async () => {
+    setSalvandoPolling(true);
+    setPollingMsg(null);
+    try {
+      const body = {
+        imapMs: pollingMinuti.imap * 60_000,
+        gmailMs: pollingMinuti.gmail * 60_000,
+        calendarioMs: pollingMinuti.calendario * 60_000,
+        syncClientiMs: pollingMinuti.sync * 60_000,
+        escalationMs: pollingMinuti.escalation * 60_000,
+      };
+      const res = await fetch("/api/impostazioni/worker-polling", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as {
+        polling?: WorkerPolling;
+        error?: string;
+      };
+      if (!res.ok || !data.polling) {
+        throw new Error(data.error ?? "Salvataggio non riuscito.");
+      }
+      setPollingMinuti({
+        imap: Math.max(1, Math.round(data.polling.imapMs / 60_000)),
+        gmail: Math.max(1, Math.round(data.polling.gmailMs / 60_000)),
+        calendario: Math.max(1, Math.round(data.polling.calendarioMs / 60_000)),
+        sync: Math.max(1, Math.round(data.polling.syncClientiMs / 60_000)),
+        escalation: Math.max(1, Math.round(data.polling.escalationMs / 60_000)),
+      });
+      setPollingMsg(
+        "Intervalli salvati. Il worker li applica entro ~1 minuto, senza riavvio."
+      );
+    } catch (err) {
+      setPollingMsg(
+        err instanceof Error ? err.message : "Salvataggio non riuscito."
+      );
+    } finally {
+      setSalvandoPolling(false);
+    }
+  }, [pollingMinuti]);
 
   // Controllo immediato della posta, senza aspettare il worker. Utile subito
   // dopo il collegamento di una casella o per una verifica veloce.
@@ -1209,9 +1307,61 @@ function CaselleEmailPageContent() {
           </div>
         )}
 
+        <section className="mt-6 overflow-hidden rounded-card border border-crema-contorno bg-white">
+          <SectionBar titolo="Polling del worker" icona={RefreshIcon} />
+          <div className="p-4">
+            <p className="text-xs text-caldo-testo">
+              Intervalli in minuti. Le modifiche si applicano al worker entro
+              ~1 minuto, senza riavviare il container.
+            </p>
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {CAMPI_POLLING.map((campo) => (
+                <label key={campo.key} className="block text-xs text-caldo-testo">
+                  <span className="mb-1 block font-semibold uppercase tracking-wide">
+                    {campo.label}
+                  </span>
+                  <input
+                    type="number"
+                    min={campo.min}
+                    max={campo.max}
+                    step={1}
+                    value={pollingMinuti[campo.key]}
+                    onChange={(e) =>
+                      setPollingMinuti((prev) => ({
+                        ...prev,
+                        [campo.key]: Number(e.target.value) || campo.min,
+                      }))
+                    }
+                    className="w-full rounded-control border border-crema-contorno px-3 py-2 text-sm text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                  />
+                </label>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void salvaPolling()}
+                disabled={salvandoPolling}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {salvandoPolling ? (
+                  <LoaderIcon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshIcon className="h-4 w-4" />
+                )}
+                Salva intervalli
+              </button>
+              {pollingMsg && (
+                <p role="status" className="text-xs text-caldo-testo">
+                  {pollingMsg}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
         <p className="mt-4 text-xs text-caldo-testo">
-          Le nuove caselle vengono colte dal worker entro un ciclo di polling (ogni 5 minuti in
-          produzione). Le password sono cifrate nel database con{" "}
+          Le password sono cifrate nel database con{" "}
           <code className="rounded border border-crema-contorno bg-white px-1">ENCRYPTION_KEY</code>.
         </p>
       </div>

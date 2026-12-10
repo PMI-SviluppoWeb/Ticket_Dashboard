@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - runtime
-verificato_al_commit: c5fe416
+verificato_al_commit: c6b092c
 created: 2026-11-25
 ---
 
@@ -34,11 +34,16 @@ stampa una diagnostica delle integrazioni e avvia in parallelo:
 
 | Worker | Cosa fa | Intervallo |
 | --- | --- | --- |
-| IMAP | legge le caselle `tipo=imap`, manda al webhook | `IMAP_POLL_INTERVAL_MS` (default 120 s) |
-| Gmail | legge le caselle `tipo=gmail` via API OAuth | `GMAIL_POLL_INTERVAL_MS` (default 300 s) |
-| Sync clienti | aggiorna l'anagrafica da Arca | `SYNC_CLIENTI_INTERVAL_MS` (default 6 h) |
-| Calendari | importa i calendari esterni (feed ICS e Google API) | `CALENDARIO_POLL_INTERVAL_MS` (default 15 min) |
-| Escalation | notifica l'operatore per i ticket `IN_CORSO` prioritari vicini/oltre SLA | `ESCALATION_POLL_INTERVAL_MS` (default 15 min) |
+| IMAP | legge le caselle `tipo=imap`, manda al webhook | Admin → Email (default 5 min; env fallback) |
+| Gmail | legge le caselle `tipo=gmail` via API OAuth | Admin → Email (default 5 min; env fallback) |
+| Sync clienti | aggiorna l'anagrafica da Arca | Admin → Email (default 6 h; env fallback) |
+| Calendari | importa i calendari esterni (feed ICS e Google API) | Admin → Email (default 15 min; env fallback) |
+| Escalation | notifica l'operatore per i ticket `IN_CORSO` prioritari vicini/oltre SLA | Admin → Email (default 15 min; env fallback) |
+
+Gli intervalli sono dinamici (`lib/worker-intervals.ts`, chiave
+`impostazioni.worker_polling`): una modifica dal pannello si applica entro ~1
+minuto senza riavviare il worker. Le env `*_POLL_INTERVAL_MS` restano solo come
+fallback.
 
 I due worker email usano un cursore persistente (UID IMAP / epoch Gmail) e un
 backoff esponenziale; un errore su una casella non ferma le altre.

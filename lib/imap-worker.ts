@@ -6,6 +6,7 @@ import {
   salvaCursoreCasella,
   type CasellaWorker,
 } from "./caselle-worker";
+import { avviaIntervalloDinamico } from "./worker-intervals";
 
 const WEBHOOK_URL = process.env.WEBHOOK_URL ?? "http://localhost:3001/api/hooks/email";
 
@@ -13,16 +14,9 @@ const WEBHOOK_URL = process.env.WEBHOOK_URL ?? "http://localhost:3001/api/hooks/
 // non deve bloccare il poll per sempre: oltre questo limite l'UID resta da
 // ritentare al ciclo successivo. Il resto della casella continua.
 const WEBHOOK_TIMEOUT_MS = 45_000;
-// Poll interval: letto LAZY dentro startImapWorker(), per lo stesso motivo di
-// webhookHeaders() sotto — in start-worker.ts le import girano PRIMA di
-// dotenv.config(), quindi una variabile catturata a livello di modulo
-// resterebbe al default e il valore in .env verrebbe ignorato.
-function pollIntervalMs(): number {
-  const n = parseInt(process.env.IMAP_POLL_INTERVAL_MS ?? "120000", 10);
-  // Minimo difensivo: sotto i 5s si rischia di martellare Turso e il server
-  // IMAP (una query DB + una search ad ogni ciclo).
-  return Number.isFinite(n) && n >= 5000 ? n : 120000;
-}
+// L'intervallo di polling è dinamico e vive in `impostazioni` (vedi
+// lib/worker-intervals.ts): si modifica da Admin → Email e si applica senza
+// riavviare il worker. IMAP_POLL_INTERVAL_MS resta solo come fallback.
 // Segreto condiviso con l'app: senza questo header la rotta /api/hooks/email
 // rifiuta le richieste. Deve essere IDENTICO alla variabile WEBHOOK_SECRET in .env.
 // Lettura lazy: in start-worker.ts le import girano PRIMA di dotenv.config(),
@@ -535,29 +529,22 @@ export async function startImapWorker(): Promise<void> {
     );
   }
 
-  // Primo allineamento subito, poi poll periodico: le caselle aggiunte
-  // dall'applicazione vengono colte entro un ciclo (IMAP_POLL_INTERVAL_MS)
-  // senza riavviare il worker.
-  const intervalMs = pollIntervalMs();
-  await pollOnce();
-  console.log("[IMAP] Inizio polling ogni", intervalMs / 1000, "secondi.");
+  // Primo allineamento subito, poi scheduling dinamico: l'intervallo si legge
+  // da Admin → Email (tabella impostazioni) e si può cambiare senza riavvio.
+  const handle = await avviaIntervalloDinamico({
+    nome: "IMAP",
+    chiave: "imapMs",
+    esegui: pollOnce,
+  });
+  console.log("[IMAP] Polling dinamico attivo (intervallo da Admin → Email).");
 
-  const interval = setInterval(() => {
-    void pollOnce();
-  }, intervalMs);
-
-  // Gestione graceful shutdown
-  process.on("SIGINT", async () => {
+  const shutdown = async () => {
     console.log("[IMAP] Shutdown in corso...");
-    clearInterval(interval);
+    handle.stop();
     await chiudiTutte();
     process.exit(0);
-  });
+  };
 
-  process.on("SIGTERM", async () => {
-    console.log("[IMAP] Shutdown in corso...");
-    clearInterval(interval);
-    await chiudiTutte();
-    process.exit(0);
-  });
+  process.on("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
 }

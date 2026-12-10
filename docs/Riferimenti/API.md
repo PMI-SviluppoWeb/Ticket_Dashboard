@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-10
-commit: fab5aab
+commit: c6b092c
 ---
 
 
@@ -14,7 +14,7 @@ commit: fab5aab
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (104). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (105). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -85,6 +85,7 @@ Route HTTP dell'app (104). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/health | GET | `app/api/health/route.ts` |
 | /api/hooks/email | POST | `app/api/hooks/email/route.ts` |
 | /api/impostazioni/email-interni | GET, PATCH | `app/api/impostazioni/email-interni/route.ts` |
+| /api/impostazioni/worker-polling | GET, PATCH | `app/api/impostazioni/worker-polling/route.ts` |
 | /api/inbox | GET | `app/api/inbox/route.ts` |
 | /api/inbox/[id] | GET | `app/api/inbox/[id]/route.ts` |
 | /api/inbox/[id]/azione | POST | `app/api/inbox/[id]/azione/route.ts` |

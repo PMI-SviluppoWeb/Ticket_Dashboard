@@ -6,6 +6,7 @@ import {
   scaricaMessaggio,
   segnaLetta,
 } from "./gmail-oauth";
+import { avviaIntervalloDinamico } from "./worker-intervals";
 
 // Worker di polling Gmail via OAuth 2.0 + Gmail API (affianca l'IMAP worker:
 // le caselle IMAP restano pollate da lib/imap-worker.ts, quelle Gmail qui).
@@ -21,12 +22,8 @@ import {
 // import girano PRIMA di dotenv.config(), quindi le variabili vanno lette
 // dentro le funzioni, non a livello di modulo.
 
-function pollIntervalMs(): number {
-  const n = parseInt(process.env.GMAIL_POLL_INTERVAL_MS ?? "300000", 10);
-  // Minimo difensivo: sotto i 5s si rischia di esaurire la quota Gmail API
-  // (users.messages.list = 10 unita' per chiamata) e di martellare Turso.
-  return Number.isFinite(n) && n >= 5000 ? n : 300000;
-}
+// L'intervallo è dinamico (tabella impostazioni, Admin → Email). La variabile
+// GMAIL_POLL_INTERVAL_MS resta solo come fallback.
 
 function webhookUrl(): string {
   return process.env.WEBHOOK_URL ?? "http://localhost:3001/api/hooks/email";
@@ -202,17 +199,16 @@ export async function startGmailWorker(): Promise<void> {
     );
   }
 
-  const intervalMs = pollIntervalMs();
-  await pollOnce();
-  console.log("[gmail] Inizio polling ogni", intervalMs / 1000, "secondi.");
-
-  const interval = setInterval(() => {
-    void pollOnce();
-  }, intervalMs);
+  const handle = await avviaIntervalloDinamico({
+    nome: "gmail",
+    chiave: "gmailMs",
+    esegui: pollOnce,
+  });
+  console.log("[gmail] Polling dinamico attivo (intervallo da Admin → Email).");
 
   const shutdown = async () => {
     console.log("[gmail] Shutdown in corso...");
-    clearInterval(interval);
+    handle.stop();
     process.exit(0);
   };
   process.on("SIGINT", shutdown);

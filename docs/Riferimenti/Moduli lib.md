@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-10
-commit: fab5aab
+commit: c6b092c
 ---
 
 
@@ -14,7 +14,7 @@ commit: fab5aab
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (94). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (95). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -112,3 +112,4 @@ Moduli server/client di `lib/` (94). La descrizione e' il primo commento del fil
 | `lib/useDebounce.ts` | =========================================================================== Debounce di un valore.  Si usa sulla ricerca: senza, ogni carattere digitato e' una richiesta HTTP e quindi una scansione `LIKE '%...%'` sul database remoto. 250 ms e' lo stesso… |
 | `lib/usePolling.ts` | =========================================================================== Polling che sa quando smettere.  Un `setInterval` che continua a scheda nascosta chiede al database anche mentre nessuno guarda: con un DB remoto e' traffico (e CPU) buttato. Qui… |
 | `lib/worker-heartbeat.ts` | Scrittura del battito del worker. Questo modulo NON importa "server-only": gira sia nel processo Next sia nel worker tsx, come lib/turso-client.ts.  La tabella viene creata qui al primo battito: il worker parte prima che il web abbia inizializzato lo… |
+| `lib/worker-intervals.ts` | =========================================================================== Intervalli di polling del worker, modificabili dall'app.  I valori vivono nella tabella `impostazioni` (chiave `worker_polling`) e sono letti dal worker a ogni ciclo: una modifica… |

@@ -1,4 +1,5 @@
 import { syncClienti } from "./sync/sync-clienti";
+import { avviaIntervalloDinamico } from "./worker-intervals";
 
 // Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso
 // processo degli altri worker (un loop in piu'), dentro il servizio `worker`
@@ -7,12 +8,6 @@ import { syncClienti } from "./sync/sync-clienti";
 // Se la sorgente non e' configurata, il primo tentativo fallisce e viene
 // loggato: il worker email non deve fermarsi per questo.
 export async function startSyncClientiWorker(): Promise<void> {
-  const intervallo = parseInt(
-    process.env.SYNC_CLIENTI_INTERVAL_MS ?? String(6 * 60 * 60 * 1000),
-    10
-  );
-  const ogniMs = Number.isFinite(intervallo) && intervallo >= 60_000 ? intervallo : 6 * 60 * 60 * 1000;
-
   const esegui = async () => {
     try {
       const esito = await syncClienti();
@@ -28,9 +23,11 @@ export async function startSyncClientiWorker(): Promise<void> {
     }
   };
 
-  await esegui();
-  console.log(`[sync-clienti] Prossima sincronizzazione tra ${Math.round(ogniMs / 60000)} minuti.`);
-  setInterval(() => {
-    void esegui();
-  }, ogniMs);
+  await avviaIntervalloDinamico({
+    nome: "sync-clienti",
+    chiave: "syncClientiMs",
+    tickMs: 60_000,
+    esegui,
+  });
+  console.log("[sync-clienti] Polling dinamico attivo (intervallo da Admin → Email).");
 }

@@ -1,4 +1,5 @@
 import { getTursoClient } from "./turso-client";
+import { avviaIntervalloDinamico } from "./worker-intervals";
 import {
   CONFIG_SLA_DEFAULT,
   inScadenza,
@@ -28,7 +29,6 @@ import type { Priorita } from "./types";
 
 const PRIORITA_VALIDE: Priorita[] = ["ALTA", "MEDIA", "BASSA"];
 const PRIORITA_DEFAULT: Priorita[] = ["ALTA"];
-const INTERVALLO_DEFAULT_MS = 15 * 60_000;
 const RIPETI_ORE_DEFAULT = 12;
 // Preavviso: un ticket "in scadenza" entro questa finestra viene già segnalato.
 const FINESTRA_PREAVVISO_MIN = 120;
@@ -41,11 +41,6 @@ export function prioritaEscalation(): Priorita[] {
     .map((v) => v.trim().toUpperCase())
     .filter((v): v is Priorita => PRIORITA_VALIDE.includes(v as Priorita));
   return valori.length > 0 ? Array.from(new Set(valori)) : PRIORITA_DEFAULT;
-}
-
-export function intervalloEscalationMs(): number {
-  const n = Number(process.env.ESCALATION_POLL_INTERVAL_MS);
-  return Number.isFinite(n) && n >= 60_000 ? Math.floor(n) : INTERVALLO_DEFAULT_MS;
 }
 
 function ripetiOre(): number {
@@ -270,11 +265,9 @@ export async function eseguiEscalation(adessoMs: number = Date.now()): Promise<E
   return { valutati: righe.length, candidati: candidati.length, notifiche };
 }
 
-// Loop periodico nel processo worker. Come gli altri worker: primo giro
-// immediato, poi setInterval. Un errore non ferma il loop.
+// Loop periodico nel processo worker. L'intervallo è dinamico (Admin → Email);
+// il primo giro parte subito. Un errore non ferma il loop.
 export async function startEscalationWorker(): Promise<void> {
-  const ogniMs = intervalloEscalationMs();
-
   const esegui = async () => {
     try {
       const esito = await eseguiEscalation();
@@ -288,11 +281,11 @@ export async function startEscalationWorker(): Promise<void> {
     }
   };
 
-  await esegui();
-  console.log(
-    `[escalation] Prossimo controllo tra ${Math.round(ogniMs / 60000)} minuti.`
-  );
-  setInterval(() => {
-    void esegui();
-  }, ogniMs);
+  await avviaIntervalloDinamico({
+    nome: "escalation",
+    chiave: "escalationMs",
+    tickMs: 30_000,
+    esegui,
+  });
+  console.log("[escalation] Polling dinamico attivo (intervallo da Admin → Email).");
 }

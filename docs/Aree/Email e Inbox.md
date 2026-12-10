@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 8ba7d14
+verificato_al_commit: c6b092c
 created: 2026-11-25
 ---
 
@@ -79,6 +79,27 @@ Gmail API con il refresh token di quell'account.
 Per vedere da quale indirizzo è partita davvero una mail: il log in
 **dettaglio ticket → Email** e la tabella `email_log` riportano destinatario e
 oggetto; la casella di invio è quella risolta al momento dell'invio.
+
+## Intervalli di polling
+
+Configurabili da **Admin → Email → Polling del worker** (solo admin). I valori
+sono in minuti, vengono salvati in `impostazioni.worker_polling` e il worker li
+legge a ogni ciclo: si applicano entro ~1 minuto, senza riavviare il container.
+
+| Worker | Default |
+| --- | --- |
+| IMAP | 5 min |
+| Gmail | 5 min |
+| Calendari esterni | 15 min |
+| Sync clienti | 360 min (6 h) |
+| Escalation ticket | 15 min |
+
+Le variabili `IMAP_POLL_INTERVAL_MS`, `GMAIL_POLL_INTERVAL_MS`,
+`CALENDARIO_POLL_INTERVAL_MS`, `SYNC_CLIENTI_INTERVAL_MS`,
+`ESCALATION_POLL_INTERVAL_MS` restano solo come **fallback** (DB non ancora
+inizializzato o nuova installazione). In Docker i valori del `environment` di
+`docker-compose.yml` fanno da fallback finché non si salva un valore dal
+pannello.
 
 ## Flussi
 
