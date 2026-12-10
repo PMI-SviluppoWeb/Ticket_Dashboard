@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { emailAggiornamentoCliente } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
+import { linkTrackingTicket } from "@/lib/tracking";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { casellaPerTicket } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
@@ -91,6 +92,7 @@ export async function POST(
     titolo: body.titolo?.trim() || note.titolo || "Aggiornamento",
     messaggio,
     allegati: allegati.map((a) => a.nome_originale),
+    link: await linkTrackingTicket(ticket.id),
   });
 
   const result = await sendEmail({

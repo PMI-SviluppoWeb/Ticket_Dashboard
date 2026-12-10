@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 81b3f92
+verificato_al_commit: 8ba7d14
 created: 2026-11-25
 ---
 
@@ -52,6 +52,33 @@ le email delle caselle che gli sono assegnate; l'admin vede tutto.
 - `lib/email-interni*.ts` — mittenti interni.
 - Tabelle: `email_inbox`, `caselle_email`, `caselle_operatori`, `tickets`,
   `messages`, `allegati_messaggi`, `email_log`, `impostazioni`.
+
+## Da quale indirizzo partono le email al cliente
+
+La risoluzione del mittente (`risolviMittente` in `lib/email.ts`) segue questo
+ordine:
+
+1. **Casella che ha ricevuto la mail del ticket** (`casella_id` in
+   `email_inbox`): la risposta parte dallo stesso account, così il thread
+   resta coerente e le risposte del cliente tornano lì.
+2. **Casella predefinita** configurata in **Admin → Caselle Email**
+   (`caselle_email.predefinita`): usata per i ticket creati a mano (UI,
+   telefono, WhatsApp).
+3. **SMTP globale dell'env** (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/
+   `SMTP_PASS`): fallback retrocompatibile se nessuna casella del DB è
+   applicabile. Il mittente mostrato è `EMAIL_FROM` (o `SMTP_USER` se manca).
+
+Se la casella risolta è di tipo **Gmail OAuth**, l'invio non usa SMTP ma la
+Gmail API con il refresh token di quell'account.
+
+> [!warning] `From` e autenticazione devono coincidere
+> Con SMTP l'indirizzo autenticato (`SMTP_USER`) deve poter spedire come
+> `EMAIL_FROM`: molti provider rifiutano o riscrivono un `From` diverso.
+> Nell'env attuale coincidono (`sviluppoweb@pmisoftware.it`).
+
+Per vedere da quale indirizzo è partita davvero una mail: il log in
+**dettaglio ticket → Email** e la tabella `email_log` riportano destinatario e
+oggetto; la casella di invio è quella risolta al momento dell'invio.
 
 ## Flussi
 

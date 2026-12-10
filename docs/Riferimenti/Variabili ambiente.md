@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - ambiente
-aggiornato: 2026-12-07
-commit: 7bf03a3
+aggiornato: 2026-12-10
+commit: 8ba7d14
 ---
 
 

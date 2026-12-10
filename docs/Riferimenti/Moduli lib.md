@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-07
-commit: 7bf03a3
+aggiornato: 2026-12-10
+commit: 8ba7d14
 ---
 
 
@@ -14,7 +14,7 @@ commit: 7bf03a3
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (89). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (91). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -50,6 +50,7 @@ Moduli server/client di `lib/` (89). La descrizione e' il primo commento del fil
 | `lib/csv.ts` | Serializzazione di una cella CSV. Modulo puro (niente DB, niente "server-only") cosi' e' testabile direttamente. |
 | `lib/dashboard.ts` | =========================================================================== La home in una richiesta.  La dashboard mostra ticket, task, progetti (solo conteggio) e tempo. Sono poche SELECT indipendenti dentro UN `db.batchRead`, quindi UNA richiesta HTTP.… |
 | `lib/db.ts` | Client condiviso con l'IMAP worker: la creazione vive in lib/turso-client.ts (senza "server-only"), qui resta solo l'inoltro. |
+| `lib/desktop-bridge.ts` | Ponte verso il client Electron. Nel browser `window.ticketDesktop` non esiste: tutte le funzioni restano innocue e l'app web continua a funzionare.  La logica pura sta qui e non nel componente: cosi' il calcolo delle notifiche "nuove" e' testabile senza DOM. |
 | `lib/direzione.ts` | =========================================================================== Direzione: la vista "oggi" dell'admin.  Non esiste un tracking di sessione: la presenza e' INFERITA.  - voce tempo aperta        -> "al lavoro" (e mostra su cosa)  - ultima azione… |
 | `lib/durata.ts` | =========================================================================== Tempi del progetto e del cronometro.  I progetti non hanno un tempo proprio memorizzato: il tempo reale arriva dalle voci di `voci_tempo` (task, ticket, tempo generico) e, per lo… |
 | `lib/email-classifier.ts` | Triage delle email in arrivo.  Ordine delle decisioni (dalla piu' economica alla piu' costosa):   1. regole sugli header e sul mittente (gratis, deterministiche);   2. modello, con output JSON validato qui (l'AI non puo' inventare esiti);   3. fallback… |
@@ -102,6 +103,7 @@ Moduli server/client di `lib/` (89). La descrizione e' il primo commento del fil
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
 | `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox);   2. token [TICK-xxxx] nell'oggetto, ma SOLO se il… |
 | `lib/tickets.ts` | Senza i due testi lunghi (descrizione, note): le liste non li mostrano, e trasportarli costa quanto il resto della riga moltiplicato. Il dettaglio usa ROW_FIELDS. |
+| `lib/tracking.ts` | Tracciamento pubblico del ticket.  Ogni ticket ha un token casuale (tracking_token) che diventa il link inviato al cliente nelle email: /traccia/<token>. Il token e' una capability: chi lo possiede vede la scheda pubblica del ticket, quindi trattarlo come… |
 | `lib/turso-client.ts` | Client Turso condiviso tra l'app Next (lib/db.ts) e l'IMAP worker.  Questo modulo NON importa "server-only": il worker e' un processo Node separato (tsx) dove l'import lancerebbe un errore a runtime. La riga "server-only" vive solo in lib/db.ts, che e' la… |
 | `lib/types.ts` | Colonne strutturate (Fase 1): affiancano i campi testuali storici. |
 | `lib/useDebounce.ts` | =========================================================================== Debounce di un valore.  Si usa sulla ricerca: senza, ogni carattere digitato e' una richiesta HTTP e quindi una scansione `LIKE '%...%'` sul database remoto. 250 ms e' lo stesso… |

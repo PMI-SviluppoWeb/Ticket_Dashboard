@@ -22,6 +22,22 @@ function esc(valore: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
+// Pulsante "segui il ticket": presente in tutte le email al cliente quando il
+// server riesce a generare il link pubblico di tracciamento.
+function bloccoLink(link?: string | null): string {
+  if (!link) return "";
+  return `
+    <div style="margin-top:20px;text-align:center">
+      <a href="${esc(link)}"
+         style="display:inline-block;background:#151515;color:#ffffff;text-decoration:none;padding:11px 20px;border-radius:999px;font-size:13px;font-weight:600">
+        Segui l'avanzamento del ticket
+      </a>
+      <p style="margin:8px 0 0;font-size:11px;color:#94a3b8;word-break:break-all">
+        Oppure apri questo indirizzo: ${esc(link)}
+      </p>
+    </div>`;
+}
+
 function wrap(title: string, body: string): string {
   return `
 <!DOCTYPE html>
@@ -44,6 +60,7 @@ export function emailNuovoTicket(opts: {
   sommario: string;
   descrizione: string;
   priorita: string;
+  link?: string | null;
 }): string {
   return wrap("Ticket Ricevuto", `
     <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
@@ -67,6 +84,7 @@ export function emailNuovoTicket(opts: {
     <p style="margin:0;font-size:13px;color:#64748b">
       Ti notifyeremo quando ci sara' un aggiornamento sul tuo ticket.
     </p>
+    ${bloccoLink(opts.link)}
   `);
 }
 
@@ -74,6 +92,7 @@ export function emailAssegnazione(opts: {
   numero: string;
   cliente: string;
   operatore: string;
+  link?: string | null;
 }): string {
   return wrap("Ticket Preso in Carico", `
     <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
@@ -87,6 +106,7 @@ export function emailAssegnazione(opts: {
     <p style="margin:0;font-size:13px;color:#64748b">
       Grazie per la pazienza.
     </p>
+    ${bloccoLink(opts.link)}
   `);
 }
 
@@ -99,6 +119,7 @@ export function emailAggiornamentoCliente(opts: {
   titolo: string;
   messaggio: string;
   allegati?: string[];
+  link?: string | null;
 }): string {
   let attachmentsHtml = "";
   if (opts.allegati && opts.allegati.length > 0) {
@@ -123,6 +144,7 @@ export function emailAggiornamentoCliente(opts: {
     <p style="margin:16px 0 0;font-size:13px;color:#64748b">
       Per maggiori dettagli accedi alla piattaforma di supporto.
     </p>
+    ${bloccoLink(opts.link)}
   `);
 }
 
@@ -133,6 +155,7 @@ export function emailChiusura(opts: {
   dataChiusura: string;
   noteTecniche?: { titolo: string; soluzione: string; operatore: string }[];
   allegati?: string[];
+  link?: string | null;
 }): string {
   let notesHtml = "";
   if (opts.noteTecniche && opts.noteTecniche.length > 0) {
@@ -192,6 +215,7 @@ export function emailChiusura(opts: {
     <p style="margin:8px 0 0;font-size:13px;color:#64748b">
       Grazie per averci contattato.
     </p>
+    ${bloccoLink(opts.link)}
   `);
 }
 
@@ -200,6 +224,7 @@ export function emailManuale(opts: {
   cliente: string;
   oggetto: string;
   messaggio: string;
+  link?: string | null;
 }): string {
   return wrap(opts.oggetto, `
     <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
@@ -210,6 +235,7 @@ export function emailManuale(opts: {
         <td style="padding:8px 12px;border:1px solid #e2e8f0;font-size:13px;font-weight:600">${esc(opts.numero)}</td>
       </tr>
     </table>
+    ${bloccoLink(opts.link)}
   `);
 }
 
@@ -217,6 +243,7 @@ export function emailAutoReply(opts: {
   numero: string;
   cliente: string;
   oggettoOriginale: string;
+  link?: string | null;
 }): string {
   return wrap("Ricevuto la tua richiesta", `
     <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
@@ -239,6 +266,65 @@ export function emailAutoReply(opts: {
     </p>
     <p style="margin:0;font-size:13px;color:#64748b">
       Per urgenze, contattaci telefonicamente.
+    </p>
+    ${bloccoLink(opts.link)}
+  `);
+}
+
+// Il ticket e' stato risolto ma non ancora chiuso: il cliente puo' verificare
+// cosa e' stato fatto e segnalare se il problema persiste.
+export function emailRisoluzione(opts: {
+  numero: string;
+  cliente: string;
+  sommario: string;
+  link?: string | null;
+}): string {
+  return wrap("Ticket Risolto", `
+    <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
+    <p style="margin:0 0 16px;font-size:14px">
+      Il tuo ticket <strong>${esc(opts.numero)}</strong> e' stato risolto e
+      sara' chiuso a breve.
+    </p>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
+      <tr>
+        <td style="padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#64748b;width:120px">Ticket</td>
+        <td style="padding:8px 12px;border:1px solid #e2e8f0;font-size:13px;font-weight:600">${esc(opts.numero)}</td>
+      </tr>
+      <tr>
+        <td style="padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#64748b">Problema</td>
+        <td style="padding:8px 12px;border:1px solid #e2e8f0;font-size:13px">${esc(opts.sommario)}</td>
+      </tr>
+    </table>
+    <p style="margin:0 0 16px;font-size:14px">
+      Se il problema non e' stato risolto in modo soddisfacente, rispondi a
+      questa email o apri il link qui sotto: riapriremo il ticket.
+    </p>
+    ${bloccoLink(opts.link)}
+    <p style="margin:16px 0 0;font-size:13px;color:#64748b">
+      Grazie per averci contattato.
+    </p>
+  `);
+}
+
+// Il ticket e' tornato aperto: il cliente sa che il lavoro riprende.
+export function emailRiapertura(opts: {
+  numero: string;
+  cliente: string;
+  link?: string | null;
+}): string {
+  return wrap("Ticket Riaperto", `
+    <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
+    <p style="margin:0 0 16px;font-size:14px">
+      Il tuo ticket <strong>${esc(opts.numero)}</strong> e' stato riaperto:
+      il nostro team sta riprendendo in carico la richiesta.
+    </p>
+    <p style="margin:0 0 16px;font-size:14px">
+      Riceverai ulteriori aggiornamenti man mano che il problema verra'
+      esaminato.
+    </p>
+    ${bloccoLink(opts.link)}
+    <p style="margin:16px 0 0;font-size:13px;color:#64748b">
+      Grazie per la pazienza.
     </p>
   `);
 }

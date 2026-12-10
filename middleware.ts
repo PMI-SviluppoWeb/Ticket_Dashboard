@@ -28,6 +28,8 @@ const PUBLIC_PATHS = new Set([
   // Questionario cliente: link pubblico con token, nessuna sessione.
   "/questionario",
   "/api/questionario",
+  // Tracciamento ticket cliente: link pubblico con token, nessuna sessione.
+  "/api/tracking",
   "/api/hooks/email",
   // Ritorno da Google: non puo' passare dalla sessione (una sessione scaduta
   // durante il consenso sprecherebbe il codice monouso). La protezione e' il
@@ -40,6 +42,8 @@ function isPublicPath(pathname: string): boolean {
   // chiave API, non con la sessione del browser. E' un namespace separato e
   // volutamente pubblico a livello di middleware.
   if (pathname.startsWith("/api/esterni/")) return true;
+  // Pagina pubblica di tracciamento: /traccia/<token>.
+  if (pathname === "/traccia" || pathname.startsWith("/traccia/")) return true;
   return PUBLIC_PATHS.has(pathname);
 }
 

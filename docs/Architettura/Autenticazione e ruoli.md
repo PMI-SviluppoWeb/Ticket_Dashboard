@@ -66,6 +66,7 @@ created: 2026-11-25
 | --- | --- |
 | `/login`, `/api/auth/*` | nessuna sessione (login/registrazione) |
 | `/questionario`, `/api/questionario` | token del questionario + scadenza + rate limit |
+| `/traccia/<token>`, `/api/tracking` | token del ticket + rate limit |
 | `/api/hooks/email` | header `x-webhook-secret` (fail-closed in produzione) |
 | `/api/gmail/callback` | `state` + PKCE con cookie HttpOnly |
 | `/api/esterni/v1/*` | `Authorization: Bearer <chiave API>` + ambiti |

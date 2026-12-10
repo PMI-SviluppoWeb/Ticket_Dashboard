@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 8ba7d14
 created: 2026-11-25
 ---
 
@@ -79,6 +79,7 @@ stava guardando.
 | `/api/tickets/[id]/notes/[noteId]` | PATCH, DELETE | modifica; delete admin |
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
 | `/api/tickets/[id]/email` | GET, POST | log email; invio manuale |
+| `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
 | `/api/uploads`, `/api/uploads/[id]` | POST, GET, DELETE | allegati |
 | `/api/tempi*` | GET, POST, PATCH, DELETE | cronometro |
@@ -91,6 +92,7 @@ stava guardando.
 - `lib/sla-config.ts` — configurazione in `impostazioni.sla_config`.
 - `lib/allegati.ts` — whitelist MIME, nomi sanitizzati.
 - `lib/email.ts` + `lib/email-templates.ts` + `lib/email-log.ts` — invio e log.
+- `lib/tracking.ts` — token del link pubblico, timeline e proiezione sicura.
 - `lib/rapportini.ts` — generazione alla chiusura.
 - Tabelle: `tickets`, `messages`, `technical_notes`, `allegati`,
   `tickets_storico_stati`, `email_log`, `voci_tempo`, `rapportini`,
@@ -120,13 +122,20 @@ del ticket.
 
 ### Cambio stato ed email automatiche
 
-Dopo un `PATCH` con `stato`, in background:
+Dopo un `PATCH` con `stato`, in background (solo se lo stato cambia davvero):
 
 | Transizione | Email |
 | --- | --- |
 | `NUOVO → IN_CORSO` | presa in carico |
+| `→ RISOLTO` | ticket risolto, con invito a segnalare se persiste |
 | `→ CHIUSO` | chiusura con note tecniche e allegati |
+| `CHIUSO`/`RISOLTO → IN_CORSO` o `→ NUOVO` | riapertura |
 | altri stati | nessuna email |
+
+Ogni email al cliente include il pulsante **"Segui l'avanzamento del ticket"**
+con il link pubblico `/traccia/<token>` (vedi
+[[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]]).
+Il token è generato alla prima email e riusato per tutte le successive.
 
 Le email automatiche si possono sospendere con
 `EMAIL_AUTOMATICHE_DISATTIVATE=true`; quelle manuali restano attive.
@@ -179,6 +188,6 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 
 ## Collegamenti
 
-- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
+- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
 - [[Aree/Report ore|Report ore]] · [[Aree/Rapportini|Rapportini]]
 - [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] · [[Modello dati/Panoramica e ER|Modello dati]]

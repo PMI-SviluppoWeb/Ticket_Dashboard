@@ -1369,7 +1369,52 @@ export interface EmailClassification {
   requiresHumanReview: boolean;
 }
 
-export type EmailTipo = "nuovo_ticket" | "assegnazione" | "nuova_nota" | "chiusura" | "manuale";
+export type EmailTipo =
+  | "nuovo_ticket"
+  | "assegnazione"
+  | "nuova_nota"
+  | "risoluzione"
+  | "riapertura"
+  | "chiusura"
+  | "manuale";
+
+// ---------------------------------------------------------------------------
+// Tracciamento pubblico del ticket (link con token inviato al cliente)
+//
+// Proiezione SICURA: nessun recapito, nessuna nota interna, nessun messaggio
+// della conversazione. Il cliente vede stato, avanzamenti e soluzioni tecniche.
+// ---------------------------------------------------------------------------
+
+export type TipoEventoTracking =
+  | "creazione"
+  | "presa"
+  | "risoluzione"
+  | "riapertura"
+  | "chiusura"
+  | "nota";
+
+export interface TrackingEvento {
+  data: string;
+  titolo: string;
+  dettaglio: string | null;
+  tipo: TipoEventoTracking;
+}
+
+export interface TrackingPubblico {
+  numero: string;
+  cliente: string;
+  modulo_software: string;
+  sommario: string;
+  descrizione: string;
+  priorita: Priorita;
+  stato: StatoTicket;
+  creato_il: string | null;
+  aggiornato_il: string | null;
+  preso_in_carico_il: string | null;
+  risolto_il: string | null;
+  chiuso_il: string | null;
+  eventi: TrackingEvento[];
+}
 
 export interface EmailLog {
   id: string;

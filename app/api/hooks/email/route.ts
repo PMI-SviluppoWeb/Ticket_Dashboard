@@ -8,6 +8,7 @@ import { createNotification } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
 import { emailAutoReply } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
+import { linkTrackingTicket } from "@/lib/tracking";
 import { classifyEmail, regoleTriage } from "@/lib/email-classifier";
 import { completaContatti } from "@/lib/contatti";
 import { configTriageCasella } from "@/lib/caselle";
@@ -653,6 +654,7 @@ export async function POST(request: Request) {
       numero: ticket.numero,
       cliente: clienteNome,
       oggettoOriginale: email.subject,
+      link: await linkTrackingTicket(ticket.id),
     });
     const replySubject = `[Support Desk] ${ticket.numero} - Ricevuto la tua richiesta`;
     const replyResult = await sendEmail({

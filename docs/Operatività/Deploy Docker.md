@@ -5,7 +5,7 @@ aliases:
   - Produzione
 tags:
   - operativita
-verificato_al_commit: 756d748
+verificato_al_commit: 8ba7d14
 created: 2026-11-25
 ---
 
@@ -91,6 +91,23 @@ worker (stesso `.env`).
 
 Elenco completo: [[Riferimenti/Variabili ambiente|Variabili ambiente]].
 Modello: `.env.docker.example`.
+
+### Email automatiche al cliente
+
+Le email automatiche (conferme, presa in carico, risoluzione, chiusura,
+riaperture) sono attive per default. Se in `/opt/secrets/ticket-dashboard.env`
+esiste `EMAIL_AUTOMATICHE_DISATTIVATE=true`, vengono saltate. Per riattivarle:
+
+```bash
+sudo nano /opt/secrets/ticket-dashboard.env   # rimuovi la riga (o metti false)
+sudo cp /opt/secrets/ticket-dashboard.env "$PROJECT_DIR/.env"
+cd "$PROJECT_DIR" && sudo docker compose up -d
+```
+
+Verifica: cambia stato a un ticket di prova con email valida → deve comparire
+una riga in `email_log` e il pulsante "Segui l'avanzamento" con link
+`APP_BASE_URL/traccia/<token>`. Vedi
+[[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]].
 
 ## Comandi utili
 

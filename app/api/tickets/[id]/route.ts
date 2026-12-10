@@ -7,7 +7,13 @@ import { getConfigSla } from "@/lib/sla-config";
 import { inScadenza, valutaSla } from "@/lib/sla";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
-import { emailAssegnazione, emailChiusura } from "@/lib/email-templates";
+import {
+  emailAssegnazione,
+  emailChiusura,
+  emailRiapertura,
+  emailRisoluzione,
+} from "@/lib/email-templates";
+import { linkTrackingTicket } from "@/lib/tracking";
 import { logEmail } from "@/lib/email-log";
 import { completaContatti, emailValida, EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { casellaPerTicket } from "@/lib/caselle";
@@ -152,7 +158,12 @@ export async function PATCH(
   // L'email e' un effetto collaterale, non parte della risposta: l'SMTP puo'
   // impiegare secondi e bloccava il cambio di stato. Parte in background e
   // l'esito resta tracciato in email_log (la dashboard lo mostra comunque).
-  if (body.stato && existingTicket.email && existingTicket.email !== EMAIL_PLACEHOLDER) {
+  if (
+    body.stato &&
+    body.stato !== existingTicket.stato &&
+    existingTicket.email &&
+    existingTicket.email !== EMAIL_PLACEHOLDER
+  ) {
     notificaCambioStato({
       ticket,
       precedente: existingTicket,
@@ -190,16 +201,20 @@ async function inviaNotifica(
   // La casella che ha ricevuto la mail del ticket: le notifiche partono dallo
   // stesso account. Null se il ticket non nasce da email -> mittente default.
   const casellaId = (await casellaPerTicket(ticket.id)) ?? undefined;
+  // Link pubblico di tracciamento: una sola generazione per tutte le email.
+  const link = await linkTrackingTicket(ticket.id);
 
   if (nuovoStato === "IN_CORSO" && precedente.stato === "NUOVO") {
     const html = emailAssegnazione({
       numero: ticket.numero,
       cliente: ticket.cliente,
       operatore,
+      link,
     });
+    const oggetto = `[Support Desk] Ticket ${ticket.numero} preso in carico`;
     const result = await sendEmail({
       to: ticketEmail,
-      subject: `[Support Desk] Ticket ${ticket.numero} preso in carico`,
+      subject: oggetto,
       html,
       casellaId,
       ticketId: ticket.id,
@@ -210,7 +225,7 @@ async function inviaNotifica(
         ticket_id: ticket.id,
         tipo: "assegnazione",
         destinatario: ticketEmail,
-        oggetto: `[Support Desk] Ticket ${ticket.numero} preso in carico`,
+        oggetto,
         corpo: html,
         stato: result.ok ? "inviata" : "errore",
         errore: result.error ?? null,
@@ -220,7 +235,74 @@ async function inviaNotifica(
     return;
   }
 
-  if (nuovoStato !== "CHIUSO") return;
+  // Riapertura: un ticket chiuso o risolto torna in lavorazione.
+  if (
+    (precedente.stato === "CHIUSO" || precedente.stato === "RISOLTO") &&
+    (nuovoStato === "IN_CORSO" || nuovoStato === "NUOVO")
+  ) {
+    const html = emailRiapertura({
+      numero: ticket.numero,
+      cliente: ticket.cliente,
+      link,
+    });
+    const oggetto = `[Support Desk] Ticket ${ticket.numero} riaperto`;
+    const result = await sendEmail({
+      to: ticketEmail,
+      subject: oggetto,
+      html,
+      casellaId,
+      ticketId: ticket.id,
+      autoSubmitted: "auto-generated",
+    });
+    if (!result.skipped) {
+      await logEmail({
+        ticket_id: ticket.id,
+        tipo: "riapertura",
+        destinatario: ticketEmail,
+        oggetto,
+        corpo: html,
+        stato: result.ok ? "inviata" : "errore",
+        errore: result.error ?? null,
+        message_id: result.messageId ?? null,
+      });
+    }
+    return;
+  }
+
+  // Risolto ma non ancora chiuso: il cliente puo' verificare e segnalare se
+  // il problema persiste prima della chiusura definitiva.
+  if (nuovoStato === "RISOLTO" && precedente.stato !== "RISOLTO") {
+    const html = emailRisoluzione({
+      numero: ticket.numero,
+      cliente: ticket.cliente,
+      sommario: ticket.sommario_problema,
+      link,
+    });
+    const oggetto = `[Support Desk] Ticket ${ticket.numero} risolto`;
+    const result = await sendEmail({
+      to: ticketEmail,
+      subject: oggetto,
+      html,
+      casellaId,
+      ticketId: ticket.id,
+      autoSubmitted: "auto-generated",
+    });
+    if (!result.skipped) {
+      await logEmail({
+        ticket_id: ticket.id,
+        tipo: "risoluzione",
+        destinatario: ticketEmail,
+        oggetto,
+        corpo: html,
+        stato: result.ok ? "inviata" : "errore",
+        errore: result.error ?? null,
+        message_id: result.messageId ?? null,
+      });
+    }
+    return;
+  }
+
+  if (nuovoStato !== "CHIUSO" || precedente.stato === "CHIUSO") return;
 
   // Note tecniche e allegati in parallelo; una sola query per gli allegati
   // (prima erano due identiche di fila) e lettura dei file in parallelo.
@@ -264,6 +346,7 @@ async function inviaNotifica(
       operatore: n.operatore ?? "Operatore",
     })),
     allegati: allAllegati.map((a) => a.nome_originale),
+    link,
   });
   const result = await sendEmail({
     to: ticketEmail,

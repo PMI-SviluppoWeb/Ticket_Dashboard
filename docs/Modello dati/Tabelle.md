@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-12-07
-commit: 7bf03a3
+aggiornato: 2026-12-10
+commit: 8ba7d14
 ---
 
 
@@ -619,6 +619,7 @@ Indice rapido:
 | `data_inizio_lavoro` | TEXT |
 | `tempo_stimato_minuti` | INTEGER |
 | `tempo_effettivo_minuti` | INTEGER |
+| `tracking_token` | TEXT |
 
 ## tickets_storico_stati
 

@@ -5,6 +5,7 @@ import { createNotification } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
 import { emailNuovoTicket } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
+import { linkTrackingTicket } from "@/lib/tracking";
 import { completaContatti, emailValida } from "@/lib/contatti";
 import type { Priorita, StatoTicket, TicketInput } from "@/lib/types";
 
@@ -115,12 +116,14 @@ export async function POST(request: Request) {
     // (telefono, senza email, o senza voler scrivere) puo' sceglierlo.
     const email = contatti.email;
     if (body.invia_conferma !== false && email) {
+      const link = await linkTrackingTicket(ticket.id);
       const html = emailNuovoTicket({
         numero: ticket.numero,
         cliente: ticket.cliente,
         sommario: ticket.sommario_problema,
         descrizione: ticket.descrizione_dettagliata,
         priorita: ticket.priorita,
+        link,
       });
       const result = await sendEmail({
         to: email,

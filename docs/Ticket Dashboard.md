@@ -49,6 +49,7 @@ agenti AI.
 ## Flussi end-to-end
 
 - [[Flussi/Email a ticket|Email a ticket]] — worker → webhook → triage → ticket
+- [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] — email automatiche + pagina pubblica `/traccia/<token>`
 - [[Flussi/Chiusura e rapportino|Chiusura e rapportino]] — ore + note → documento
 - [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] — AI propone, umano approva
 - [[Flussi/Sync clienti|Sync clienti]] — Arca (API o SQL Server) → anagrafica locale

@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   data_chiusura        TEXT,
   data_inizio_lavoro   TEXT,
   tempo_stimato_minuti INTEGER,
-  tempo_effettivo_minuti INTEGER
+  tempo_effettivo_minuti INTEGER,
+  tracking_token       TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_tickets_stato     ON tickets (stato);
@@ -980,6 +981,8 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE rapportini ADD COLUMN arca_esercizio TEXT",
     "ALTER TABLE rapportini ADD COLUMN arca_tentativi INTEGER NOT NULL DEFAULT 0",
     "ALTER TABLE rapportini ADD COLUMN arca_ultimo_tentativo TEXT",
+    // Token del link pubblico di tracciamento inviato al cliente.
+    "ALTER TABLE tickets ADD COLUMN tracking_token TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -1015,6 +1018,8 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_agenti_proposte_operatore ON agenti_proposte (proposta_da, stato, data_creazione)",
     // Monitor invio Arca: si cercano i rapportini per stato invio.
     "CREATE INDEX IF NOT EXISTS idx_rapportini_arca_stato ON rapportini (arca_stato, data_creazione DESC)",
+    // Link pubblico: lookup per token. UNIQUE per non servire due ticket.
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_tracking_token ON tickets (tracking_token)",
   ];
   for (const sql of indiciAggiuntivi) {
     try {

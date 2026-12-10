@@ -3,6 +3,7 @@ import { getTicket, sanificaContatti } from "@/lib/tickets";
 import { sendEmail } from "@/lib/email";
 import { emailManuale } from "@/lib/email-templates";
 import { logEmail, getEmailLog } from "@/lib/email-log";
+import { linkTrackingTicket } from "@/lib/tracking";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { casellaPerTicket } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
@@ -69,6 +70,7 @@ export async function POST(
       cliente: ticket.cliente,
       oggetto,
       messaggio,
+      link: await linkTrackingTicket(ticket.id),
     });
 
     const result = await sendEmail({

@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - api
-aggiornato: 2026-12-07
-commit: 7bf03a3
+aggiornato: 2026-12-10
+commit: 8ba7d14
 ---
 
 
@@ -14,7 +14,7 @@ commit: 7bf03a3
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (99). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (100). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -115,6 +115,7 @@ Route HTTP dell'app (99). Salvo le eccezioni pubbliche (login, questionario, web
 | /api/tickets/[id]/notes | POST | `app/api/tickets/[id]/notes/route.ts` |
 | /api/tickets/[id]/notes/[noteId] | PATCH, DELETE | `app/api/tickets/[id]/notes/[noteId]/route.ts` |
 | /api/tickets/[id]/notes/[noteId]/send-email | POST | `app/api/tickets/[id]/notes/[noteId]/send-email/route.ts` |
+| /api/tracking | GET | `app/api/tracking/route.ts` |
 | /api/uploads | POST | `app/api/uploads/route.ts` |
 | /api/uploads/[id] | GET, DELETE | `app/api/uploads/[id]/route.ts` |
 

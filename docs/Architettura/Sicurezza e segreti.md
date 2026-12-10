@@ -5,7 +5,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 756d748
+verificato_al_commit: 8ba7d14
 created: 2026-11-25
 ---
 
@@ -82,6 +82,7 @@ o quelli non-API (`created_by_key_id` nullo). Le regole pure sono coperte da
 | Login | 5 tentativi / 15 min per email+IP | DB (`tentativi_login`) |
 | API macchina | 120 richieste / min per chiave | memoria del processo |
 | Questionario pubblico | 20 richieste / min per IP+token | memoria del processo |
+| Tracciamento ticket pubblico | 60 richieste / min per IP+token | memoria del processo |
 
 > [!info] Una sola istanza web
 > I rate limit in memoria assumono una singola istanza web. In un deploy
@@ -94,6 +95,13 @@ Sono memorizzati in chiaro (per necessità operative): contenuti dei ticket e
 delle email, testi delle conversazioni agenti, allegati nel volume `uploads`.
 Il registro attività è progettato per non contenere segreti, ma è una
 convenzione, non un filtro automatico.
+
+Il **token del link pubblico** (`tickets.tracking_token`) è una capability
+salvata in chiaro: chi la possiede vede la scheda del ticket. Non viene mai
+restituita dalle API operatore (`ROW_FIELDS` non la seleziona) e la pagina
+`/traccia/<token>` è `noindex`/`no-referrer`. Non è una password: revocarla
+significa generare un token nuovo. Vedi
+[[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]].
 
 ## Segreti e git
 
