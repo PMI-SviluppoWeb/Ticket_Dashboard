@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-10
-commit: c5fe416
+commit: 2fd25fa
 ---
 
 
@@ -14,7 +14,7 @@ commit: c5fe416
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (100). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (101). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -62,6 +62,7 @@ Route HTTP dell'app (100). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/clienti/[id]/questionari/[questionarioId] | DELETE | `app/api/clienti/[id]/questionari/[questionarioId]/route.ts` |
 | /api/clienti/[id]/scheda | GET | `app/api/clienti/[id]/scheda/route.ts` |
 | /api/clienti/panoramica | GET | `app/api/clienti/panoramica/route.ts` |
+| /api/clienti/sync | POST | `app/api/clienti/sync/route.ts` |
 | /api/dashboard | GET | `app/api/dashboard/route.ts` |
 | /api/direzione | GET | `app/api/direzione/route.ts` |
 | /api/esterni/v1/clienti/cerca | GET | `app/api/esterni/v1/clienti/cerca/route.ts` |

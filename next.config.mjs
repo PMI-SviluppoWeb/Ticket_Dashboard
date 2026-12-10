@@ -18,7 +18,10 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: {
-    serverComponentsExternalPackages: ["@libsql/client"],
+    // `mssql` è usato solo dal worker (e dal ramo SQL Server della sync): non
+    // va impacchettato in Next, altrimenti le sue dipendenze dinamiche
+    // (tedious/msnodesqlv8) rompono il build.
+    serverComponentsExternalPackages: ["@libsql/client", "mssql"],
   },
   async headers() {
     return [

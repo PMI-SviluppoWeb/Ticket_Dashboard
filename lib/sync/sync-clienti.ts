@@ -1,6 +1,5 @@
 import { syncConfig } from "./config";
 import { syncDb } from "./db";
-import { fetchClientiFromSqlServer, closeSqlServer } from "./sources/sql-server-source";
 import { fetchClientiFromApi } from "./sources/api-source";
 
 interface SyncResult {
@@ -8,6 +7,10 @@ interface SyncResult {
   inserted: number;
   updated: number;
   skipped: number;
+  // Fornitori restituiti da Arca ma esclusi dall'import (solo clienti).
+  fornitoriEsclusi: number;
+  // Fornitori che erano già in `clienti` e sono stati disattivati.
+  fornitoriDisattivati: number;
   errors: string[];
 }
 
@@ -51,7 +54,6 @@ async function insertCliente(cliente: Record<string, unknown>): Promise<void> {
   const fields = Object.keys(cliente);
   const placeholders = fields.map((f) => `:${f}`);
   const sql = `INSERT INTO clienti (${fields.join(", ")}) VALUES (${placeholders.join(", ")})`;
-  // Passa solo i campi presenti nella INSERT (combacino con i placeholder)
   const args: Record<string, unknown> = {};
   for (const f of fields) args[f] = cliente[f];
   await syncDb.prepare(sql).run(args);
@@ -67,50 +69,104 @@ async function updateCliente(id: string, cliente: Record<string, unknown>): Prom
   );
   const setClauses = fields.map((f) => `${f} = :${f}`);
   const sql = `UPDATE clienti SET ${setClauses.join(", ")} WHERE id = :id`;
-  // libsql richiede che gli argomenti combacino esattamente con i placeholder
   const args: Record<string, unknown> = { id };
   for (const f of fields) args[f] = cliente[f];
   await syncDb.prepare(sql).run(args);
 }
 
 /**
+ * Disattiva i fornitori già presenti in `clienti` (importati da una sync
+ * precedente, prima del filtro). Soft-delete: `attivo = 0`, così ticket e
+ * progetti che puntano al record continuano a funzionare ma il fornitore
+ * sparisce dagli elenchi.
+ */
+async function disattivaFornitori(ids: string[]): Promise<number> {
+  const unici = Array.from(new Set(ids.filter((id) => id.trim().length > 0)));
+  if (unici.length === 0) return 0;
+
+  let disattivati = 0;
+  const CHUNK = 200;
+  for (let i = 0; i < unici.length; i += CHUNK) {
+    const blocco = unici.slice(i, i + CHUNK);
+    const placeholders = blocco.map((_, j) => `:id${j}`).join(", ");
+    const args: Record<string, unknown> = {};
+    blocco.forEach((id, j) => {
+      args[`id${j}`] = id;
+    });
+    const res = await syncDb
+      .prepare(
+        `UPDATE clienti SET attivo = 0
+         WHERE id IN (${placeholders}) AND attivo = 1`
+      )
+      .run(args);
+    disattivati += res.changes;
+  }
+  return disattivati;
+}
+
+// Serializza le richieste nello stesso processo: due click ravvicinati sul
+// pulsante non devono far partire due sync in parallelo. Il worker è un
+// processo separato e ha la sua istanza di questo modulo.
+let inCorso: Promise<SyncResult> | null = null;
+
+/**
  * Funzione principale di sincronizzazione.
  */
-export async function syncClienti(): Promise<SyncResult> {
+export function syncClienti(): Promise<SyncResult> {
+  if (inCorso) return inCorso;
+  inCorso = eseguiSyncClienti().finally(() => {
+    inCorso = null;
+  });
+  return inCorso;
+}
+
+async function eseguiSyncClienti(): Promise<SyncResult> {
   const result: SyncResult = {
     total: 0,
     inserted: 0,
     updated: 0,
     skipped: 0,
+    fornitoriEsclusi: 0,
+    fornitoriDisattivati: 0,
     errors: [],
   };
 
   // Il worker Docker parte prima di Next: la colonna potrebbe non essere
-  // ancora stata creata dalla migrazione dell'app. L'ALTER e' idempotente.
+  // ancora stata creata dalla migrazione dell'app. L'ALTER è idempotente.
   try {
     await syncDb.exec("ALTER TABLE clienti ADD COLUMN arca_cd_cf TEXT");
   } catch {
-    /* colonna gia' presente */
+    /* colonna già presente */
   }
 
+  // Import dinamico: `mssql` non deve entrare nel bundle quando si usa l'API.
+  type ModuloSql = {
+    fetchClientiFromSqlServer: () => Promise<Record<string, unknown>[]>;
+    closeSqlServer: () => Promise<void>;
+  };
+  let moduloSql: ModuloSql | null = null;
+
   try {
-    // 1. Recupera i dati dalla sorgente
-    console.log(`📥 Recupero clienti da ${syncConfig.source}...`);
+    console.log(`[sync-clienti] Recupero anagrafiche da ${syncConfig.source}...`);
     let rawClienti: Record<string, unknown>[];
+    let fornitoriIds: string[] = [];
 
     if (syncConfig.source === "sql-server") {
-      rawClienti = await fetchClientiFromSqlServer();
+      moduloSql = (await import("./sources/sql-server-source")) as ModuloSql;
+      rawClienti = await moduloSql.fetchClientiFromSqlServer();
     } else {
-      rawClienti = await fetchClientiFromApi();
+      const esito = await fetchClientiFromApi();
+      rawClienti = esito.clienti;
+      fornitoriIds = esito.fornitoriIds;
+      result.fornitoriEsclusi = esito.totaleFornitori;
     }
 
     result.total = rawClienti.length;
-    console.log(`   Trovati ${result.total} clienti`);
+    console.log(`[sync-clienti] Clienti da allineare: ${result.total}`);
 
-    // 2. Assicura che il DB Turso sia inizializzato
+    // Assicura che il DB Turso sia raggiungibile prima del loop.
     await syncDb.ping();
 
-    // 3. Sincronizza ogni cliente
     const idField = syncConfig.source === "sql-server"
       ? syncConfig.sqlServer.idField
       : syncConfig.api.idField;
@@ -140,14 +196,18 @@ export async function syncClienti(): Promise<SyncResult> {
         result.errors.push(`Errore cliente ${id}: ${msg}`);
       }
     }
+
+    // Prima il filtro, poi la pulizia: i fornitori già importati non devono
+    // restare visibili come clienti. Avviene solo per la sorgente API, che è
+    // l'unica a distinguere clienti e fornitori.
+    if (fornitoriIds.length > 0) {
+      result.fornitoriDisattivati = await disattivaFornitori(fornitoriIds);
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     result.errors.push(`Errore fatale: ${msg}`);
   } finally {
-    // Chiudi connessione SQL Server
-    if (syncConfig.source === "sql-server") {
-      await closeSqlServer();
-    }
+    if (moduloSql) await moduloSql.closeSqlServer();
   }
 
   return result;
@@ -158,19 +218,21 @@ export async function syncClienti(): Promise<SyncResult> {
  */
 export function printReport(result: SyncResult): void {
   console.log("\n" + "=".repeat(50));
-  console.log("  REPORT SINCRONIZZAZIONE ANAGRAFICHE");
+  console.log("  REPORT SINCRONIZZAZIONE ANAGRAFICHE CLIENTI");
   console.log("=".repeat(50));
-  console.log(`  Totale clienti trovati:  ${result.total}`);
+  console.log(`  Clienti da Arca:         ${result.total}`);
   console.log(`  Nuovi inseriti:          ${result.inserted}`);
   console.log(`  Aggiornati:              ${result.updated}`);
   console.log(`  Saltati (senza ID):      ${result.skipped}`);
+  console.log(`  Fornitori esclusi:       ${result.fornitoriEsclusi}`);
+  console.log(`  Fornitori disattivati:   ${result.fornitoriDisattivati}`);
   console.log(`  Errori:                  ${result.errors.length}`);
   console.log("=".repeat(50));
 
   if (result.errors.length > 0) {
-    console.log("\n⚠️  Errori:");
+    console.log("\nErrori:");
     result.errors.forEach((e) => console.log(`  - ${e}`));
   }
 
-  console.log("\n✅ Sincronizzazione completata!\n");
+  console.log("\nSincronizzazione completata.\n");
 }

@@ -5,14 +5,16 @@ aliases:
   - Arca sync
 tags:
   - flusso
-verificato_al_commit: 81b3f92
+verificato_al_commit: 2fd25fa
 created: 2026-11-25
 ---
 
 # Sync clienti
 
 L'anagrafica clienti è **importata** da Arca nel database dell'app. La
-direzione è una sola: Arca → app.
+direzione è una sola: Arca → app. L'import considera **solo i clienti**: nella
+tabella Arca `CF` convivono clienti e fornitori, e i fornitori non devono
+entrare in anagrafica.
 
 ## Sorgenti
 
@@ -23,21 +25,54 @@ direzione è una sola: Arca → app.
 
 La scelta è in `lib/sync/config.ts`; la mappa campi Arca è lì.
 
+## Solo clienti, mai fornitori
+
+`dbo_CF` espone due flag booleani indipendenti: `cliente` e `fornitore`.
+La regola è in `lib/sync/filtri.ts`:
+
+| Record | Esito |
+| --- | --- |
+| `cliente=true` | importato (anche se è pure fornitore) |
+| `fornitore=true`, `cliente=false` | escluso e disattivato se già presente |
+| entrambi false | escluso |
+
+L'API supporta OData, quindi il filtro è **server-side**:
+
+```text
+/dbo_CF?$filter=cliente eq true
+/dbo_CF?$filter=fornitore eq true and cliente eq false&$select=id_cf
+```
+
+Se un'installazione non supportasse `$filter`, il codice scarica tutto e filtra
+comunque in locale (`isClienteCf`): il risultato non cambia.
+
 ## Sequenza
 
 1. `syncClienti()` legge la sorgente.
-2. Per l'API: due GET paralleli (`dbo_CF` e `dbo_CFContatto`), merge contatti
-   per **`cd_cf`** (non `id_cf`).
-3. `mapCliente` normalizza i campi.
-4. `clienteExists` → INSERT o UPDATE su `clienti`.
-5. `updateCliente` non azzera i campi assenti.
+2. Per l'API:
+   - GET paginato di `dbo_CF` con `$filter=cliente eq true`
+     (`$top=500`, `$skip`, `$count=true` fino all'ultima pagina);
+   - GET paginato dei soli fornitori (`id_cf,cd_cf`) per sapere chi disattivare;
+   - GET paginato di `dbo_CFContatto` (nome, cellulare, cellulare2, email).
+3. I contatti sono uniti per **`cd_cf`** (non `id_cf`), con priorità al
+   contatto che ha un cellulare.
+4. `mapCliente` normalizza i campi; `clienteExists` → INSERT o UPDATE.
+5. `disattivaFornitori` mette `attivo=0` ai fornitori già presenti in
+   `clienti` (soft-delete: ticket e progetti che li citano continuano a
+   funzionare, ma spariscono dagli elenchi).
+6. `updateCliente` non azzera i campi assenti (null) e riattiva `attivo=1` se
+   il record torna tra i clienti.
+
+Report finale: clienti letti, inseriti, aggiornati, fornitori esclusi e
+fornitori disattivati.
 
 ## Quando gira
 
 | Modalità | Comando / processo | Intervallo |
 | --- | --- | --- |
 | Worker | `npm run worker` (sync-worker) | `SYNC_CLIENTI_INTERVAL_MS`, default 6 h |
-| Manuale | `npm run sync-clienti` | una tantum |
+| Pulsante admin | `/clienti` → **Sincronizza Arca** → `POST /api/clienti/sync` | su richiesta |
+| Manuale server | `docker exec ticket-dashboard tsx scripts/sync-clienti.ts` | su richiesta |
 
 ## Cosa NON fa
 
@@ -45,6 +80,8 @@ La scelta è in `lib/sync/config.ts`; la mappa campi Arca è lì.
 > - Non crea/modifica clienti su Arca.
 > - Non elimina i clienti scomparsi dalla sorgente.
 > - Non tocca dati commerciali (`clienti_commerciale`) né questionari.
+> - Non cancella i fornitori già importati: li disattiva (`attivo=0`), così i
+>   riferimenti storici (ticket/progetti) restano validi.
 
 ## Effetti collaterali
 
@@ -52,10 +89,14 @@ La scelta è in `lib/sync/config.ts`; la mappa campi Arca è lì.
   select dopo circa 2 minuti.
 - Ticket e progetti puntano al cliente con `cliente_id`; la scheda usa anche un
   fallback per `ragione_sociale`. Una rinomina può rompere il fallback.
+- `clienti.id` è `id_cf`; il codice **`cd_cf`** usato da CreateDocEng sta in
+  `clienti.arca_cd_cf`. Se manca, i rapportini non possono essere inviati ad
+  Arca: rieseguire la sync.
 
 ## Dove guardare
 
 - [[Aree/Clienti|Clienti]]
-- `lib/sync/sync-clienti.ts`, `lib/sync/config.ts`, `lib/sync-worker.ts`
-- `scripts/sync-clienti.ts`
+- `lib/sync/sync-clienti.ts`, `lib/sync/config.ts`, `lib/sync/filtri.ts`
+- `lib/sync/sources/api-source.ts`, `lib/sync-worker.ts`
+- `app/api/clienti/sync/route.ts`, `scripts/sync-clienti.ts`
 - `docs/MIGRAZIONE-API-ARCA.md` per il passaggio da SQL Server alle API

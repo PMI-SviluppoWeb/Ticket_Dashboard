@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-10
-commit: c5fe416
+commit: 2fd25fa
 ---
 
 
@@ -14,7 +14,7 @@ commit: c5fe416
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (92). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (93). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -97,9 +97,10 @@ Moduli server/client di `lib/` (92). La descrizione e' il primo commento del fil
 | `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Se la sorgente non e' configurata, il… |
 | `lib/sync/config.ts` | ────────────────────────────────────────────────────────────── MODIFICA QUI I CAMPI SEGUENTI: ────────────────────────────────────────────────────────────── |
 | `lib/sync/db.ts` | Lettura lazy delle env: gli import vengono hoistati prima di dotenv.config(), quindi non leggere process.env a livello di modulo. |
-| `lib/sync/sources/api-source.ts` | Formato OData standard |
+| `lib/sync/filtri.ts` | Regole per distinguere clienti e fornitori nella tabella Arca CF.  L'API `dbo_CF` restituisce sia i clienti sia i fornitori, con due flag booleani indipendenti (`cliente`, `fornitore`). L'app deve importare SOLO le anagrafiche cliente: un record con… |
+| `lib/sync/sources/api-source.ts` | Solo le anagrafiche CLIENTE, già arricchite con i contatti. |
 | `lib/sync/sources/sql-server-source.ts` | Costruisce la lista campi da selectare |
-| `lib/sync/sync-clienti.ts` | Passa solo i campi presenti nella INSERT (combacino con i placeholder) |
+| `lib/sync/sync-clienti.ts` | Fornitori restituiti da Arca ma esclusi dall'import (solo clienti). |
 | `lib/task-local.ts` | =========================================================================== Stato LOCALE della board delle task: sezioni, sottoattivita' e commenti.  Questi dati non hanno ancora una tabella sul database: vivono nello stato del componente e si perdono al… |
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
 | `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox);   2. token [TICK-xxxx] nell'oggetto, ma SOLO se il… |

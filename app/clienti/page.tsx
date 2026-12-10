@@ -68,6 +68,8 @@ export default function ClientiPage() {
   const [q, setQ] = useState("");
   const [cerca, setCerca] = useState("");
   const [filtroStato, setFiltroStato] = useState<"" | StatoClienteCommerciale>("");
+  const [syncing, setSyncing] = useState(false);
+  const [esitoSync, setEsitoSync] = useState("");
 
   const carica = useCallback(async () => {
     setLoading(true);
@@ -94,6 +96,48 @@ export default function ClientiPage() {
   useEffect(() => {
     if (isAdmin) void carica();
   }, [isAdmin, carica]);
+
+  // Allineamento manuale da Arca (solo clienti: i fornitori sono esclusi).
+  const sincronizzaArca = useCallback(async () => {
+    setSyncing(true);
+    setErrore("");
+    setEsitoSync("");
+    try {
+      const res = await fetch("/api/clienti/sync", { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as {
+        result?: {
+          total: number;
+          inserted: number;
+          updated: number;
+          fornitoriEsclusi: number;
+          fornitoriDisattivati: number;
+          errors?: string[];
+        };
+        error?: string;
+      };
+      if (!res.ok || !data.result) {
+        throw new Error(data.error ?? "Sincronizzazione non riuscita.");
+      }
+      const r = data.result;
+      setEsitoSync(
+        `Sync completata: ${r.total} clienti letti, ${r.inserted} nuovi, ` +
+          `${r.updated} aggiornati, ${r.fornitoriEsclusi} fornitori esclusi` +
+          (r.fornitoriDisattivati > 0
+            ? ` (${r.fornitoriDisattivati} disattivati)`
+            : "") +
+          (r.errors && r.errors.length > 0
+            ? `. Attenzione: ${r.errors.length} errori nei log.`
+            : ".")
+      );
+      await carica();
+    } catch (err) {
+      setErrore(
+        err instanceof Error ? err.message : "Sincronizzazione non riuscita."
+      );
+    } finally {
+      setSyncing(false);
+    }
+  }, [carica]);
 
   if (caricamento) {
     return (
@@ -137,21 +181,46 @@ export default function ClientiPage() {
           sottotitolo="Scheda commerciale, questionari e lavoro svolto. L'anagrafica resta quella sincronizzata da Arca."
           conteggio={visibili.length}
           azioni={
-            <button
-              type="button"
-              onClick={() => void carica()}
-              disabled={loading}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? (
-                <LoaderIcon className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshIcon className="h-4 w-4" />
-              )}
-              Aggiorna
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => void sincronizzaArca()}
+                disabled={syncing || loading}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-crema-contorno bg-white px-3 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-60"
+                title="Importa da Arca solo le anagrafiche cliente (i fornitori sono esclusi)"
+              >
+                {syncing ? (
+                  <LoaderIcon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshIcon className="h-4 w-4" />
+                )}
+                {syncing ? "Sincronizzo…" : "Sincronizza Arca"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void carica()}
+                disabled={loading}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <LoaderIcon className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshIcon className="h-4 w-4" />
+                )}
+                Aggiorna
+              </button>
+            </>
           }
         />
+
+        {esitoSync && (
+          <div
+            role="status"
+            className="mb-4 rounded-control border border-stato-ok-bordo bg-stato-ok-bg p-3 text-sm font-medium text-stato-ok-testo"
+          >
+            {esitoSync}
+          </div>
+        )}
 
         <div className="mb-4 flex flex-wrap items-center gap-2">
           <form

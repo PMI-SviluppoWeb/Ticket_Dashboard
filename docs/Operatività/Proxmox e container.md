@@ -9,7 +9,7 @@ tags:
   - operativita
   - docker
   - proxmox
-verificato_al_commit: 8ba7d14
+verificato_al_commit: 2fd25fa
 created: 2026-11-30
 ---
 
@@ -194,6 +194,18 @@ l'avanzamento del ticket**. Vedi
 >   GitHub). La sola modifica env riattiva le email ma non aggiunge le novità.
 > - `APP_BASE_URL` deve essere l'indirizzo **raggiungibile dal cliente** (non
 >   `localhost`), altrimenti il link `/traccia/...` non si apre.
+
+### Sync clienti manuale (solo clienti)
+
+Dall'app: **Clienti → Sincronizza Arca** (solo admin), oppure dalla shell:
+
+```bash
+docker exec ticket-dashboard tsx scripts/sync-clienti.ts
+```
+
+L'import prende solo le anagrafiche con flag `cliente`; i fornitori puri non
+entrano e quelli già presenti vengono disattivati. Dettagli in
+[[Flussi/Sync clienti|Sync clienti]].
 
 ## 6. Verificare le env senza stampare le password
 

@@ -5,7 +5,7 @@ aliases:
 tags:
   - riferimento
   - area/clienti
-verificato_al_commit: 81b3f92
+verificato_al_commit: 2fd25fa
 created: 2026-07-01
 ---
 
@@ -136,6 +136,12 @@ Verificare che:
 
 - Lo script sync è in `lib/sync/` con struttura modulare
 - `sources/sql-server-source.ts` → sorgente SQL Server
-- `sources/api-source.ts` → sorgente API (da implementare)
+- `sources/api-source.ts` → sorgente API (implementata)
 - `sync-clienti.ts` → logica upsert che funziona con entrambe le sorgenti
 - Il cambio sorgente richiede solo modifiche alla configurazione e all'API source
+
+> [!important] Solo clienti, mai fornitori
+> `dbo_CF` contiene sia clienti sia fornitori. La sync usa
+> `$filter=cliente eq true` e scarta i fornitori puri
+> (`fornitore=true and cliente=false`). Vedi
+> [[Flussi/Sync clienti|Sync clienti]] e `lib/sync/filtri.ts`.

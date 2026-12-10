@@ -17,8 +17,10 @@ export async function startSyncClientiWorker(): Promise<void> {
     try {
       const esito = await syncClienti();
       console.log(
-        `[sync-clienti] ${esito.total} letti, ${esito.inserted} inseriti, ` +
-          `${esito.updated} aggiornati, ${esito.skipped} invariati, ${esito.errors.length} errori.`
+        `[sync-clienti] ${esito.total} clienti, ${esito.inserted} inseriti, ` +
+          `${esito.updated} aggiornati, ${esito.skipped} invariati, ` +
+          `${esito.fornitoriEsclusi} fornitori esclusi, ` +
+          `${esito.fornitoriDisattivati} fornitori disattivati, ${esito.errors.length} errori.`
       );
       for (const e of esito.errors.slice(0, 5)) console.error("[sync-clienti]", e);
     } catch (err) {
