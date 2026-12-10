@@ -1,7 +1,7 @@
 {
   "name": "ticket-dashboard-desktop",
   "productName": "Ticket Dashboard",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Client desktop Windows per Ticket Dashboard",
   "main": "main.js",
@@ -30,13 +30,16 @@
       "settings.js",
       "error.html",
       "error.js",
-      "build/icon.png"
+      "build/icon.png",
+      "build/badge.png"
     ],
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.png",

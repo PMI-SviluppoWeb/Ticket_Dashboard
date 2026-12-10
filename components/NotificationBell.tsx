@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BellIcon, CheckCircleIcon, TicketIcon } from "@/components/icons";
+import { getDesktopBridge, notificheDaMostrare } from "@/lib/desktop-bridge";
 import { usePolling } from "@/lib/usePolling";
 
 interface Notification {
@@ -22,6 +23,9 @@ export default function NotificationBell() {
   const panelRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const seqRef = useRef(0);
+  const visteRef = useRef<Set<string> | null>(null);
+  const caricatoRef = useRef(false);
+  const desktopAttivo = Boolean(getDesktopBridge());
 
   // Una sola funzione per entrambi i casi: l'endpoint restituisce elenco E
   // conteggio nella stessa risposta (una query in piu' ma un viaggio in meno),
@@ -31,9 +35,20 @@ export default function NotificationBell() {
     const seq = ++seqRef.current;
     try {
       const res = await fetch("/api/notifications");
-      if (!res.ok) return;
+      if (!res.ok) {
+        // Sessione scaduta o logout: il badge sulla taskbar non deve restare.
+        if (res.status === 401) getDesktopBridge()?.setBadge?.(0);
+        return;
+      }
       const data = await res.json();
       if (seq === seqRef.current) {
+        const desktop = getDesktopBridge();
+        // Primo giro: le notifiche gia' presenti non devono produrre toast.
+        if (!caricatoRef.current) {
+          caricatoRef.current = true;
+          visteRef.current = new Set(data.notifications.map((n: Notification) => n.id));
+          desktop?.setBadge?.(data.count);
+        }
         setNotifications(data.notifications);
         setCount(data.count);
       }
@@ -43,8 +58,10 @@ export default function NotificationBell() {
   }, []);
 
   // Poll ogni 30 s invece di 15: la campanella non e' un cruscotto, e ogni
-  // giro e' una query sul DB remoto. Si ferma a scheda nascosta.
-  usePolling(fetchNotifications, 30000);
+  // giro e' una query sul DB remoto. Nel browser si ferma a scheda nascosta;
+  // nel client desktop continua anche minimizzato, altrimenti badge e toast
+  // non arriverebbero finche' l'utente non riapre la finestra.
+  usePolling(fetchNotifications, 30000, true, desktopAttivo);
 
   // Apertura: un refresh immediato, ma senza spinner se l'elenco c'e' gia'.
   useEffect(() => {
@@ -52,6 +69,46 @@ export default function NotificationBell() {
     if (notifications.length === 0) setLoading(true);
     fetchNotifications().finally(() => setLoading(false));
   }, [open, fetchNotifications, notifications.length]);
+
+  // Il polling parte dopo 30 s: il primo fetch immediato serve a mostrare
+  // subito campanella e badge coerenti all'apertura dell'app.
+  useEffect(() => {
+    fetchNotifications();
+  }, [fetchNotifications]);
+
+  // Desktop: badge taskbar sempre allineato; toast solo per le notifiche
+  // davvero nuove (il primo caricamento non "suona" quelle vecchie).
+  useEffect(() => {
+    const desktop = getDesktopBridge();
+    if (!desktop) return;
+
+    desktop.setBadge?.(count);
+    const esito = notificheDaMostrare(visteRef.current, notifications);
+    visteRef.current = esito.viste;
+    if (esito.daMostrare.length === 0) return;
+
+    if (esito.daMostrare.length === 1) {
+      const n = esito.daMostrare[0];
+      desktop.notify?.({
+        titolo: n.titolo,
+        messaggio: n.messaggio,
+        ticketId: n.ticket_id,
+      });
+      return;
+    }
+
+    desktop.notify?.({
+      titolo: `${esito.daMostrare.length} nuove notifiche`,
+      messaggio: "Apri Ticket Dashboard per vederle",
+    });
+  }, [notifications, count]);
+
+  // Logout o smontaggio: il badge non deve restare appeso sulla taskbar.
+  useEffect(() => {
+    return () => {
+      getDesktopBridge()?.setBadge?.(0);
+    };
+  }, []);
 
   // Close on outside click and on Escape.
   // Escape non e' un extra: un pannello che si apre col mouse ma si chiude

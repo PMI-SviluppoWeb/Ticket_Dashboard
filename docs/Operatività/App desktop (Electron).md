@@ -7,7 +7,7 @@ aliases:
 tags:
   - operativita
   - desktop
-verificato_al_commit: 756d748
+verificato_al_commit: 8ba7d14
 created: 2026-12-07
 ---
 
@@ -64,11 +64,32 @@ In alternativa, l'installer si scarica dall'artefatto del workflow
 - Una sola istanza: un secondo avvio riporta in primo piano la finestra aperta.
 - Nessuna modalità offline e nessuna cache dei dati.
 
+## Notifiche desktop
+
+La campanella in alto a destra è la stessa dell'app web: pannello e badge
+funzionano anche nel client desktop.
+
+Con l'app aperta (anche minimizzata):
+
+- una notifica nuova produce un **toast di Windows** se la finestra non è in
+  primo piano;
+- la taskbar mostra un **pallino rosso** (overlay) e lampeggia finché non si
+  torna sull'app; il tooltip riporta il numero di notifiche non lette;
+- click sul toast → apre direttamente il ticket;
+- la campanella interroga il server ogni **30 s** e continua anche a finestra
+  minimizzata (`backgroundThrottling: false` e polling desktop dedicato).
+
+> [!warning] Solo ad app aperta
+> Ad app **chiusa** non arriva nulla: non c'è un processo in background. Per
+> ricevere le notifiche a client chiuso servirebbe una modalità tray/background
+> (non implementata). I toast richiedono l'app installata con la scorciatoia nel
+> menu Start; dalla build `win-unpacked` di sviluppo possono non comparire.
+
 ## Sicurezza
 
 - `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`.
 - Preload minimale: espone solo `getConfig`, `setServerUrl`, `retry`,
-  `openSettings`, `openExternal`.
+  `openSettings`, `openExternal`, `notify`, `setBadge`.
 - Navigazione consentita solo verso l'origine del server e i domini di
   autenticazione (Google/Microsoft); tutto il resto va nel browser.
 - Nessun accesso a file locali o a Node dalla pagina web.
@@ -98,6 +119,10 @@ Invoke-RestMethod http://127.0.0.1:9222/json
 Il target deve essere `http://192.168.0.29:3001/...` (login, oppure dashboard se
 la sessione è già attiva). Poi: login, apertura ticket, upload allegato, stampa
 rapportino.
+
+Per le notifiche: lascia la finestra in secondo piano (o minimizzata) e attendi
+una notifica nuova (max 30 s). Deve comparire il toast di Windows e il pallino
+sulla taskbar; il click sul toast apre il ticket.
 
 ## Collegamenti
 

@@ -7,4 +7,6 @@ contextBridge.exposeInMainWorld("ticketDesktop", {
   retry: () => ipcRenderer.invoke("app:retry"),
   openSettings: () => ipcRenderer.invoke("app:open-settings"),
   openExternal: (url) => ipcRenderer.invoke("app:open-external", url),
+  notify: (payload) => ipcRenderer.send("app:notify", payload),
+  setBadge: (count) => ipcRenderer.send("app:badge", count),
 });

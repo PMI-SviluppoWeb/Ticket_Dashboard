@@ -1,4 +1,14 @@
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain, session } = require("electron");
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  dialog,
+  shell,
+  ipcMain,
+  session,
+  Notification,
+  nativeImage,
+} = require("electron");
 const fs = require("fs");
 const path = require("path");
 
@@ -9,6 +19,9 @@ const APP_ID = "it.pmisviluppoweb.ticketdashboard";
 
 let mainWindow = null;
 let settingsWindow = null;
+let badgeIcon = null;
+let unreadBadge = 0;
+let ultimaNotifica = 0;
 
 function configPath() {
   return path.join(app.getPath("userData"), "config.json");
@@ -75,6 +88,77 @@ function apriEsterno(url) {
   }
 }
 
+function immagineBadge() {
+  if (!badgeIcon) {
+    badgeIcon = nativeImage.createFromPath(path.join(__dirname, "build", "badge.png"));
+  }
+  return badgeIcon;
+}
+
+// Badge non lette: su Windows e' l'overlay sulla taskbar (pallino rosso), su
+// macOS/Linux il badge nativo del launcher. Il conteggio vive anche fuori dalla
+// finestra: se la finestra viene ricreata, `createMainWindow` lo riapplica.
+function aggiornaBadge(valore) {
+  const numero = Number.isFinite(Number(valore))
+    ? Math.min(999, Math.max(0, Math.floor(Number(valore))))
+    : 0;
+  unreadBadge = numero;
+
+  if (process.platform === "darwin" || process.platform === "linux") {
+    app.setBadgeCount(numero);
+  }
+  if (process.platform !== "win32" || !mainWindow || mainWindow.isDestroyed()) return;
+
+  if (numero > 0) {
+    const icona = immagineBadge();
+    if (!icona.isEmpty()) {
+      mainWindow.setOverlayIcon(icona, `${numero} notifiche non lette`);
+    }
+  } else {
+    mainWindow.setOverlayIcon(null, "");
+  }
+}
+
+function mostraNotifica(payload) {
+  if (!payload || typeof payload !== "object") return;
+
+  // Se la finestra e' in primo piano l'utente vede gia' il badge in-app:
+  // evitiamo il doppio avviso.
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isFocused()) return;
+
+  // La pagina puo' essere compromessa: limite di frequenza e campi troncati.
+  const adesso = Date.now();
+  if (adesso - ultimaNotifica < 2000) return;
+  ultimaNotifica = adesso;
+
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(true);
+  if (!Notification.isSupported()) return;
+
+  const titolo = String(payload.titolo || "Ticket Dashboard").slice(0, 120);
+  const messaggio = String(payload.messaggio || "").slice(0, 300);
+  const ticketId = typeof payload.ticketId === "string" ? payload.ticketId : null;
+
+  const notifica = new Notification({
+    title: titolo,
+    body: messaggio,
+    icon: path.join(__dirname, "build", "icon.png"),
+  });
+
+  notifica.on("click", () => {
+    if (!mainWindow || mainWindow.isDestroyed()) return;
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+    if (ticketId) {
+      mainWindow.loadURL(
+        `${leggiConfig().serverUrl}/tickets/${encodeURIComponent(ticketId)}`
+      );
+    }
+  });
+
+  notifica.show();
+}
+
 function createMainWindow() {
   const { serverUrl } = leggiConfig();
 
@@ -91,10 +175,14 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Le notifiche devono continuare ad arrivare a finestra minimizzata:
+      // senza questo Chromium rallenta i timer in background.
+      backgroundThrottling: false,
     },
   });
 
   mainWindow.loadURL(serverUrl);
+  aggiornaBadge(unreadBadge);
 
   // target="_blank" interni restano nella stessa finestra; i popup di consenso
   // OAuth restano in Electron (condividono la sessione e il cookie di state);
@@ -139,6 +227,10 @@ function createMainWindow() {
       mainWindow.loadFile(path.join(__dirname, "error.html"));
     }
   );
+
+  mainWindow.on("focus", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.flashFrame(false);
+  });
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -254,6 +346,9 @@ ipcMain.handle("app:retry", () => {
 
 ipcMain.handle("app:open-settings", () => apriImpostazioni());
 ipcMain.handle("app:open-external", (_event, url) => apriEsterno(url));
+
+ipcMain.on("app:notify", (_event, payload) => mostraNotifica(payload));
+ipcMain.on("app:badge", (_event, count) => aggiornaBadge(count));
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
