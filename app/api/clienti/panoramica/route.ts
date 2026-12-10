@@ -13,12 +13,16 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q") ?? "";
-    const limitRaw = searchParams.get("limit");
-    const clienti = await listaClientiPanoramica({
+    const stato = searchParams.get("stato") ?? "";
+    const pagina = parseInt(searchParams.get("pagina") ?? "1", 10);
+    const paginaSize = parseInt(searchParams.get("paginaSize") ?? "25", 10);
+    const result = await listaClientiPanoramica({
       q,
-      limit: limitRaw ? parseInt(limitRaw, 10) : undefined,
+      stato,
+      pagina: Number.isNaN(pagina) ? 1 : pagina,
+      paginaSize: Number.isNaN(paginaSize) ? 25 : paginaSize,
     });
-    return NextResponse.json({ clienti });
+    return NextResponse.json(result);
   } catch (err) {
     console.error("GET /api/clienti/panoramica", err);
     return NextResponse.json({ error: "Errore interno del server." }, { status: 500 });

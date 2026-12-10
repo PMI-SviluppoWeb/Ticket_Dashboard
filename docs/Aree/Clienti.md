@@ -5,7 +5,7 @@ aliases:
   - Scheda 360
 tags:
   - area/clienti
-verificato_al_commit: 7bdef54
+verificato_al_commit: d7e9c97
 created: 2026-11-25
 ---
 
@@ -29,13 +29,19 @@ commerciali, questionari e inventario IT.
 Tab della scheda: **Panoramica**, **Questionari** (admin), **Inventario**
 (admin), **Ticket e ore**, **Progetti e rapportini**.
 
+L'**elenco clienti** è paginato (25 righe di default, selezionabile 25/50/100).
+La ricerca e il filtro stato sono **server-side su tutte le anagrafiche
+attive** — ragione sociale, referente, città, email, telefono, P.IVA e codice
+Arca — non solo sulle righe della pagina visibile. La risposta include
+`totale` e `daInviare` (clienti attivi senza codice Arca).
+
 ## API
 
 | Route | Metodi | Accesso |
 | --- | --- | --- |
 | `/api/clienti` | GET | autenticato (cache 120 s senza `q`) |
 | `/api/clienti/[id]` | GET | autenticato |
-| `/api/clienti/panoramica` | GET | admin |
+| `/api/clienti/panoramica` | GET | admin — paginata (`q`, `stato`, `pagina`, `paginaSize`) |
 | `/api/clienti/sync` | POST | admin — allineamento manuale da Arca (solo clienti) |
 | `/api/clienti/[id]/arca` | POST | admin — crea/aggiorna il cliente locale in Arca |
 | `/api/clienti/[id]/scheda` | GET | autenticato |

@@ -2,6 +2,7 @@ import "server-only";
 import { db } from "./db";
 import { registra } from "./registro";
 import type {
+  ClientiPanoramicaResult,
   ClienteCommerciale,
   ClienteCommercialeInput,
   ClientePanoramica,
@@ -208,62 +209,102 @@ interface PanoramicaRow {
   ultimo_questionario: string | null;
 }
 
-// Elenco clienti admin con le metriche che servono a decidere su chi
-// intervenire: ticket aperti, ore registrate, questionari compilati.
+// Elenco clienti admin paginato, con le metriche che servono a decidere su chi
+// intervenire: ticket aperti, ore registrate, questionari compilati. La ricerca
+// e il filtro stato girano su TUTTE le anagrafiche attive, non solo sulla
+// pagina visibile.
 export async function listaClientiPanoramica(opts?: {
   q?: string;
-  limit?: number;
-}): Promise<ClientePanoramica[]> {
+  stato?: string;
+  pagina?: number;
+  paginaSize?: number;
+}): Promise<ClientiPanoramicaResult> {
   const q = opts?.q?.trim();
-  const limit = Math.min(Math.max(opts?.limit ?? 300, 1), 500);
+  // `stato` arriva dalla UI come stringa: si valida contro l'enum.
+  const stato =
+    opts?.stato && STATI.includes(opts.stato as StatoClienteCommerciale)
+      ? opts.stato
+      : null;
+  const pagina = Math.max(1, Math.round(opts?.pagina ?? 1));
+  const paginaSize = Math.min(
+    100,
+    Math.max(1, Math.round(opts?.paginaSize ?? 25))
+  );
   const adesso = new Date().toISOString();
 
-  const rows = await db
-    .prepare(
-      `SELECT c.id, c.ragione_sociale, c.nome_contatto, c.email, c.telefono,
-              c.citta, c.provincia, c.arca_cd_cf,
-              cc.stato_cliente, cc.priorita_commerciale, cc.settore,
-              (
-                SELECT COUNT(*) FROM tickets t
-                WHERE t.eliminato_il IS NULL
-                  AND t.stato IN ('NUOVO','IN_CORSO')
-                  AND (t.cliente_id = c.id OR (t.cliente_id IS NULL AND t.cliente = c.ragione_sociale))
-              ) AS ticket_aperti,
-              (
-                SELECT COALESCE(SUM(
-                  (julianday(COALESCE(v.fine, @adesso)) - julianday(v.inizio)) * 1440
-                ), 0)
-                FROM voci_tempo v
-                WHERE v.ticket_id IN (
-                  SELECT t2.id FROM tickets t2
-                  WHERE t2.eliminato_il IS NULL
-                    AND (t2.cliente_id = c.id OR (t2.cliente_id IS NULL AND t2.cliente = c.ragione_sociale))
-                )
-              ) AS minuti,
-              (
-                SELECT COUNT(*) FROM questionari q
-                WHERE q.cliente_id = c.id AND q.stato = 'compilato'
-              ) AS questionari_compilati,
-              (
-                SELECT MAX(q.data_creazione) FROM questionari q
-                WHERE q.cliente_id = c.id
-              ) AS ultimo_questionario
-       FROM clienti c
-       LEFT JOIN clienti_commerciale cc ON cc.cliente_id = c.id
-       WHERE c.attivo = 1
-         AND (@q IS NULL OR lower(c.ragione_sociale) LIKE @q
-              OR lower(COALESCE(c.nome_contatto, '')) LIKE @q
-              OR lower(COALESCE(c.citta, '')) LIKE @q)
-       ORDER BY c.ragione_sociale
-       LIMIT @limit`
-    )
-    .all({
-      q: q ? `%${q.toLowerCase()}%` : null,
-      limit,
-      adesso,
-    });
+  const filtro = `
+    c.attivo = 1
+    AND (@q IS NULL OR lower(c.ragione_sociale) LIKE @q
+         OR lower(COALESCE(c.nome_contatto, '')) LIKE @q
+         OR lower(COALESCE(c.citta, '')) LIKE @q
+         OR lower(COALESCE(c.email, '')) LIKE @q
+         OR lower(COALESCE(c.telefono, '')) LIKE @q
+         OR lower(COALESCE(c.partita_iva, '')) LIKE @q
+         OR lower(COALESCE(c.arca_cd_cf, '')) LIKE @q)
+    AND (@stato IS NULL OR COALESCE(cc.stato_cliente, 'attivo') = @stato)
+  `;
+  const paramsFiltro = {
+    q: q ? `%${q.toLowerCase()}%` : null,
+    stato,
+  };
 
-  return (rows as unknown as PanoramicaRow[]).map((r) => ({
+  const [totaleRows, daInviareRows, rows] = await db.batchRead([
+    {
+      sql: `SELECT COUNT(*) AS n
+            FROM clienti c
+            LEFT JOIN clienti_commerciale cc ON cc.cliente_id = c.id
+            WHERE ${filtro}`,
+      params: paramsFiltro,
+    },
+    {
+      sql: `SELECT COUNT(*) AS n FROM clienti
+            WHERE attivo = 1 AND (arca_cd_cf IS NULL OR arca_cd_cf = '')`,
+      params: {},
+    },
+    {
+      sql: `SELECT c.id, c.ragione_sociale, c.nome_contatto, c.email, c.telefono,
+                   c.citta, c.provincia, c.arca_cd_cf,
+                   cc.stato_cliente, cc.priorita_commerciale, cc.settore,
+                   (
+                     SELECT COUNT(*) FROM tickets t
+                     WHERE t.eliminato_il IS NULL
+                       AND t.stato IN ('NUOVO','IN_CORSO')
+                       AND (t.cliente_id = c.id OR (t.cliente_id IS NULL AND t.cliente = c.ragione_sociale))
+                   ) AS ticket_aperti,
+                   (
+                     SELECT COALESCE(SUM(
+                       (julianday(COALESCE(v.fine, @adesso)) - julianday(v.inizio)) * 1440
+                     ), 0)
+                     FROM voci_tempo v
+                     WHERE v.ticket_id IN (
+                       SELECT t2.id FROM tickets t2
+                       WHERE t2.eliminato_il IS NULL
+                         AND (t2.cliente_id = c.id OR (t2.cliente_id IS NULL AND t2.cliente = c.ragione_sociale))
+                     )
+                   ) AS minuti,
+                   (
+                     SELECT COUNT(*) FROM questionari q
+                     WHERE q.cliente_id = c.id AND q.stato = 'compilato'
+                   ) AS questionari_compilati,
+                   (
+                     SELECT MAX(q.data_creazione) FROM questionari q
+                     WHERE q.cliente_id = c.id
+                   ) AS ultimo_questionario
+            FROM clienti c
+            LEFT JOIN clienti_commerciale cc ON cc.cliente_id = c.id
+            WHERE ${filtro}
+            ORDER BY c.ragione_sociale, c.id
+            LIMIT @limit OFFSET @offset`,
+      params: {
+        ...paramsFiltro,
+        adesso,
+        limit: paginaSize,
+        offset: (pagina - 1) * paginaSize,
+      },
+    },
+  ]);
+
+  const clienti = (rows as unknown as PanoramicaRow[]).map((r) => ({
     id: String(r.id),
     ragione_sociale: String(r.ragione_sociale),
     nome_contatto: r.nome_contatto,
@@ -286,4 +327,12 @@ export async function listaClientiPanoramica(opts?: {
     questionari_compilati: Number(r.questionari_compilati ?? 0),
     ultimo_questionario: r.ultimo_questionario,
   }));
+
+  return {
+    clienti,
+    totale: Number(totaleRows[0]?.n ?? 0),
+    pagina,
+    paginaSize,
+    daInviare: Number(daInviareRows[0]?.n ?? 0),
+  };
 }

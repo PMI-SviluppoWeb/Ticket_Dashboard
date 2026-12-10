@@ -64,6 +64,11 @@ export default function ClientiPage() {
   const isAdmin = operatore?.ruolo === "admin";
 
   const [clienti, setClienti] = useState<ClientePanoramica[]>([]);
+  const [totale, setTotale] = useState(0);
+  // Totale clienti attivi senza codice Arca, indipendente da filtri e pagina.
+  const [daInviare, setDaInviare] = useState(0);
+  const [pagina, setPagina] = useState(1);
+  const [paginaSize, setPaginaSize] = useState(25);
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState("");
   const [q, setQ] = useState("");
@@ -81,21 +86,37 @@ export default function ClientiPage() {
     try {
       const params = new URLSearchParams();
       if (cerca.trim()) params.set("q", cerca.trim());
+      if (filtroStato) params.set("stato", filtroStato);
+      params.set("pagina", String(pagina));
+      params.set("paginaSize", String(paginaSize));
       const res = await fetch(`/api/clienti/panoramica?${params.toString()}`, {
         cache: "no-store",
       });
       const data = (await res.json().catch(() => ({}))) as {
         clienti?: ClientePanoramica[];
+        totale?: number;
+        paginaSize?: number;
+        daInviare?: number;
         error?: string;
       };
       if (!res.ok) throw new Error(data.error ?? "Errore nel caricamento.");
+      const totaleRicevuto = data.totale ?? 0;
       setClienti(data.clienti ?? []);
+      setTotale(totaleRicevuto);
+      setDaInviare(data.daInviare ?? 0);
+      // Se un filtro ha ridotto i risultati, l'ultima pagina potrebbe non
+      // esistere più: si torna all'ultima valida.
+      const pagineMax = Math.max(
+        1,
+        Math.ceil(totaleRicevuto / (data.paginaSize ?? paginaSize))
+      );
+      if (pagina > pagineMax) setPagina(pagineMax);
     } catch (err) {
       setErrore(err instanceof Error ? err.message : "Errore nel caricamento.");
     } finally {
       setLoading(false);
     }
-  }, [cerca]);
+  }, [cerca, filtroStato, pagina, paginaSize]);
 
   useEffect(() => {
     if (isAdmin) void carica();
@@ -186,13 +207,12 @@ export default function ClientiPage() {
     [carica]
   );
 
-  // Invia in blocco tutti i clienti che non hanno ancora un codice Arca.
+  // Invia in blocco tutti i clienti attivi che non hanno ancora un codice Arca.
   const inviaTuttiAdArca = useCallback(async () => {
-    const daInviare = clienti.filter((c) => !c.arca_cd_cf);
-    if (daInviare.length === 0) return;
+    if (daInviare === 0) return;
     if (
       !window.confirm(
-        `Creare ${daInviare.length} clienti in Arca? Verranno consumati ${daInviare.length} codici cliente.`
+        `Creare ${daInviare} clienti in Arca? Verranno consumati ${daInviare} codici cliente.`
       )
     ) {
       return;
@@ -200,31 +220,32 @@ export default function ClientiPage() {
     setInvioArca("TUTTI");
     setErrore("");
     setEsitoArca("");
-    let inviati = 0;
-    const errori: string[] = [];
-    for (const cliente of daInviare) {
-      try {
-        const res = await fetch(`/api/clienti/${cliente.id}/arca`, {
-          method: "POST",
-        });
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) throw new Error(data.error ?? "errore");
-        inviati += 1;
-      } catch (err) {
-        errori.push(
-          `${cliente.ragione_sociale}: ${
-            err instanceof Error ? err.message : "errore"
-          }`
-        );
+    try {
+      const res = await fetch("/api/clienti/arca/nuovi", { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as {
+        totale?: number;
+        inviati?: number;
+        errori?: { cliente: string; errore: string }[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Invio ad Arca non riuscito.");
+      setEsitoArca(
+        `${data.inviati ?? 0} clienti inviati ad Arca su ${data.totale ?? daInviare}.`
+      );
+      if (data.errori && data.errori.length > 0) {
+        setErrore(data.errori.map((e) => `${e.cliente}: ${e.errore}`).join(" · "));
       }
+      await carica();
+    } catch (err) {
+      setErrore(
+        err instanceof Error ? err.message : "Invio ad Arca non riuscito."
+      );
+    } finally {
+      setInvioArca(null);
     }
-    setEsitoArca(`${inviati} clienti inviati ad Arca.`);
-    if (errori.length > 0) setErrore(errori.join(" · "));
-    await carica();
-    setInvioArca(null);
-  }, [clienti, carica]);
+  }, [daInviare, carica]);
 
-  const nonSincronizzati = clienti.filter((c) => !c.arca_cd_cf).length;
+  const pagine = Math.max(1, Math.ceil(totale / paginaSize));
 
   if (caricamento) {
     return (
@@ -256,20 +277,16 @@ export default function ClientiPage() {
     );
   }
 
-  const visibili = clienti.filter(
-    (c) => !filtroStato || c.stato_cliente === filtroStato
-  );
-
   return (
     <div className="flex-1 overflow-y-auto px-6 py-5">
       <div className="w-full">
         <PageHeader
           titolo="Clienti"
           sottotitolo="Anagrafica del database locale: i clienti senza codice Arca si inviano con «Invia ad Arca». La sincronizzazione importa solo i clienti (fornitori esclusi)."
-          conteggio={visibili.length}
+          conteggio={totale}
           azioni={
             <>
-              {nonSincronizzati > 0 && (
+              {daInviare > 0 && (
                 <button
                   type="button"
                   onClick={() => void inviaTuttiAdArca()}
@@ -282,7 +299,7 @@ export default function ClientiPage() {
                   ) : (
                     <SendIcon className="h-4 w-4" />
                   )}
-                  Invia ad Arca ({nonSincronizzati})
+                  Invia ad Arca ({daInviare})
                 </button>
               )}
               <button
@@ -339,6 +356,7 @@ export default function ClientiPage() {
             onSubmit={(e) => {
               e.preventDefault();
               setCerca(q);
+              setPagina(1);
             }}
             className="flex items-center gap-2"
           >
@@ -347,7 +365,7 @@ export default function ClientiPage() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Ragione sociale, referente, città…"
+                placeholder="Ragione sociale, referente, città, email, P.IVA…"
                 className="w-64 rounded-control border border-crema-contorno bg-white py-1.5 pl-8 pr-3 text-xs text-inchiostro placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
               />
             </div>
@@ -361,9 +379,10 @@ export default function ClientiPage() {
 
           <select
             value={filtroStato}
-            onChange={(e) =>
-              setFiltroStato(e.target.value as "" | StatoClienteCommerciale)
-            }
+            onChange={(e) => {
+              setFiltroStato(e.target.value as "" | StatoClienteCommerciale);
+              setPagina(1);
+            }}
             aria-label="Filtra per stato cliente"
             className="rounded-control border border-crema-contorno bg-white px-3 py-1.5 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
           >
@@ -389,13 +408,13 @@ export default function ClientiPage() {
           <SectionBar
             titolo="Elenco clienti"
             icona={UserIcon}
-            conteggio={visibili.length}
+            conteggio={totale}
           />
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <LoaderIcon className="h-6 w-6 animate-spin text-inchiostro" />
             </div>
-          ) : visibili.length === 0 ? (
+          ) : clienti.length === 0 ? (
             <p className="px-5 py-10 text-center text-sm text-caldo-testo">
               Nessun cliente trovato.
             </p>
@@ -414,7 +433,7 @@ export default function ClientiPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibili.map((c) => (
+                  {clienti.map((c) => (
                     <tr
                       key={c.id}
                       className="border-b border-crema-bordo transition-colors duration-200 last:border-0 hover:bg-crema-scuro"
@@ -507,6 +526,54 @@ export default function ClientiPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {totale > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-crema-bordo/70 px-4 py-2.5">
+              <div className="flex items-center gap-2 text-xs text-caldo-testo">
+                <label htmlFor="clienti-pagina-size">Righe</label>
+                <select
+                  id="clienti-pagina-size"
+                  value={paginaSize}
+                  onChange={(e) => {
+                    setPaginaSize(Number(e.target.value));
+                    setPagina(1);
+                  }}
+                  className="rounded-control border border-crema-contorno bg-white px-2 py-1 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                >
+                  {[25, 50, 100].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </select>
+                <span className="tabular">
+                  {(pagina - 1) * paginaSize + 1}–
+                  {Math.min(pagina * paginaSize, totale)} di {totale}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagina <= 1 || loading}
+                  onClick={() => setPagina((p) => Math.max(1, p - 1))}
+                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  ‹ Prec
+                </button>
+                <span className="tabular text-xs font-medium text-caldo-testo">
+                  Pagina {pagina} di {pagine}
+                </span>
+                <button
+                  type="button"
+                  disabled={pagina >= pagine || loading}
+                  onClick={() => setPagina((p) => Math.min(pagine, p + 1))}
+                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-xs font-semibold text-caldo-testo shadow-sm transition-colors duration-200 hover:bg-white hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Succ ›
+                </button>
+              </div>
             </div>
           )}
         </div>

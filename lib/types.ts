@@ -394,6 +394,16 @@ export interface ClienteCommercialeInput {
   note_commerciali?: string | null;
 }
 
+// Risposta paginata dell'elenco clienti admin. `daInviare` è il totale dei
+// clienti attivi senza codice Arca (indipendente da filtri e pagina).
+export interface ClientiPanoramicaResult {
+  clienti: ClientePanoramica[];
+  totale: number;
+  pagina: number;
+  paginaSize: number;
+  daInviare: number;
+}
+
 // Riga dell'elenco clienti admin (con metriche aggregate).
 export interface ClientePanoramica {
   id: string;
