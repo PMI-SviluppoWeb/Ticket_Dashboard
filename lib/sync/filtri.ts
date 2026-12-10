@@ -30,3 +30,12 @@ export function isClienteCf(record: RecordCf): boolean {
 export function isFornitoreSoloCf(record: RecordCf): boolean {
   return flagVero(record.fornitore) && !flagVero(record.cliente);
 }
+
+// Partita IVA confrontabile: maiuscola, solo lettere/cifre, senza prefisso
+// nazionale "IT". Arca la salva senza prefisso (es. "05616650650"), mentre
+// l'anagrafica locale può averla come "IT05616650650".
+export function normalizzaPartitaIva(valore: unknown): string {
+  if (valore === null || valore === undefined) return "";
+  const pulita = String(valore).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return pulita.startsWith("IT") ? pulita.slice(2) : pulita;
+}

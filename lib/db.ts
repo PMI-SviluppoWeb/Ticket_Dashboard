@@ -1024,6 +1024,8 @@ async function initSchema(): Promise<void> {
     // notifiche per ticket+destinatario.
     "CREATE INDEX IF NOT EXISTS idx_tickets_escalation ON tickets (stato, priorita, eliminato_il)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_escalation ON notifications (tipo, ticket_id, destinatario_id, data_creazione)",
+    // Link locale ↔ Arca: la sync cerca prima per codice Arca.
+    "CREATE INDEX IF NOT EXISTS idx_clienti_arca_cd_cf ON clienti (arca_cd_cf)",
   ];
   for (const sql of indiciAggiuntivi) {
     try {

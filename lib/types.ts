@@ -403,6 +403,8 @@ export interface ClientePanoramica {
   telefono: string | null;
   citta: string | null;
   provincia: string | null;
+  // Codice Arca (cd_cf). null = cliente solo locale, non ancora inviato.
+  arca_cd_cf: string | null;
   stato_cliente: StatoClienteCommerciale;
   priorita_commerciale: PrioritaCommerciale;
   settore: string | null;

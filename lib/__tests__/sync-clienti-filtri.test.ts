@@ -4,6 +4,7 @@ import {
   flagVero,
   isClienteCf,
   isFornitoreSoloCf,
+  normalizzaPartitaIva,
 } from "../sync/filtri";
 
 test("flagVero riconosce boolean, numeri e stringhe", () => {
@@ -31,4 +32,12 @@ test("il fornitore puro viene escluso, il cliente che è anche fornitore resta c
   assert.equal(isFornitoreSoloCf({ cliente: false, fornitore: true }), true);
   assert.equal(isFornitoreSoloCf({ cliente: true, fornitore: true }), false);
   assert.equal(isFornitoreSoloCf({ cliente: true, fornitore: false }), false);
+});
+
+test("normalizzaPartitaIva toglie prefisso IT e separatori", () => {
+  assert.equal(normalizzaPartitaIva("IT01234567890"), "01234567890");
+  assert.equal(normalizzaPartitaIva("012 345 678 90"), "01234567890");
+  assert.equal(normalizzaPartitaIva("it 05616650650"), "05616650650");
+  assert.equal(normalizzaPartitaIva(null), "");
+  assert.equal(normalizzaPartitaIva(undefined), "");
 });

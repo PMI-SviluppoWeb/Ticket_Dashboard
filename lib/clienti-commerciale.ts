@@ -198,6 +198,7 @@ interface PanoramicaRow {
   telefono: string | null;
   citta: string | null;
   provincia: string | null;
+  arca_cd_cf: string | null;
   stato_cliente: string | null;
   priorita_commerciale: string | null;
   settore: string | null;
@@ -220,7 +221,7 @@ export async function listaClientiPanoramica(opts?: {
   const rows = await db
     .prepare(
       `SELECT c.id, c.ragione_sociale, c.nome_contatto, c.email, c.telefono,
-              c.citta, c.provincia,
+              c.citta, c.provincia, c.arca_cd_cf,
               cc.stato_cliente, cc.priorita_commerciale, cc.settore,
               (
                 SELECT COUNT(*) FROM tickets t
@@ -270,6 +271,7 @@ export async function listaClientiPanoramica(opts?: {
     telefono: r.telefono,
     citta: r.citta,
     provincia: r.provincia,
+    arca_cd_cf: r.arca_cd_cf,
     stato_cliente: (STATI.includes(r.stato_cliente as StatoClienteCommerciale)
       ? r.stato_cliente
       : "attivo") as StatoClienteCommerciale,

@@ -5,7 +5,7 @@ tags:
   - auto
   - stato
 aggiornato: 2026-12-10
-commit: 781056d
+commit: 7bdef54
 ---
 
 
@@ -16,12 +16,12 @@ commit: 781056d
 
 | Voce | Valore |
 | --- | --- |
-| Ultimo commit di codice | `781056d` |
-| HEAD al momento della generazione | `781056d` |
+| Ultimo commit di codice | `7bdef54` |
+| HEAD al momento della generazione | `7bdef54` |
 | Data generazione | 2026-12-10 |
-| Grafo costruito al commit | `781056d5` (2026-12-10) |
-| Grafo | 3285 nodi · 8883 archi · 176 community |
-| Articoli wiki in `_grafo/` | 189 |
+| Grafo costruito al commit | `7bdef54f` (2026-12-10) |
+| Grafo | 3306 nodi · 8946 archi · 163 community |
+| Articoli wiki in `_grafo/` | 176 |
 | Note curate | 43 |
 | Link rotti | 0 |
 
@@ -29,47 +29,47 @@ commit: 781056d
 
 | Nota | Verificata al commit | Stato |
 | --- | --- | --- |
-| [[Aree/AI e Agenti|AI e Agenti]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Admin|Admin]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Knowledge|Knowledge]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Progetti|Progetti]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Questionario pubblico|Questionario pubblico]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Rapportini|Rapportini]] | `81b3f92` | ferma da 24 commit |
-| [[Aree/Report ore|Report ore]] | `81b3f92` | ferma da 24 commit |
-| [[Flussi/Chiusura e rapportino|Chiusura e rapportino]] | `81b3f92` | ferma da 24 commit |
-| [[Flussi/Email a ticket|Email a ticket]] | `81b3f92` | ferma da 24 commit |
-| [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] | `81b3f92` | ferma da 24 commit |
-| [[Glossario|Glossario]] | `81b3f92` | ferma da 24 commit |
-| [[Operatività/Setup locale|Setup locale]] | `81b3f92` | ferma da 24 commit |
-| [[hermes-api|hermes-api]] | `81b3f92` | ferma da 24 commit |
-| [[Operatività/Recuperare email non importate|Recuperare email non importate]] | `537f3a2` | ferma da 23 commit |
-| [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] | `4019b80` | ferma da 20 commit |
-| [[Architettura/Autenticazione e ruoli|Autenticazione e ruoli]] | `7bf03a3` | ferma da 5 commit |
-| [[Architettura/Pattern dati e API|Pattern dati e API]] | `756d748` | ferma da 5 commit |
-| [[Architettura/Stack e struttura|Stack e struttura]] | `756d748` | ferma da 5 commit |
-| [[Aree/Calendario|Calendario]] | `7bf03a3` | ferma da 5 commit |
-| [[Flussi/API macchina Hermes|API macchina Hermes]] | `7bf03a3` | ferma da 5 commit |
-| [[Flussi/Google Calendar|Google Calendar]] | `7bf03a3` | ferma da 5 commit |
-| [[Flussi/Import calendari|Import calendari]] | `7bf03a3` | ferma da 5 commit |
-| [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]] | `7bf03a3` | ferma da 5 commit |
-| [[Integrazioni/Google Calendar API (import)|Google Calendar API (import)]] | `7bf03a3` | ferma da 5 commit |
-| [[Modello dati/Panoramica e ER|Panoramica e ER]] | `7bf03a3` | ferma da 5 commit |
-| [[Operatività/Backup e ripristino|Backup e ripristino]] | `756d748` | ferma da 5 commit |
-| [[Operatività/Monitoraggio e health|Monitoraggio e health]] | `756d748` | ferma da 5 commit |
-| [[Operatività/Troubleshooting|Troubleshooting]] | `756d748` | ferma da 5 commit |
-| [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] | `8ba7d14` | ferma da 4 commit |
-| [[Aree/Email e Inbox|Email e Inbox]] | `8ba7d14` | ferma da 4 commit |
-| [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] | `8ba7d14` | ferma da 4 commit |
-| [[Operatività/Deploy Docker|Deploy Docker]] | `8ba7d14` | ferma da 4 commit |
-| [[Architettura/Runtime e processi|Runtime e processi]] | `c5fe416` | ferma da 2 commit |
-| [[Aree/Dashboard e Direzione|Dashboard e Direzione]] | `c5fe416` | ferma da 2 commit |
-| [[Aree/Ticket|Ticket]] | `c5fe416` | ferma da 2 commit |
-| [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] | `c5fe416` | ferma da 2 commit |
-| [[Aree/Clienti|Clienti]] | `2fd25fa` | ferma da 1 commit |
-| [[Flussi/Sync clienti|Sync clienti]] | `2fd25fa` | ferma da 1 commit |
-| [[MIGRAZIONE-API-ARCA|MIGRAZIONE-API-ARCA]] | `2fd25fa` | ferma da 1 commit |
-| [[Operatività/Proxmox e container|Proxmox e container]] | `2fd25fa` | ferma da 1 commit |
-| [[Operatività/App desktop (Electron)|App desktop (Electron)]] | `781056d` | allineata |
+| [[Aree/AI e Agenti|AI e Agenti]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Admin|Admin]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Knowledge|Knowledge]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Progetti|Progetti]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Questionario pubblico|Questionario pubblico]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Rapportini|Rapportini]] | `81b3f92` | ferma da 25 commit |
+| [[Aree/Report ore|Report ore]] | `81b3f92` | ferma da 25 commit |
+| [[Flussi/Chiusura e rapportino|Chiusura e rapportino]] | `81b3f92` | ferma da 25 commit |
+| [[Flussi/Email a ticket|Email a ticket]] | `81b3f92` | ferma da 25 commit |
+| [[Flussi/Proposta agente a progetto|Proposta agente a progetto]] | `81b3f92` | ferma da 25 commit |
+| [[Glossario|Glossario]] | `81b3f92` | ferma da 25 commit |
+| [[Operatività/Setup locale|Setup locale]] | `81b3f92` | ferma da 25 commit |
+| [[hermes-api|hermes-api]] | `81b3f92` | ferma da 25 commit |
+| [[Operatività/Recuperare email non importate|Recuperare email non importate]] | `537f3a2` | ferma da 24 commit |
+| [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] | `4019b80` | ferma da 21 commit |
+| [[Architettura/Autenticazione e ruoli|Autenticazione e ruoli]] | `7bf03a3` | ferma da 6 commit |
+| [[Architettura/Pattern dati e API|Pattern dati e API]] | `756d748` | ferma da 6 commit |
+| [[Architettura/Stack e struttura|Stack e struttura]] | `756d748` | ferma da 6 commit |
+| [[Aree/Calendario|Calendario]] | `7bf03a3` | ferma da 6 commit |
+| [[Flussi/API macchina Hermes|API macchina Hermes]] | `7bf03a3` | ferma da 6 commit |
+| [[Flussi/Google Calendar|Google Calendar]] | `7bf03a3` | ferma da 6 commit |
+| [[Flussi/Import calendari|Import calendari]] | `7bf03a3` | ferma da 6 commit |
+| [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]] | `7bf03a3` | ferma da 6 commit |
+| [[Integrazioni/Google Calendar API (import)|Google Calendar API (import)]] | `7bf03a3` | ferma da 6 commit |
+| [[Modello dati/Panoramica e ER|Panoramica e ER]] | `7bf03a3` | ferma da 6 commit |
+| [[Operatività/Backup e ripristino|Backup e ripristino]] | `756d748` | ferma da 6 commit |
+| [[Operatività/Monitoraggio e health|Monitoraggio e health]] | `756d748` | ferma da 6 commit |
+| [[Operatività/Troubleshooting|Troubleshooting]] | `756d748` | ferma da 6 commit |
+| [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] | `8ba7d14` | ferma da 5 commit |
+| [[Aree/Email e Inbox|Email e Inbox]] | `8ba7d14` | ferma da 5 commit |
+| [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] | `8ba7d14` | ferma da 5 commit |
+| [[Operatività/Deploy Docker|Deploy Docker]] | `8ba7d14` | ferma da 5 commit |
+| [[Architettura/Runtime e processi|Runtime e processi]] | `c5fe416` | ferma da 3 commit |
+| [[Aree/Dashboard e Direzione|Dashboard e Direzione]] | `c5fe416` | ferma da 3 commit |
+| [[Aree/Ticket|Ticket]] | `c5fe416` | ferma da 3 commit |
+| [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] | `c5fe416` | ferma da 3 commit |
+| [[MIGRAZIONE-API-ARCA|MIGRAZIONE-API-ARCA]] | `2fd25fa` | ferma da 2 commit |
+| [[Operatività/Proxmox e container|Proxmox e container]] | `2fd25fa` | ferma da 2 commit |
+| [[Operatività/App desktop (Electron)|App desktop (Electron)]] | `781056d` | ferma da 1 commit |
+| [[Aree/Clienti|Clienti]] | `7bdef54` | allineata |
+| [[Flussi/Sync clienti|Sync clienti]] | `7bdef54` | allineata |
 
 ### Note senza `verificato_al_commit`
 

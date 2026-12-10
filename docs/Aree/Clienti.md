@@ -5,7 +5,7 @@ aliases:
   - Scheda 360
 tags:
   - area/clienti
-verificato_al_commit: 2fd25fa
+verificato_al_commit: 7bdef54
 created: 2026-11-25
 ---
 
@@ -37,6 +37,7 @@ Tab della scheda: **Panoramica**, **Questionari** (admin), **Inventario**
 | `/api/clienti/[id]` | GET | autenticato |
 | `/api/clienti/panoramica` | GET | admin |
 | `/api/clienti/sync` | POST | admin — allineamento manuale da Arca (solo clienti) |
+| `/api/clienti/[id]/arca` | POST | admin — crea/aggiorna il cliente locale in Arca |
 | `/api/clienti/[id]/scheda` | GET | autenticato |
 | `/api/clienti/[id]/commerciale` | GET, PATCH | admin |
 | `/api/clienti/[id]/questionari` | GET, POST | admin |
@@ -50,7 +51,10 @@ Tab della scheda: **Panoramica**, **Questionari** (admin), **Inventario**
   metriche.
 - `lib/sync/config.ts` — sorgente `api` o `sql-server`, mappa campi Arca.
 - `lib/sync/filtri.ts` — distingue clienti e fornitori dai flag di `dbo_CF`.
-- `lib/sync/sync-clienti.ts` — upsert idempotente e disattivazione fornitori.
+- `lib/arca-clienti.ts` — scrittura su Arca: crea (codice libero) o aggiorna un
+  cliente e il suo contatto.
+- `lib/sync/sync-clienti.ts` — upsert idempotente, riconciliazione e
+  disattivazione fornitori.
 - `lib/sync/sources/api-source.ts` — API Arca `dbo_CF` + `dbo_CFContatto`
   (filtro server-side `cliente eq true`, paginazione OData).
 - `lib/sync/sources/sql-server-source.ts` — alternativa SQL Server.
@@ -72,6 +76,30 @@ presenti vengono messi `attivo=0` (soft-delete). Dettagli in
 Trigger:
 - worker/script automatico (`SYNC_CLIENTI_INTERVAL_MS`, default 6 h);
 - pulsante admin **Sincronizza Arca** in `/clienti` → `POST /api/clienti/sync`.
+
+### Invio dei clienti locali ad Arca
+
+L'elenco clienti mostra **tutte** le anagrafiche locali attive, anche quelle
+non ancora presenti in Arca. La colonna **Arca** dice:
+
+- **Sincronizzato** + codice `cd_cf`: il cliente è collegato; **Aggiorna**
+  invia le modifiche locali con `PATCH /dbo_CF('cd_cf')`;
+- **Da inviare**: il cliente esiste solo nel DB locale; **Invia** crea il
+  record in Arca.
+
+Il pulsante **Invia ad Arca (N)** in testata invia in blocco tutti i clienti
+senza codice. Per la creazione:
+
+- `GET /dbo_UnusedCodes_CFCli()` fornisce un codice `Cxxxxxx` libero;
+- `POST /dbo_CF` crea l'anagrafica (descrizione, indirizzo, CAP, provincia,
+  P.IVA, note);
+- se non ci sono contatti, viene creato un `dbo_CFContatto` di tipo
+  "Persona Fisica" con email/telefono locali;
+- il codice restituito viene salvato in `clienti.arca_cd_cf`.
+
+Alla sync successiva il cliente viene riconosciuto **prima** per
+`arca_cd_cf` (poi per `id`, P.IVA o ragione sociale), quindi non viene
+duplicato con l'`id_cf` numerico di Arca.
 
 ### Scheda 360
 
@@ -98,11 +126,17 @@ alimenta anche l'inventario IT. Vedi [[Aree/Questionario pubblico|Questionario p
 ## Punti d'attenzione
 
 > [!warning] Limiti noti
-> - La sync è **solo Arca → app**: non crea/modifica clienti su Arca e non
->   elimina i clienti scomparsi dalla sorgente.
+> - La sync automatica è **Arca → app**. La creazione/modifica su Arca è
+>   manuale (**Invia ad Arca**) e non elimina i clienti scomparsi dalla
+>   sorgente.
 > - La sync importa **solo le anagrafiche cliente**. Un record che è insieme
 >   cliente e fornitore resta cliente; un fornitore puro non entra e, se c'era
 >   già, viene disattivato (`attivo=0`), non cancellato.
+> - I clienti **solo locali** restano visibili: non vengono cancellati dalla
+>   sync. Per portarli in Arca serve l'azione esplicita **Invia ad Arca**
+>   (nessun invio automatico).
+> - La creazione in Arca consuma un codice `Cxxxxxx` reale: l'invio va fatto
+>   solo per clienti che devono davvero esistere nell'ERP.
 > - Il join anagrafica/contatti usa `cd_cf`, non `id_cf`.
 > - `clienti.id` è `id_cf`; il codice **`cd_cf`** usato da CreateDocEng è
 >   conservato in `clienti.arca_cd_cf` e popolato dalla sync. Se manca, i

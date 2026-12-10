@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-10
-commit: 781056d
+commit: 7bdef54
 ---
 
 
@@ -14,7 +14,7 @@ commit: 781056d
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (93). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (94). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -25,6 +25,7 @@ Moduli server/client di `lib/` (93). La descrizione e' il primo commento del fil
 | `lib/ai-provider.ts` | =========================================================================== Provider AI parametrico per l'esecuzione degli agenti.  Due backend con lo STESSO formato di risposta (OpenAI Chat Completions):   - "hermes"    → Hermes Agent (API server… |
 | `lib/allegati.ts` | Tipi di allegato ammessi e regole di visualizzazione.  Il MIME NON si prende mai dal client: un file .html dichiarato "image/png" verrebbe servito come immagine, ma alcuni browser lo annusano comunque come HTML ed eseguono lo script. Qui il tipo si deriva… |
 | `lib/api-cache.ts` | =========================================================================== Cache delle risposte GET, in memoria di scheda.  Perche' esiste: ogni pagina fa la propria `fetch` in `useEffect`, e tornare su una pagina gia' visitata significa rifare il giro… |
+| `lib/arca-clienti.ts` | =========================================================================== Scrittura anagrafica cliente sulla API pubblica Arca.  La sync automatica fa Arca → app. Questo modulo fa il verso opposto, su richiesta esplicita dell'admin: un cliente presente… |
 | `lib/arca-config.ts` | =========================================================================== Configurazione dell'integrazione Arca per i rapportini (documento V05).  La creazione avviene tramite la **API pubblica Arca** (header X-Api-Key): niente utente web ne' sessione.… |
 | `lib/arca-rapportini-client.ts` | =========================================================================== Client per la creazione del rapportino (documento V05) tramite la **API pubblica Arca** (header X-Api-Key), senza utente web ne' sessione.  Flusso verificato:   1) GET… |
 | `lib/arca-rapportini-payload.ts` | =========================================================================== Costruzione del payload CreateDocEng e lettura della risposta Arca.  Funzioni PURE: nessun accesso a env, DB o rete. Cosi' si possono testare senza credenziali e senza toccare… |

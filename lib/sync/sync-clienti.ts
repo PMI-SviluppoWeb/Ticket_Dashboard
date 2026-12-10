@@ -1,5 +1,6 @@
 import { syncConfig } from "./config";
 import { syncDb } from "./db";
+import { normalizzaPartitaIva } from "./filtri";
 import { fetchClientiFromApi } from "./sources/api-source";
 
 interface SyncResult {
@@ -40,11 +41,57 @@ function mapCliente(raw: Record<string, unknown>, id: string): Record<string, un
 }
 
 /**
- * Verifica se un cliente esiste già in Turso.
+ * Trova la riga locale da aggiornare, in ordine di fiducia:
+ *   1. `arca_cd_cf` (cliente creato dall'app e poi inviato ad Arca: l'id locale
+ *      resta CLI-xxx, non va duplicato con l'id_cf numerico);
+ *   2. `id` (id_cf) per gli import Arca storici;
+ *   3. partita IVA uguale su una riga senza codice Arca (riconcilia anagrafiche
+ *      locali preesistenti);
+ *   4. ragione sociale uguale su una riga senza codice Arca.
  */
-async function clienteExists(id: string): Promise<boolean> {
-  const row = await syncDb.prepare("SELECT id FROM clienti WHERE id = :id").get({ id });
-  return row !== undefined;
+async function trovaClienteEsistente(opts: {
+  id: string;
+  cdCf: string;
+  ragioneSociale: string;
+  partitaIva: string;
+}): Promise<string | null> {
+  if (opts.cdCf) {
+    const byArca = await syncDb
+      .prepare("SELECT id FROM clienti WHERE arca_cd_cf = :cd LIMIT 1")
+      .get({ cd: opts.cdCf });
+    if (byArca) return String(byArca.id);
+  }
+
+  const byId = await syncDb
+    .prepare("SELECT id FROM clienti WHERE id = :id LIMIT 1")
+    .get({ id: opts.id });
+  if (byId) return String(byId.id);
+
+  if (opts.partitaIva) {
+    const byPiva = await syncDb
+      .prepare(
+        `SELECT id FROM clienti
+         WHERE (arca_cd_cf IS NULL OR arca_cd_cf = '')
+           AND REPLACE(REPLACE(UPPER(COALESCE(partita_iva, '')), ' ', ''), 'IT', '') = :piva
+         LIMIT 1`
+      )
+      .get({ piva: opts.partitaIva });
+    if (byPiva) return String(byPiva.id);
+  }
+
+  if (opts.ragioneSociale) {
+    const byNome = await syncDb
+      .prepare(
+        `SELECT id FROM clienti
+         WHERE (arca_cd_cf IS NULL OR arca_cd_cf = '')
+           AND lower(trim(ragione_sociale)) = lower(trim(:nome))
+         LIMIT 1`
+      )
+      .get({ nome: opts.ragioneSociale });
+    if (byNome) return String(byNome.id);
+  }
+
+  return null;
 }
 
 /**
@@ -181,11 +228,19 @@ async function eseguiSyncClienti(): Promise<SyncResult> {
 
       const id = String(rawId).trim();
       const cliente = mapCliente(raw, id);
+      const cdCf = String(raw.cd_cf ?? "").trim();
+      const ragioneSociale = String(raw.descrizione ?? "").trim();
+      const partitaIva = normalizzaPartitaIva(raw.partitaiva);
 
       try {
-        const exists = await clienteExists(id);
-        if (exists) {
-          await updateCliente(id, cliente);
+        const esistente = await trovaClienteEsistente({
+          id,
+          cdCf,
+          ragioneSociale,
+          partitaIva,
+        });
+        if (esistente) {
+          await updateCliente(esistente, cliente);
           result.updated++;
         } else {
           await insertCliente(cliente);

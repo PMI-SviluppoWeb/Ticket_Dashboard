@@ -5,7 +5,7 @@ aliases:
   - Arca sync
 tags:
   - flusso
-verificato_al_commit: 2fd25fa
+verificato_al_commit: 7bdef54
 created: 2026-11-25
 ---
 
@@ -56,7 +56,9 @@ comunque in locale (`isClienteCf`): il risultato non cambia.
    - GET paginato di `dbo_CFContatto` (nome, cellulare, cellulare2, email).
 3. I contatti sono uniti per **`cd_cf`** (non `id_cf`), con priorità al
    contatto che ha un cellulare.
-4. `mapCliente` normalizza i campi; `clienteExists` → INSERT o UPDATE.
+4. `mapCliente` normalizza i campi; la riga esistente si cerca in quest'ordine:
+   `arca_cd_cf`, `id` (id_cf), partita IVA, ragione sociale. Il primo match
+   viene aggiornato, altrimenti INSERT.
 5. `disattivaFornitori` mette `attivo=0` ai fornitori già presenti in
    `clienti` (soft-delete: ticket e progetti che li citano continuano a
    funzionare, ma spariscono dagli elenchi).
@@ -74,10 +76,30 @@ fornitori disattivati.
 | Pulsante admin | `/clienti` → **Sincronizza Arca** → `POST /api/clienti/sync` | su richiesta |
 | Manuale server | `docker exec ticket-dashboard tsx scripts/sync-clienti.ts` | su richiesta |
 
+## Invio dei clienti locali ad Arca
+
+La sync automatica è **Arca → app**. Il verso opposto è esplicito, dal pulsante
+admin **Invia ad Arca** in `/clienti` (singolo cliente) o **Invia ad Arca (N)**
+(in blocco). Endpoint: `POST /api/clienti/[id]/arca` → `lib/arca-clienti.ts`.
+
+- Cliente senza `arca_cd_cf`: `GET /dbo_UnusedCodes_CFCli()` per un codice
+  `Cxxxxxx` libero, poi `POST /dbo_CF` con descrizione, indirizzo, CAP,
+  provincia, P.IVA e note.
+- Cliente con `arca_cd_cf`: `PATCH /dbo_CF('cd_cf')` con i dati locali.
+- Contatto: se il cliente non ne ha già uno, `POST /dbo_CFContatto`
+  (tipo "Persona Fisica") con nome, email e telefono locali.
+- Il codice restituito viene salvato in `clienti.arca_cd_cf`.
+
+Alla sync successiva il record viene trovato per `arca_cd_cf` e aggiornato
+**in place**: il cliente creato dall'app non viene duplicato con l'`id_cf`
+numerico di Arca. La riconciliazione per partita IVA/ragione sociale collega
+anche eventuali righe locali preesistenti alla stessa anagrafica Arca.
+
 ## Cosa NON fa
 
-> [!warning] Solo import
-> - Non crea/modifica clienti su Arca.
+> [!warning] Solo import automatico
+> - L'invio ad Arca **non è automatico**: richiede l'azione esplicita
+>   dell'admin (consuma un codice cliente reale).
 > - Non elimina i clienti scomparsi dalla sorgente.
 > - Non tocca dati commerciali (`clienti_commerciale`) né questionari.
 > - Non cancella i fornitori già importati: li disattiva (`attivo=0`), così i

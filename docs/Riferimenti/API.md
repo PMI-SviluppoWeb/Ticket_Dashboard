@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-10
-commit: 781056d
+commit: 7bdef54
 ---
 
 
@@ -14,7 +14,7 @@ commit: 781056d
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (102). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (103). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -57,6 +57,7 @@ Route HTTP dell'app (102). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/chiavi-api/[id] | DELETE | `app/api/chiavi-api/[id]/route.ts` |
 | /api/clienti | GET | `app/api/clienti/route.ts` |
 | /api/clienti/[id] | GET | `app/api/clienti/[id]/route.ts` |
+| /api/clienti/[id]/arca | POST | `app/api/clienti/[id]/arca/route.ts` |
 | /api/clienti/[id]/commerciale | GET, PATCH | `app/api/clienti/[id]/commerciale/route.ts` |
 | /api/clienti/[id]/questionari | GET, POST | `app/api/clienti/[id]/questionari/route.ts` |
 | /api/clienti/[id]/questionari/[questionarioId] | DELETE | `app/api/clienti/[id]/questionari/[questionarioId]/route.ts` |

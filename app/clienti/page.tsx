@@ -10,6 +10,7 @@ import {
   LockClosedIcon,
   RefreshIcon,
   SearchIcon,
+  SendIcon,
   UserIcon,
 } from "@/components/icons";
 import type {
@@ -70,6 +71,9 @@ export default function ClientiPage() {
   const [filtroStato, setFiltroStato] = useState<"" | StatoClienteCommerciale>("");
   const [syncing, setSyncing] = useState(false);
   const [esitoSync, setEsitoSync] = useState("");
+  // id del cliente in invio, oppure "TUTTI" per l'invio massivo.
+  const [invioArca, setInvioArca] = useState<string | null>(null);
+  const [esitoArca, setEsitoArca] = useState("");
 
   const carica = useCallback(async () => {
     setLoading(true);
@@ -139,6 +143,89 @@ export default function ClientiPage() {
     }
   }, [carica]);
 
+  // Invia un singolo cliente locale ad Arca: crea se non ha ancora un cd_cf,
+  // aggiorna (PATCH) se è già collegato.
+  const inviaClienteAdArca = useCallback(
+    async (cliente: ClientePanoramica) => {
+      const azione = cliente.arca_cd_cf ? "Aggiornare" : "Creare";
+      if (
+        !window.confirm(
+          `${azione} «${cliente.ragione_sociale}» in Arca?`
+        )
+      ) {
+        return;
+      }
+      setInvioArca(cliente.id);
+      setErrore("");
+      setEsitoArca("");
+      try {
+        const res = await fetch(`/api/clienti/${cliente.id}/arca`, {
+          method: "POST",
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          cd_cf?: string;
+          avviso?: string | null;
+          error?: string;
+        };
+        if (!res.ok) {
+          throw new Error(data.error ?? "Invio ad Arca non riuscito.");
+        }
+        setEsitoArca(
+          `${cliente.ragione_sociale} inviato ad Arca: ${data.cd_cf}` +
+            (data.avviso ? `. Avviso: ${data.avviso}` : ".")
+        );
+        await carica();
+      } catch (err) {
+        setErrore(
+          err instanceof Error ? err.message : "Invio ad Arca non riuscito."
+        );
+      } finally {
+        setInvioArca(null);
+      }
+    },
+    [carica]
+  );
+
+  // Invia in blocco tutti i clienti che non hanno ancora un codice Arca.
+  const inviaTuttiAdArca = useCallback(async () => {
+    const daInviare = clienti.filter((c) => !c.arca_cd_cf);
+    if (daInviare.length === 0) return;
+    if (
+      !window.confirm(
+        `Creare ${daInviare.length} clienti in Arca? Verranno consumati ${daInviare.length} codici cliente.`
+      )
+    ) {
+      return;
+    }
+    setInvioArca("TUTTI");
+    setErrore("");
+    setEsitoArca("");
+    let inviati = 0;
+    const errori: string[] = [];
+    for (const cliente of daInviare) {
+      try {
+        const res = await fetch(`/api/clienti/${cliente.id}/arca`, {
+          method: "POST",
+        });
+        const data = (await res.json().catch(() => ({}))) as { error?: string };
+        if (!res.ok) throw new Error(data.error ?? "errore");
+        inviati += 1;
+      } catch (err) {
+        errori.push(
+          `${cliente.ragione_sociale}: ${
+            err instanceof Error ? err.message : "errore"
+          }`
+        );
+      }
+    }
+    setEsitoArca(`${inviati} clienti inviati ad Arca.`);
+    if (errori.length > 0) setErrore(errori.join(" · "));
+    await carica();
+    setInvioArca(null);
+  }, [clienti, carica]);
+
+  const nonSincronizzati = clienti.filter((c) => !c.arca_cd_cf).length;
+
   if (caricamento) {
     return (
       <div className="flex flex-1 items-center justify-center">
@@ -178,14 +265,30 @@ export default function ClientiPage() {
       <div className="w-full">
         <PageHeader
           titolo="Clienti"
-          sottotitolo="Scheda commerciale, questionari e lavoro svolto. L'anagrafica resta quella sincronizzata da Arca."
+          sottotitolo="Anagrafica del database locale: i clienti senza codice Arca si inviano con «Invia ad Arca». La sincronizzazione importa solo i clienti (fornitori esclusi)."
           conteggio={visibili.length}
           azioni={
             <>
+              {nonSincronizzati > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void inviaTuttiAdArca()}
+                  disabled={invioArca !== null || syncing || loading}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-stato-attesa-bordo bg-stato-attesa-bg px-3 py-2 text-xs font-semibold text-stato-attesa-testo transition-colors duration-200 hover:bg-stato-attesa-bg/70 disabled:cursor-not-allowed disabled:opacity-60"
+                  title="Crea in Arca tutti i clienti locali che non hanno ancora un codice"
+                >
+                  {invioArca === "TUTTI" ? (
+                    <LoaderIcon className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <SendIcon className="h-4 w-4" />
+                  )}
+                  Invia ad Arca ({nonSincronizzati})
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void sincronizzaArca()}
-                disabled={syncing || loading}
+                disabled={syncing || loading || invioArca !== null}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-control border border-crema-contorno bg-white px-3 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-60"
                 title="Importa da Arca solo le anagrafiche cliente (i fornitori sono esclusi)"
               >
@@ -219,6 +322,15 @@ export default function ClientiPage() {
             className="mb-4 rounded-control border border-stato-ok-bordo bg-stato-ok-bg p-3 text-sm font-medium text-stato-ok-testo"
           >
             {esitoSync}
+          </div>
+        )}
+
+        {esitoArca && (
+          <div
+            role="status"
+            className="mb-4 rounded-control border border-stato-ok-bordo bg-stato-ok-bg p-3 text-sm font-medium text-stato-ok-testo"
+          >
+            {esitoArca}
           </div>
         )}
 
@@ -293,6 +405,7 @@ export default function ClientiPage() {
                 <thead>
                   <tr className="border-b border-crema-bordo bg-crema-scuro text-[11px] uppercase tracking-wide text-caldo-testo">
                     <th className="px-5 py-3 font-medium">Cliente</th>
+                    <th className="px-5 py-3 font-medium">Arca</th>
                     <th className="px-5 py-3 font-medium">Stato</th>
                     <th className="px-5 py-3 text-right font-medium">Ticket aperti</th>
                     <th className="px-5 py-3 text-right font-medium">Ore</th>
@@ -316,6 +429,54 @@ export default function ClientiPage() {
                         <p className="mt-0.5 text-[11px] text-caldo-testo">
                           {[c.nome_contatto, c.citta].filter(Boolean).join(" · ") || "—"}
                         </p>
+                      </td>
+                      <td className="px-5 py-3">
+                        {c.arca_cd_cf ? (
+                          <div className="flex flex-col items-start gap-1">
+                            <span className="inline-flex items-center rounded-full border border-stato-ok-bordo bg-stato-ok-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stato-ok-testo">
+                              Sincronizzato
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <span className="tabular text-[10px] text-caldo-testo">
+                                {c.arca_cd_cf}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => void inviaClienteAdArca(c)}
+                                disabled={invioArca !== null || syncing}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-control border border-crema-contorno bg-white px-1.5 py-0.5 text-[10px] font-medium text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                                title="Aggiorna questo cliente in Arca con i dati locali"
+                              >
+                                {invioArca === c.id ? (
+                                  <LoaderIcon className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <RefreshIcon className="h-3 w-3" />
+                                )}
+                                Aggiorna
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col items-start gap-1">
+                            <span className="inline-flex items-center rounded-full border border-stato-attesa-bordo bg-stato-attesa-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-stato-attesa-testo">
+                              Da inviare
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => void inviaClienteAdArca(c)}
+                              disabled={invioArca !== null || syncing}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-control border border-stato-attesa-bordo bg-white px-1.5 py-0.5 text-[10px] font-semibold text-stato-attesa-testo transition-colors duration-200 hover:bg-stato-attesa-bg disabled:cursor-not-allowed disabled:opacity-60"
+                              title="Crea questo cliente in Arca"
+                            >
+                              {invioArca === c.id ? (
+                                <LoaderIcon className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <SendIcon className="h-3 w-3" />
+                              )}
+                              Invia
+                            </button>
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-3">
                         <span
