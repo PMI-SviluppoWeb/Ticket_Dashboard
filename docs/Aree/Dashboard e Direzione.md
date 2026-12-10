@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 7bf03a3
+verificato_al_commit: c5fe416
 created: 2026-11-25
 ---
 
@@ -30,11 +30,15 @@ Tre viste diverse, spesso confuse tra loro:
 - Hero con saluto e KPI animati (`components/dashboard/HeroSintesi.tsx`,
   `Contatore.tsx`), poi i quattro pannelli in griglia: ticket, calendario,
   inbox, task.
+- **Pannello critico** (`components/dashboard/PannelloCritico.tsx`) sopra la
+  griglia: elenca i ticket prioritari assegnati all'operatore che sono in
+  scadenza o oltre la scadenza di risoluzione SLA, con link diretto. Vedi
+  [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]].
 - Aggiornamento periodico con `usePolling`.
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.
-- KPI: ticket miei/tutti, task in scadenza/ritardo, progetti attivi, minuti
-  oggi/settimana.
+- KPI: ticket miei/tutti (con conteggio `critici`), task in scadenza/ritardo,
+  progetti attivi, minuti oggi/settimana.
 - La lista team è separata e admin-only.
 
 ## Direzione
@@ -76,4 +80,5 @@ Tre viste diverse, spesso confuse tra loro:
 ## Collegamenti
 
 - [[Aree/Ticket|Ticket]] · [[Aree/Report ore|Report ore]] · [[Aree/Email e Inbox|Email e Inbox]]
+- [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]]
 - [[Architettura/Autenticazione e ruoli|Autenticazione e ruoli]]

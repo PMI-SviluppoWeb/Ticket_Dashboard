@@ -895,9 +895,26 @@ export interface TempoDashboard {
   minuti_settimana: number;
 }
 
+// Ticket prioritario assegnato all'operatore, vicino o oltre la scadenza di
+// risoluzione SLA. Serve al pannello "Da risolvere" della dashboard.
+export interface TicketCriticoDashboard {
+  id: string;
+  numero: string;
+  cliente: string;
+  sommario: string;
+  priorita: Priorita;
+  stato: StatoTicket;
+  operatore: string | null;
+  sla: "scaduto" | "in_scadenza";
+  // Minuti lavorativi oltre la scadenza di risoluzione (null se non scaduto).
+  oltre_minuti: number | null;
+  // Istante ISO della scadenza di risoluzione.
+  scadenza: string | null;
+}
+
 export interface DashboardSintesi {
   ticket: {
-    miei: { aperti: number; nuovi: number; in_corso: number };
+    miei: { aperti: number; nuovi: number; in_corso: number; critici: number };
     tutti: { aperti: number; nuovi: number; in_corso: number; da_prendere: number };
   };
   task_miei: { in_scadenza: number; in_ritardo: number };
@@ -973,6 +990,8 @@ export interface DashboardData {
   // Tutte le mie task aperte (assegnate o con me tra i collaboratori),
   // comprese quelle senza scadenza. Il team si carica a parte, solo admin.
   mie_task: TaskScadenzaDashboard[];
+  // Ticket ad alta priorità assegnati a me, in scadenza o oltre SLA.
+  ticket_critici: TicketCriticoDashboard[];
 }
 
 // ---------------------------------------------------------------------------

@@ -4,6 +4,7 @@ import { startImapWorker } from "../lib/imap-worker";
 import { startGmailWorker } from "../lib/gmail-worker";
 import { startSyncClientiWorker } from "../lib/sync-worker";
 import { startCalendarioWorker } from "../lib/calendario-worker";
+import { startEscalationWorker } from "../lib/escalation";
 import { avviaBattitoWorker } from "../lib/worker-heartbeat";
 
 // Carica variabili d'ambiente da .env.local
@@ -31,6 +32,7 @@ console.log(`  ENCRYPTION_KEY: ${process.env.ENCRYPTION_KEY ? "configurata" : "(
 console.log(`  OAuth Gmail: ${process.env.GOOGLE_GMAIL_CLIENT_ID ? "configurato" : "(non configurato - il collegamento nuovi account non funzionerà)"}`);
 console.log(`  OpenRouter: ${process.env.OPENROUTER_API_KEY ? "configurato" : "(non configurato - fallback regex)"}`);
 console.log(`  Poll interval calendari: ${process.env.CALENDARIO_POLL_INTERVAL_MS ?? "900000"}ms`);
+console.log(`  Escalation ticket: ${process.env.ESCALATION_POLL_INTERVAL_MS ?? "900000"}ms (priorità ${process.env.ESCALATION_PRIORITA ?? "ALTA"})`);
 console.log("=================================");
 
 // I due worker girano nello stesso processo con i rispettivi setInterval:
@@ -42,6 +44,7 @@ Promise.all([
   startGmailWorker(),
   startSyncClientiWorker(),
   startCalendarioWorker(),
+  startEscalationWorker(),
 ]).catch((err) => {
   console.error("Errore fatale nell'avvio dei worker:", err);
   process.exit(1);

@@ -109,6 +109,20 @@ una riga in `email_log` e il pulsante "Segui l'avanzamento" con link
 `APP_BASE_URL/traccia/<token>`. Vedi
 [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]].
 
+### Escalation ticket prioritari
+
+Il worker notifica l'operatore quando un ticket `IN_CORSO` prioritario è vicino
+o oltre la scadenza di risoluzione SLA. Opzionali:
+
+```env
+# ESCALATION_PRIORITA=ALTA
+# ESCALATION_POLL_INTERVAL_MS=900000
+# ESCALATION_RIPETI_ORE=12
+```
+
+La soglia vera (minuti di risoluzione per priorità) si configura in
+**Admin → SLA**. Dettagli in [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]].
+
 ## Comandi utili
 
 ```powershell

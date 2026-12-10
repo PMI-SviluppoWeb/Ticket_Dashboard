@@ -1,10 +1,15 @@
 import "server-only";
 import { db } from "./db";
+import { memo } from "./cache";
+import { getConfigSla } from "./sla-config";
+import { inScadenza, minutiLavorativiTra, valutaSla } from "./sla";
+import { prioritaEscalation } from "./escalation";
 import type {
   DashboardData,
   DashboardSintesi,
   TaskScadenzaDashboard,
   TempoDashboard,
+  TicketCriticoDashboard,
 } from "./types";
 
 // ===========================================================================
@@ -152,6 +157,23 @@ function testo(v: unknown): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
+// Date del dominio in due formati (ISO strutturato e "gg/mm/aaaa, hh:mm").
+function dataMs(valore: string | null): number | null {
+  if (!valore) return null;
+  const iso = Date.parse(valore);
+  if (Number.isFinite(iso)) return iso;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/.exec(valore);
+  if (!m) return null;
+  const [, giorno, mese, anno, ora = "0", minuto = "0"] = m;
+  return new Date(
+    Number(anno),
+    Number(mese) - 1,
+    Number(giorno),
+    Number(ora),
+    Number(minuto)
+  ).getTime();
+}
+
 type Riga = Record<string, unknown>;
 
 // "Questa task e' mia": assegnatario OPPURE uno dei collaboratori.
@@ -205,6 +227,7 @@ export async function caricaDashboard(
     progettoCountRows,
     oggiRows,
     settimanaRows,
+    ticketCriticiRows,
   ] = await db.batchRead([
     // 0 — Identità. Se l'id dell'header non esiste più, la route risponde 401.
     {
@@ -312,6 +335,27 @@ export async function caricaDashboard(
             GROUP BY v.operatore_id, v.operatore`,
       params: { dal: c.settimanaInizioIso, al: c.adessoIso },
     },
+
+    // 9 — I miei ticket prioritari in scadenza o oltre SLA. Il calcolo vero
+    // (minuti lavorativi) resta in JS: qui si filtra solo per stato e priorità
+    // configurata, così la query usa gli indici e non trascina tutti i ticket.
+    {
+      sql: `SELECT t.id, t.numero, t.cliente, t.sommario_problema, t.priorita, t.stato,
+                   t.operatore, t.creato_il, t.preso_in_carico_il, t.chiuso_il,
+                   t.data_creazione
+            FROM tickets t
+            WHERE t.stato = 'IN_CORSO'
+              AND t.eliminato_il IS NULL
+              AND t.priorita IN (SELECT value FROM json_each(@priorita))
+              AND (t.operatore_id = @operatore_id
+                   OR t.operatore = (SELECT nome FROM operatori WHERE id = @operatore_id))
+            ORDER BY t.data_creazione ASC
+            LIMIT 50`,
+      params: {
+        ...paramsOperatore,
+        priorita: JSON.stringify(prioritaEscalation()),
+      },
+    },
   ]);
 
   const operatore = operatori[0] as
@@ -338,12 +382,60 @@ export async function caricaDashboard(
     minuti_settimana: somma(settimanaRows as Riga[]),
   };
 
+  const cfgSla = await memo("sla_config", 60_000, getConfigSla);
+  const adessoMs = Date.parse(c.adessoIso);
+  const ticketCritici: TicketCriticoDashboard[] = [];
+  for (const r of ticketCriticiRows as Riga[]) {
+    const creato = dataMs(testo(r.creato_il));
+    if (creato === null) continue;
+    const preso = dataMs(testo(r.preso_in_carico_il));
+    const esito = valutaSla(
+      {
+        id: String(r.id),
+        numero: String(r.numero ?? ""),
+        priorita: r.priorita as TicketCriticoDashboard["priorita"],
+        stato: String(r.stato),
+        creatoIl: new Date(creato).toISOString(),
+        presoIl: preso !== null ? new Date(preso).toISOString() : null,
+        chiusoIl: null,
+      },
+      cfgSla,
+      adessoMs
+    );
+    if (!esito) continue;
+    const scaduto = esito.risoluzioneScaduta;
+    const vicino = inScadenza(esito, adessoMs, 120);
+    if (!scaduto && !vicino) continue;
+    ticketCritici.push({
+      id: String(r.id),
+      numero: String(r.numero ?? ""),
+      cliente: String(r.cliente ?? ""),
+      sommario: String(r.sommario_problema ?? ""),
+      priorita: r.priorita as TicketCriticoDashboard["priorita"],
+      stato: r.stato as TicketCriticoDashboard["stato"],
+      operatore: testo(r.operatore),
+      sla: scaduto ? "scaduto" : "in_scadenza",
+      oltre_minuti:
+        scaduto && esito.scadenzaRisoluzione !== null
+          ? Math.max(
+              0,
+              minutiLavorativiTra(esito.scadenzaRisoluzione, adessoMs, cfgSla)
+            )
+          : null,
+      scadenza:
+        esito.scadenzaRisoluzione !== null
+          ? new Date(esito.scadenzaRisoluzione).toISOString()
+          : null,
+    });
+  }
+
   const sintesi: DashboardSintesi = {
     ticket: {
       miei: {
         aperti: num(tk.miei_aperti),
         nuovi: num(tk.miei_nuovi),
         in_corso: num(tk.miei_in_corso),
+        critici: ticketCritici.length,
       },
       tutti: {
         aperti: num(tk.tutti_aperti),
@@ -367,6 +459,7 @@ export async function caricaDashboard(
     generato_il: c.adessoIso,
     sintesi,
     mie_task: mieTask,
+    ticket_critici: ticketCritici,
   };
 }
 

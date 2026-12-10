@@ -26,6 +26,7 @@ export default function HeroSintesi({ sintesi, generatoIl, caricamento, nome }: 
   const mieiAperti = s?.ticket.miei.aperti ?? 0;
   const mieiNuovi = s?.ticket.miei.nuovi ?? 0;
   const mieiInCorso = s?.ticket.miei.in_corso ?? 0;
+  const mieiCritici = s?.ticket.miei.critici ?? 0;
 
   const oggi = new Date().toLocaleDateString("it-IT", {
     weekday: "long",
@@ -43,6 +44,8 @@ export default function HeroSintesi({ sintesi, generatoIl, caricamento, nome }: 
     messaggio = caricamento
       ? "Sto preparando la panoramica di oggi…"
       : "La sintesi non è disponibile in questo momento.";
+  } else if (mieiCritici > 0) {
+    messaggio = `${mieiCritici} ${mieiCritici === 1 ? "ticket prioritario richiede" : "ticket prioritari richiedono"} la tua attenzione.`;
   } else if (inRitardo > 0) {
     messaggio = `${inRitardo} ${inRitardo === 1 ? "task ha" : "task hanno"} bisogno di te.`;
   } else if (daPrendere > 0) {
@@ -90,8 +93,10 @@ export default function HeroSintesi({ sintesi, generatoIl, caricamento, nome }: 
         <Stat
           label="I miei ticket"
           value={mieiAperti}
-          nota={`${mieiNuovi} nuovi · ${mieiInCorso} in corso`}
-          tinta="lime"
+          nota={`${mieiNuovi} nuovi · ${mieiInCorso} in corso${
+            mieiCritici > 0 ? ` · ${mieiCritici} da risolvere` : ""
+          }`}
+          tinta={mieiCritici > 0 ? "attesa" : "lime"}
           loading={!s}
         />
         <Stat label="Da prendere" value={daPrendere} nota="non ancora assegnati" loading={!s} />

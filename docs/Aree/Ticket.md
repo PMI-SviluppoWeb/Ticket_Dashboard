@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 8ba7d14
+verificato_al_commit: c5fe416
 created: 2026-11-25
 ---
 
@@ -140,6 +140,22 @@ Il token è generato alla prima email e riusato per tutte le successive.
 Le email automatiche si possono sospendere con
 `EMAIL_AUTOMATICHE_DISATTIVATE=true`; quelle manuali restano attive.
 
+### Escalation ticket prioritari
+
+Un loop del **worker** (`lib/escalation.ts`, intervallo
+`ESCALATION_POLL_INTERVAL_MS`, default 15 min) controlla i ticket `IN_CORSO`
+assegnati con priorità in `ESCALATION_PRIORITA` (default `ALTA`). Quando la
+risoluzione SLA è entro 120 minuti o già superata:
+
+- crea una **notifica per il solo operatore assegnato** (`destinatario_id`);
+- la dashboard mostra il **pannello critico** in cima e il conteggio nei KPI;
+- la notifica non si ripete per lo stesso ticket prima di
+  `ESCALATION_RIPETI_ORE` (default 12).
+
+La soglia è quella configurata in **Admin → SLA** (`risoluzioneMinuti` per
+priorità): abbassarla fa partire prima l'escalation. Dettagli in
+[[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]].
+
 ### Chiusura
 
 Il `PATCH` che porta a `CHIUSO` (o che corregge le ore di un ticket già chiuso)
@@ -188,6 +204,6 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 
 ## Collegamenti
 
-- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
+- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
 - [[Aree/Report ore|Report ore]] · [[Aree/Rapportini|Rapportini]]
 - [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] · [[Modello dati/Panoramica e ER|Modello dati]]

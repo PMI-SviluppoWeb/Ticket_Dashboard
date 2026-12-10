@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-10
-commit: 8ba7d14
+commit: c5fe416
 ---
 
 
@@ -14,7 +14,7 @@ commit: 8ba7d14
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (91). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (92). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -60,6 +60,7 @@ Moduli server/client di `lib/` (91). La descrizione e' il primo commento del fil
 | `lib/email-log.ts` | — |
 | `lib/email-templates.ts` | Ogni valore che arriva dal DB o dall'input utente passa da qui. Senza, un ticket con "<script>" nel sommario (o un allegato chiamato "<img onerror=...>") verrebbe eseguito nel client di posta del cliente. |
 | `lib/email.ts` | Timeout comuni: senza, un SMTP che non risponde lascia appesa la richiesta HTTP che sta aspettando l'invio (es. il cambio di stato di un ticket): il default di sistema di nodemailer e' di 2 minuti, troppo per una richiesta utente. |
+| `lib/escalation.ts` | =========================================================================== Escalation dei ticket prioritari assegnati.  Un ticket preso in carico con priorità alta non deve restare fermo oltre il tempo di risoluzione SLA. Un loop (nel worker) controlla i… |
 | `lib/esterni.ts` | Ricerca cliente per numero di telefono per l'API macchina (bot WhatsApp). Restituisce SOLO l'anagrafica che corrisponde a quel numero: il bot non deve poter enumerare i clienti. |
 | `lib/etichette.ts` | =========================================================================== ETICHETTE PERSONALIZZATE DEL CALENDARIO.  Due tabelle: `etichette` (anagrafica nome+colore) e `attivita_etichette` (assegnazione N:N). Le scritture sulla pivot qui NON passano da… |
 | `lib/eventi-esterni.ts` | =========================================================================== Lettura degli eventi importati dai calendari esterni, proiettati nella stessa forma di `EventoCalendario` usata dal calendario interno.  Gli eventi esterni sono SEMPRE read-only:… |

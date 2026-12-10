@@ -1020,6 +1020,10 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_rapportini_arca_stato ON rapportini (arca_stato, data_creazione DESC)",
     // Link pubblico: lookup per token. UNIQUE per non servire due ticket.
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_tickets_tracking_token ON tickets (tracking_token)",
+    // Escalation: scan dei ticket IN_CORSO per priorità e deduplica delle
+    // notifiche per ticket+destinatario.
+    "CREATE INDEX IF NOT EXISTS idx_tickets_escalation ON tickets (stato, priorita, eliminato_il)",
+    "CREATE INDEX IF NOT EXISTS idx_notifications_escalation ON notifications (tipo, ticket_id, destinatario_id, data_creazione)",
   ];
   for (const sql of indiciAggiuntivi) {
     try {

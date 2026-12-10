@@ -10,6 +10,7 @@ import type { DashboardData, TicketListRow } from "@/lib/types";
 import { DEFAULT_FILTERS, type Filters } from "@/components/FiltersBar";
 import AppHeader from "@/components/AppHeader";
 import HeroSintesi from "@/components/dashboard/HeroSintesi";
+import PannelloCritico from "@/components/dashboard/PannelloCritico";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import PannelloTicket from "@/components/dashboard/PannelloTicket";
 import PannelloCalendarioDashboard from "@/components/dashboard/PannelloCalendarioDashboard";
@@ -314,6 +315,11 @@ export default function Dashboard() {
           generatoIl={dashboard?.generato_il ?? null}
           caricamento={caricamentoSintesi}
           nome={currentOperator}
+        />
+
+        <PannelloCritico
+          className="mt-4"
+          tickets={dashboard?.ticket_critici ?? []}
         />
 
         {/* Due errori separati: se cade la sintesi, i pannelli sotto

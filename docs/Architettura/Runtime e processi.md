@@ -6,14 +6,15 @@ aliases:
 tags:
   - architettura
   - runtime
-verificato_al_commit: 756d748
+verificato_al_commit: c5fe416
 created: 2026-11-25
 ---
 
 # Runtime e processi
 
 L'app ha **due processi da tenere vivi**: il server Next (web) e il worker che
-legge le email, sincronizza i clienti e importa i calendari esterni.
+legge le email, sincronizza i clienti, importa i calendari esterni e controlla
+le escalation dei ticket prioritari.
 
 In produzione sono **due container separati** (`ticket-dashboard` e
 `ticket-worker`) costruiti dalla stessa immagine. Prima erano nello stesso
@@ -37,6 +38,7 @@ stampa una diagnostica delle integrazioni e avvia in parallelo:
 | Gmail | legge le caselle `tipo=gmail` via API OAuth | `GMAIL_POLL_INTERVAL_MS` (default 300 s) |
 | Sync clienti | aggiorna l'anagrafica da Arca | `SYNC_CLIENTI_INTERVAL_MS` (default 6 h) |
 | Calendari | importa i calendari esterni (feed ICS e Google API) | `CALENDARIO_POLL_INTERVAL_MS` (default 15 min) |
+| Escalation | notifica l'operatore per i ticket `IN_CORSO` prioritari vicini/oltre SLA | `ESCALATION_POLL_INTERVAL_MS` (default 15 min) |
 
 I due worker email usano un cursore persistente (UID IMAP / epoch Gmail) e un
 backoff esponenziale; un errore su una casella non ferma le altre.
@@ -85,7 +87,7 @@ aggancia il ticket. Dettagli in [[Flussi/Email a ticket|Email a ticket]].
 Elenco completo e aggiornato: [[Riferimenti/Variabili ambiente|Variabili ambiente]].
 Le più importanti per il runtime: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
 `JWT_SECRET`, `WEBHOOK_SECRET`, `ENCRYPTION_KEY`, `SMTP_*`, `IMAP_*`,
-`GMAIL_*`, `GOOGLE_*`, `OPENROUTER_API_KEY` / `HERMES_*`.
+`GMAIL_*`, `GOOGLE_*`, `OPENROUTER_API_KEY` / `HERMES_*`, `ESCALATION_*`.
 
 ## Collegamenti
 
@@ -93,4 +95,5 @@ Le più importanti per il runtime: `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`,
 - [[Operatività/Monitoraggio e health|Monitoraggio e health]]
 - [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Sync clienti|Sync clienti]]
 - [[Flussi/Import calendari|Import calendari]]
+- [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]]
 - [[Riferimenti/Script e worker|Script e worker]]

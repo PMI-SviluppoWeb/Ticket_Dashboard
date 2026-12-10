@@ -6,7 +6,7 @@ tags:
   - riferimento
   - ambiente
 aggiornato: 2026-12-10
-commit: 8ba7d14
+commit: c5fe416
 ---
 
 
@@ -40,6 +40,9 @@ Solo NOMI delle variabili: i valori reali stanno in `.env` / `.env.local` e non 
 | `EMAIL_MESSAGE_DOMAIN` | — | sì |
 | `EMAIL_TRIAGE_MODEL` | — | sì |
 | `ENCRYPTION_KEY` | `.env.example`, `.env.docker.example` | sì |
+| `ESCALATION_POLL_INTERVAL_MS` | `.env.example`, `.env.docker.example` | sì |
+| `ESCALATION_PRIORITA` | `.env.example`, `.env.docker.example` | sì |
+| `ESCALATION_RIPETI_ORE` | `.env.example`, `.env.docker.example` | sì |
 | `GMAIL_API_BASE` | — | sì |
 | `GMAIL_POLL_INTERVAL_MS` | `.env.example`, `.env.docker.example` | sì |
 | `GOOGLE_CALENDAR_API_BASE` | — | sì |
