@@ -25,7 +25,9 @@ Ricezione multi-casella (IMAP e Gmail OAuth), triage automatico, coda umana
 | Accessi per operatore | `components/caselle/AccessiCasellaPanel.tsx` |
 
 Tab inbox: **Da verificare / Ticket / Ignorate / Errori**. Un operatore vede solo
-le email delle caselle che gli sono assegnate; l'admin vede tutto.
+le email delle caselle che gli sono assegnate; l'admin vede tutto. La pagina
+legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
+(usato dai bottoni email della dashboard).
 
 ## API
 

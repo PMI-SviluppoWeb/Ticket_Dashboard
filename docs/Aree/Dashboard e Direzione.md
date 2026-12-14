@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 5660aae
+verificato_al_commit: 7d5251f
 created: 2026-11-25
 ---
 
@@ -16,7 +16,7 @@ Tre viste diverse, spesso confuse tra loro:
 
 | Vista | Route | Chi | Cosa mostra |
 | --- | --- | --- | --- |
-| Dashboard operativa | `/` | tutti | ticket, calendario, inbox, task di oggi |
+| Dashboard operativa | `/` | tutti | ticket in arrivo e miei, calendario, task, email |
 | Direzione | `/direzione` | solo admin | squadra, presenze, SLA, carichi, trend |
 | Cruscotto | `/admin/dashboard` | solo admin | KPI di periodo, trend, qualità triage, consumo AI |
 
@@ -24,27 +24,35 @@ Tre viste diverse, spesso confuse tra loro:
 
 ## Dashboard operativa
 
-- Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, lista da
+- Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
   `GET /api/tickets`.
-- Per un operatore il filtro ticket parte su "I miei"; l'admin vede tutto.
-- Hero con saluto e KPI animati (`components/dashboard/HeroSintesi.tsx`,
-  `Contatore.tsx`), poi i quattro pannelli in griglia: ticket, calendario,
-  inbox, task.
-- **Pannello ticket** (`components/dashboard/PannelloTicket.tsx`): ogni riga
-  porta a `/tickets/[id]` e, oltre a prendi/rilascia, ha l'eliminazione
-  definitiva con conferma (`onDeleteTicket` → `DELETE /api/tickets/[id]`).
-  L'ordinamento predefinito è **Ultima attività**: una nuova email/nota fa
+- Layout: **strip compatta** in alto, **barra filtri condivisa**, poi due
+  colonne. Sinistra (4/12): **Ticket in arrivo** (solo non assegnati) e sotto il
+  **calendario**. Destra (8/12): **I miei ticket** (aperti assegnati a me) e
+  sotto le **task**.
+- **Strip** (`components/dashboard/HeroSintesi.tsx`): niente saluto/data (sono
+  nell'`AppHeader`); chip I miei ticket, Da prendere, Task in ritardo, chip
+  **Critici** con popover, bottoni email. Il conteggio email viene da
+  `DashboardData.inbox_da_verificare`, calcolato con lo stesso filtro caselle di
+  `/api/inbox` (admin: tutte).
+- **Liste ticket** (`components/dashboard/PannelloListaTicket.tsx`): `TicketTable`
+  con variante `mini` a sinistra e `compatto` a destra; paginazione separata.
+  Prendi in carico a sinistra, rilascia/elimina a destra.
+- **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
+  priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
+  L'operatore non è un filtro: è lo scope del pannello.
+- **Critici**: il vecchio pannello è sostituito dal chip nella strip, con
+  popover dei ticket in scadenza/oltre SLA.
+- **Email**: `components/dashboard/EmailAzioni.tsx` → `/inbox` e
+  `/inbox?stato=da_verificare`. La pagina inbox legge `?stato=` e apre la tab.
+- L'ordinamento dei ticket resta **Ultima attività**: una nuova email/nota fa
   risalire il ticket; il pallino lime indica un aggiornamento non letto
   (`ha_aggiornamento`). Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
-- **Pannello critico** (`components/dashboard/PannelloCritico.tsx`) sopra la
-  griglia: elenca i ticket prioritari assegnati all'operatore che sono in
-  scadenza o oltre la scadenza di risoluzione SLA, con link diretto. Vedi
-  [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]].
 - Aggiornamento periodico con `usePolling`.
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.
 - KPI: ticket miei/tutti (con conteggio `critici`), task in scadenza/ritardo,
-  progetti attivi, minuti oggi/settimana.
+  progetti attivi, minuti oggi/settimana, email da verificare.
 - La lista team è separata e admin-only.
 
 ## Direzione

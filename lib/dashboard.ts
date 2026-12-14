@@ -228,6 +228,7 @@ export async function caricaDashboard(
     oggiRows,
     settimanaRows,
     ticketCriticiRows,
+    inboxRows,
   ] = await db.batchRead([
     // 0 — Identità. Se l'id dell'header non esiste più, la route risponde 401.
     {
@@ -248,7 +249,7 @@ export async function caricaDashboard(
               SUM(CASE WHEN operatore = (SELECT nome FROM operatori WHERE id = @operatore_id) AND stato = 'NUOVO' THEN 1 ELSE 0 END) AS miei_nuovi,
               SUM(CASE WHEN operatore = (SELECT nome FROM operatori WHERE id = @operatore_id) AND stato = 'IN_CORSO' THEN 1 ELSE 0 END) AS miei_in_corso
             FROM tickets
-            WHERE stato IN ('NUOVO', 'IN_CORSO')`,
+            WHERE stato IN ('NUOVO', 'IN_CORSO', 'RISOLTO')`,
       params: paramsOperatore,
     },
 
@@ -356,6 +357,26 @@ export async function caricaDashboard(
         priorita: JSON.stringify(prioritaEscalation()),
       },
     },
+
+    // 10 — Email da verificare visibili all'operatore. Per l'admin sono tutte;
+    // per un operatore solo quelle delle caselle a lui assegnate (stessa
+    // regola di /api/inbox). La strip della dashboard la usa per il bottone.
+    {
+      sql: `SELECT COUNT(*) AS n
+            FROM email_inbox i
+            WHERE i.stato_triage = 'da_verificare'
+              AND (
+                EXISTS (
+                  SELECT 1 FROM operatori o
+                  WHERE o.id = @operatore_id AND o.ruolo = 'admin'
+                )
+                OR i.casella_id IN (
+                  SELECT casella_id FROM caselle_operatori
+                  WHERE operatore_id = @operatore_id
+                )
+              )`,
+      params: paramsOperatore,
+    },
   ]);
 
   const operatore = operatori[0] as
@@ -460,6 +481,7 @@ export async function caricaDashboard(
     sintesi,
     mie_task: mieTask,
     ticket_critici: ticketCritici,
+    inbox_da_verificare: num((inboxRows[0] as Riga | undefined)?.n),
   };
 }
 

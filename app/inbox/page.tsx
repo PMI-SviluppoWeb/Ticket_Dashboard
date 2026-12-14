@@ -64,6 +64,14 @@ export default function InboxPage() {
   const { operatore, caricamento } = useOperatore();
 
   const [tab, setTab] = useState<Tab>("da_verificare");
+
+  // Link dalla dashboard: /inbox?stato=da_verificare apre direttamente la tab.
+  useEffect(() => {
+    const stato = new URLSearchParams(window.location.search).get("stato");
+    if (stato === "da_verificare" || stato === "processata" || stato === "ignorata") {
+      setTab(stato);
+    }
+  }, []);
   // Caselle visibili all'utente (admin: tutte; operatore: solo assegnate).
   const [caselle, setCaselle] = useState<CasellaVisibile[]>([]);
   const [caselleLoading, setCaselleLoading] = useState(true);

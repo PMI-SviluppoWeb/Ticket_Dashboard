@@ -1,123 +1,94 @@
 "use client";
 
-import type { DashboardSintesi } from "@/lib/types";
+import Link from "next/link";
+import type { DashboardSintesi, TicketCriticoDashboard } from "@/lib/types";
 import Contatore from "./Contatore";
+import EmailAzioni from "./EmailAzioni";
+import { AlertTriangleIcon, ChevronDownIcon } from "@/components/icons";
 
 interface HeroSintesiProps {
   sintesi: DashboardSintesi | null;
   generatoIl: string | null;
   caricamento: boolean;
-  nome: string;
+  inboxDaVerificare: number;
+  ticketCritici: TicketCriticoDashboard[];
 }
 
-// Hero della dashboard: saluto + contesto a sinistra, quattro KPI animati a
-// destra. Volutamente compatto: lascia subito spazio ai pannelli operativi
-// (ticket, calendario, posta, task) che sono il cuore della pagina.
-export default function HeroSintesi({ sintesi, generatoIl, caricamento, nome }: HeroSintesiProps) {
+// Strip compatta della dashboard. Prima era un hero con saluto e quattro card
+// grandi: qui resta UNA riga di numeri utili. Saluto e data vivono già
+// nell'AppHeader, quindi non si duplicano.
+export default function HeroSintesi({
+  sintesi,
+  generatoIl,
+  caricamento,
+  inboxDaVerificare,
+  ticketCritici,
+}: HeroSintesiProps) {
   const s = sintesi;
-
-  const aperti = s?.ticket.tutti.aperti ?? 0;
-  const inCorso = s?.ticket.tutti.in_corso ?? 0;
-  const daPrendere = s?.ticket.tutti.da_prendere ?? 0;
-  const inRitardo = s?.task_miei.in_ritardo ?? 0;
-  const inScadenza = s?.task_miei.in_scadenza ?? 0;
-  const progetti = s?.progetti_attivi ?? 0;
 
   const mieiAperti = s?.ticket.miei.aperti ?? 0;
   const mieiNuovi = s?.ticket.miei.nuovi ?? 0;
   const mieiInCorso = s?.ticket.miei.in_corso ?? 0;
-  const mieiCritici = s?.ticket.miei.critici ?? 0;
+  const daPrendere = s?.ticket.tutti.da_prendere ?? 0;
+  const inRitardo = s?.task_miei.in_ritardo ?? 0;
+  const inScadenza = s?.task_miei.in_scadenza ?? 0;
 
-  const oggi = new Date().toLocaleDateString("it-IT", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
   const aggiornato = generatoIl
-    ? new Date(generatoIl).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" })
+    ? new Date(generatoIl).toLocaleTimeString("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })
     : null;
 
-  const saluto = nome ? `Ciao, ${nome.split(" ")[0]}.` : "Ciao.";
-
-  let messaggio: string;
-  if (!s) {
-    messaggio = caricamento
-      ? "Sto preparando la panoramica di oggi…"
-      : "La sintesi non è disponibile in questo momento.";
-  } else if (mieiCritici > 0) {
-    messaggio = `${mieiCritici} ${mieiCritici === 1 ? "ticket prioritario richiede" : "ticket prioritari richiedono"} la tua attenzione.`;
-  } else if (inRitardo > 0) {
-    messaggio = `${inRitardo} ${inRitardo === 1 ? "task ha" : "task hanno"} bisogno di te.`;
-  } else if (daPrendere > 0) {
-    messaggio = `${daPrendere} ${daPrendere === 1 ? "ticket aspetta" : "ticket aspettano"} un operatore.`;
-  } else if (aperti > 0) {
-    messaggio = "La giornata è in movimento.";
-  } else {
-    messaggio = "Tutto sotto controllo.";
-  }
-
   return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-12" aria-label="Panoramica di oggi">
-      {/* Saluto + contesto */}
-      <div className="group relative overflow-hidden rounded-card border border-white/70 bg-white/80 p-6 shadow-glass ring-1 ring-white/60 backdrop-blur-xl transition-shadow duration-300 hover:shadow-[0_28px_70px_-30px_rgba(23,32,48,0.34)] lg:col-span-5">
-        <div
-          className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(200,242,90,0.55),transparent_66%)] blur-2xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full bg-[radial-gradient(circle,rgba(150,190,240,0.4),transparent_68%)] blur-2xl"
-          aria-hidden="true"
-        />
-        <p className="relative text-[11px] font-semibold uppercase tracking-[0.16em] text-caldo-testo">
-          {oggi} · Panoramica
-        </p>
-        <h1 className="relative mt-3 font-display text-3xl font-semibold tracking-tight text-inchiostro sm:text-4xl">
-          {saluto}
-        </h1>
-        <p className="relative mt-2 max-w-sm text-sm text-caldo-testo">{messaggio}</p>
-        <div className="relative mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-caldo-testo">
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-inchiostro/40" aria-hidden="true" />
-            {aperti} ticket aperti
+    <section
+      className="flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/80 px-4 py-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+      aria-label="Panoramica di oggi"
+    >
+      <Kpi
+        label="I miei ticket"
+        value={mieiAperti}
+        nota={`${mieiNuovi} nuovi · ${mieiInCorso} in corso`}
+        tinta="lime"
+        loading={!s}
+      />
+      <Kpi
+        label="Da prendere"
+        value={daPrendere}
+        nota="non assegnati"
+        loading={!s}
+      />
+      <Kpi
+        label="Task in ritardo"
+        value={inRitardo}
+        nota={`${inScadenza} in scadenza`}
+        tinta={inRitardo > 0 ? "urgenza" : "white"}
+        loading={!s}
+      />
+
+      {ticketCritici.length > 0 && <CriticiChip critici={ticketCritici} />}
+
+      <div className="ml-auto flex flex-wrap items-center gap-2">
+        {aggiornato && (
+          <span className="tabular hidden text-[10px] text-caldo-testo/80 lg:inline">
+            aggiornato alle {aggiornato}
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-lime-scuro" aria-hidden="true" />
-            {progetti} progetti attivi
-          </span>
-          {aggiornato && <span className="ml-auto tabular">aggiornato alle {aggiornato}</span>}
-        </div>
+        )}
+        <EmailAzioni count={inboxDaVerificare} />
       </div>
 
-      {/* KPI */}
-      <div className="grid grid-cols-2 gap-3 lg:col-span-7">
-        <Stat
-          label="I miei ticket"
-          value={mieiAperti}
-          nota={`${mieiNuovi} nuovi · ${mieiInCorso} in corso${
-            mieiCritici > 0 ? ` · ${mieiCritici} da risolvere` : ""
-          }`}
-          tinta={mieiCritici > 0 ? "attesa" : "lime"}
-          loading={!s}
-        />
-        <Stat label="Da prendere" value={daPrendere} nota="non ancora assegnati" loading={!s} />
-        <Stat
-          label="Task in scadenza"
-          value={inScadenza}
-          nota={inRitardo > 0 ? `${inRitardo} in ritardo` : "prossimi 7 giorni"}
-          tinta={inRitardo > 0 ? "attesa" : "white"}
-          loading={!s}
-        />
-        <Stat label="Progetti attivi" value={progetti} nota="in corso o in pausa" loading={!s} />
-      </div>
+      {caricamento && !s && (
+        <span className="sr-only" role="status">
+          Caricamento della panoramica.
+        </span>
+      )}
     </section>
   );
 }
 
-/* ------------------------------------------------------------------ KPI */
+type TintaKpi = "lime" | "urgenza" | "white";
 
-type Tinta = "lime" | "attesa" | "white";
-
-function Stat({
+function Kpi({
   label,
   value,
   nota,
@@ -127,27 +98,68 @@ function Stat({
   label: string;
   value: number;
   nota: string;
-  tinta?: Tinta;
+  tinta?: TintaKpi;
   loading?: boolean;
 }) {
-  const base =
-    "group relative flex flex-col justify-between overflow-hidden rounded-panel border p-4 transition-shadow duration-300 hover:shadow-[0_24px_60px_-30px_rgba(23,32,48,0.32)]";
   const skin =
     tinta === "lime"
-      ? "border-lime-scuro/50 bg-lime text-lime-testo"
-      : tinta === "attesa"
-        ? "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
-        : "border-white/70 bg-white/80 text-inchiostro ring-1 ring-white/50 backdrop-blur-xl";
+      ? "border-lime-scuro/50 bg-lime/20 text-inchiostro"
+      : tinta === "urgenza"
+        ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+        : "border-crema-contorno bg-white text-inchiostro";
 
   return (
-    <div className={`${base} ${skin}`}>
-      <p className="text-[10px] font-semibold uppercase leading-tight tracking-[0.12em] opacity-70">
+    <div className={`flex items-center gap-2 rounded-control border px-3 py-1.5 ${skin}`}>
+      <span className="text-[10px] font-semibold uppercase leading-tight tracking-[0.08em] opacity-70">
         {label}
-      </p>
-      <div className="mt-2 font-display text-4xl font-semibold leading-none tracking-tight tabular">
+      </span>
+      <span className="font-display text-xl font-semibold leading-none tabular">
         {loading ? "—" : <Contatore valore={value} />}
-      </div>
-      <p className="mt-2 truncate text-[11px] font-medium opacity-70">{nota}</p>
+      </span>
+      <span className="hidden max-w-[10rem] truncate text-[10px] font-medium opacity-60 sm:inline">
+        {nota}
+      </span>
     </div>
+  );
+}
+
+function CriticiChip({ critici }: { critici: TicketCriticoDashboard[] }) {
+  return (
+    <details className="group relative">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg px-3 py-1.5 text-[11px] font-semibold text-stato-urgenza-testo transition hover:bg-stato-urgenza-bordo/40 [&::-webkit-details-marker]:hidden">
+        <AlertTriangleIcon className="h-3.5 w-3.5" />
+        {critici.length} {critici.length === 1 ? "critico" : "critici"}
+        <ChevronDownIcon className="h-3 w-3 opacity-60" />
+      </summary>
+      <div className="absolute left-0 top-full z-50 mt-1 w-80 overflow-hidden rounded-control border border-crema-contorno bg-white shadow-lg">
+        <ul className="max-h-64 divide-y divide-crema-bordo overflow-y-auto">
+          {critici.slice(0, 5).map((t) => (
+            <li key={t.id}>
+              <Link
+                href={`/tickets/${t.id}`}
+                className="flex items-start gap-2 px-3 py-2 transition hover:bg-crema-scuro"
+              >
+                <span className="tabular shrink-0 text-[10px] font-bold text-caldo-testo">
+                  {t.numero}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-xs text-inchiostro">
+                  <strong className="font-semibold">{t.cliente}</strong>
+                  <span className="text-caldo-testo"> · {t.sommario}</span>
+                </span>
+                <span className="shrink-0 rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg px-1.5 py-0.5 text-[9px] font-semibold uppercase text-stato-urgenza-testo">
+                  {t.sla === "scaduto" ? "SLA" : "Scadenza"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <a
+          href="#miei-ticket"
+          className="block border-t border-crema-bordo bg-crema-scuro/60 px-3 py-2 text-center text-[11px] font-semibold text-inchiostro hover:bg-crema-scuro"
+        >
+          Vai ai miei ticket
+        </a>
+      </div>
+    </details>
   );
 }

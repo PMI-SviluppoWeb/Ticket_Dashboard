@@ -1,0 +1,130 @@
+import type { TicketListRow } from "@/lib/types";
+import SectionBar from "@/components/SectionBar";
+import TicketTable from "@/components/TicketTable";
+import Pannello from "./Pannello";
+import { LoaderIcon, RefreshIcon } from "@/components/icons";
+
+interface Props {
+  id?: string;
+  titolo: string;
+  icona?: (props: { className?: string }) => JSX.Element;
+  tickets: TicketListRow[];
+  totale: number;
+  pagina: number;
+  paginaSize: number;
+  onPageChange: (pagina: number) => void;
+  loading: boolean;
+  error?: string;
+  variante: "mini" | "compatto";
+  vuotoTitolo: string;
+  vuotoTesto: string;
+  currentOperator?: string;
+  onTakeTicket?: (id: string) => void;
+  onReleaseTicket?: (id: string) => void;
+  onDeleteTicket?: (id: string) => void;
+  canDelete?: boolean;
+  onRefresh?: () => void;
+  className?: string;
+}
+
+// Pannello ticket riusabile della nuova dashboard: a sinistra la coda non
+// assegnata (variante mini), a destra i miei ticket (variante compatta).
+// Il componente non sa nulla di filtri o API: riceve righe e paginazione.
+export default function PannelloListaTicket({
+  id,
+  titolo,
+  icona,
+  tickets,
+  totale,
+  pagina,
+  paginaSize,
+  onPageChange,
+  loading,
+  error,
+  variante,
+  vuotoTitolo,
+  vuotoTesto,
+  currentOperator,
+  onTakeTicket,
+  onReleaseTicket,
+  onDeleteTicket,
+  canDelete,
+  onRefresh,
+  className = "",
+}: Props) {
+  return (
+    <section id={id} className="scroll-mt-28">
+      <Pannello ariaLabel={titolo} className={className}>
+        <SectionBar titolo={titolo} icona={icona} conteggio={loading ? undefined : totale}>
+          {onRefresh && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={loading}
+              aria-label={`Aggiorna ${titolo}`}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshIcon className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            </button>
+          )}
+        </SectionBar>
+
+        {error && (
+          <p
+            role="alert"
+            className="mx-4 mt-3 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg px-3 py-2 text-xs font-medium text-stato-urgenza-testo"
+          >
+            {error}
+          </p>
+        )}
+
+        {loading && tickets.length === 0 ? (
+          <Scheletro />
+        ) : tickets.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
+            <p className="text-sm font-medium text-inchiostro">{vuotoTitolo}</p>
+            <p className="max-w-xs text-xs text-caldo-testo">{vuotoTesto}</p>
+          </div>
+        ) : (
+          <TicketTable
+            tickets={tickets}
+            pagina={pagina}
+            totale={totale}
+            paginaSize={paginaSize}
+            onPageChange={onPageChange}
+            onTakeTicket={onTakeTicket}
+            onReleaseTicket={onReleaseTicket}
+            onDeleteTicket={onDeleteTicket}
+            canDelete={canDelete}
+            currentOperator={currentOperator}
+            variante={variante}
+          />
+        )}
+
+        {loading && tickets.length > 0 && (
+          <span className="flex items-center justify-center gap-1.5 border-t border-crema-bordo/70 px-4 py-2 text-[10px] text-caldo-testo">
+            <LoaderIcon className="h-3 w-3 animate-spin" />
+            Aggiornamento…
+          </span>
+        )}
+      </Pannello>
+    </section>
+  );
+}
+
+function Scheletro() {
+  return (
+    <div className="animate-pulse space-y-1 p-2">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="flex items-center gap-2.5 rounded-2xl px-3 py-3">
+          <div className="h-8 w-8 shrink-0 rounded-xl bg-crema-scuro" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-2.5 w-1/3 rounded-full bg-crema-scuro" />
+            <div className="h-2 w-2/3 rounded-full bg-crema-scuro" />
+          </div>
+          <div className="h-5 w-14 shrink-0 rounded-full bg-crema-scuro" />
+        </div>
+      ))}
+    </div>
+  );
+}

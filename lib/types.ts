@@ -1030,6 +1030,8 @@ export interface DashboardData {
   mie_task: TaskScadenzaDashboard[];
   // Ticket ad alta priorità assegnati a me, in scadenza o oltre SLA.
   ticket_critici: TicketCriticoDashboard[];
+  // Email in "Da verificare" visibili all'operatore (admin: tutte).
+  inbox_da_verificare: number;
 }
 
 // ---------------------------------------------------------------------------

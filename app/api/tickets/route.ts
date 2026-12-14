@@ -31,10 +31,14 @@ export async function GET(request: Request) {
 
   if (operatore === "TUTTI") {
     operatore = "";
-  } else if (operatorRole === "admin") {
-    operatore = "";
-  } else if (operatorId && !operatore) {
-    operatore = `__MY_AND_UNASSIGNED__:${auth.operatore.nome}`;
+  } else if (!operatore) {
+    // Default per ruolo: l'admin vede tutto, l'operatore i suoi + i non
+    // assegnati. Un filtro esplicito (nome o __UNASSIGNED__) viene invece
+    // rispettato anche per l'admin: serve alle due liste della dashboard.
+    operatore =
+      operatorRole === "admin"
+        ? ""
+        : `__MY_AND_UNASSIGNED__:${auth.operatore.nome}`;
   }
 
   const result = await listTickets({

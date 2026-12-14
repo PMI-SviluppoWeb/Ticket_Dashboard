@@ -18,8 +18,9 @@ interface TicketTableProps {
   currentOperator?: string;
   // "tabella" e' la vista larga con colonne a larghezza fissa, per pagine con
   // spazio orizzontale; "compatto" e' la riga a due livelli usata nei pannelli
-  // stretti della dashboard, dove quelle colonne non entrano.
-  variante?: "tabella" | "compatto";
+  // stretti della dashboard; "mini" e' la riga essenziale per la colonna
+  // stretta "Ticket in arrivo".
+  variante?: "tabella" | "compatto" | "mini";
 }
 
 export default function TicketTable({
@@ -115,7 +116,43 @@ export default function TicketTable({
           </div>
         )}
 
-        {variante === "compatto"
+        {variante === "mini"
+          ? tickets.map((t) => (
+              <Link
+                key={t.id}
+                href={`/tickets/${t.id}`}
+                className="group mx-2 my-1 flex flex-col gap-1 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                    {t.numero}
+                  </span>
+                  {t.ha_aggiornamento && (
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                      title="Aggiornamento non letto"
+                      aria-label="Aggiornamento non letto"
+                    />
+                  )}
+                  <span className="truncate text-xs font-semibold text-inchiostro">
+                    {t.cliente}
+                  </span>
+                  <span className="ml-auto flex shrink-0 items-center gap-1">
+                    <PriorityBadge priorita={t.priorita} />
+                    <StatusBadge stato={t.stato} />
+                  </span>
+                </div>
+                <p className="truncate text-[11px] text-caldo-testo">
+                  {t.sommario_problema}
+                </p>
+                <div className="flex min-w-0 items-center gap-2 text-[10px] text-caldo-testo">
+                  <SlaBadge evidenza={t.sla_evidenza} />
+                  <span className="tabular ml-auto shrink-0">{t.data_creazione}</span>
+                  {azioniTicket(t)}
+                </div>
+              </Link>
+            ))
+          : variante === "compatto"
           ? tickets.map((t) => (
               <Link
                 key={t.id}

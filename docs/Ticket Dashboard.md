@@ -24,7 +24,7 @@ agenti AI.
 
 | Area | A cosa serve | Note |
 | --- | --- | --- |
-| Dashboard | Vista operativa di oggi: ticket, calendario, inbox, task | [[Aree/Dashboard e Direzione\|Dashboard e Direzione]] |
+| Dashboard | Vista operativa di oggi: ticket in arrivo e miei, calendario, task, email | [[Aree/Dashboard e Direzione\|Dashboard e Direzione]] |
 | Notifiche | Aggiornamenti ticket, menzioni e messaggi dell'operatore | [[Flussi/Notifiche e comunicazioni\|Notifiche e comunicazioni]] |
 | Direzione | Vista "oggi" per admin: squadra, SLA, carichi | [[Aree/Dashboard e Direzione\|Dashboard e Direzione]] |
 | Ticket | Presa in carico, conversazione, note, SLA, chiusura | [[Aree/Ticket\|Ticket]] |
