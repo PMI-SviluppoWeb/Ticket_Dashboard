@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: 5660aae
+verificato_al_commit: 7d5251f
 created: 2026-12-14
 ---
 
@@ -17,6 +17,27 @@ created: 2026-12-14
 Centro unico degli **aggiornamenti dell'operatore loggato**: aggiornamenti ticket,
 menzioni nelle note e messaggi interni tra operatori. La pagina è `/notifiche`
 (non "Posta in arrivo", che è già `/inbox` per il triage email).
+
+## Pagina Notifiche
+
+Pagina a tutta larghezza con una riga di KPI e tre colonne:
+
+- **KPI** (card piccole): **Non lette** (totale), **Messaggi**, **Menzioni**,
+  **Ticket**. I conteggi escludono i messaggi scritti dall'operatore.
+- **Sinistra — Notifiche**: tutte le notifiche ricevute (sistema, ticket,
+  menzioni, messaggi) con filtro **Tutte / Non lette**, “Segna tutte” e
+  caricamento progressivo (“Carica altre”, 100 alla volta). Click su un
+  messaggio → apre il thread nel pannello Chat; su menzione/ticket → ticket.
+- **Centro — Menzioni e Ticket**: Menzioni (ultime 8, anche lette, con pallino
+  per le non lette) sopra, Ticket sotto (una riga per ticket, l'ultimo
+  aggiornamento).
+- **Destra — Chat**: elenco delle conversazioni interne (controparte/comunicato,
+  ultimo messaggio, non letti) e **+ Nuova chat**. Il thread e il form di nuova
+  chat si aprono dentro lo stesso pannello, senza cambio pagina. L'oggetto di
+  una nuova chat è automatico (“Chat con <nome>”, “Comunicato a tutti” per il
+  broadcast admin). Deep link `?thread=<id>` supportato.
+- I pannelli hanno altezza fissa su desktop e scroll interno; su mobile si
+  impilano.
 
 ## Flusso
 
@@ -65,7 +86,7 @@ notifica diventa broadcast (`destinatario_id NULL`).
 - Broadcast: `destinatario_id NULL`, consentito solo agli admin.
 - Rispondere a un broadcast crea una conversazione 1:1 con l'autore, così la
   risposta non finisce a tutti.
-- Il thread si apre da `/notifiche` (tab Messaggi) e da `?thread=<id>`.
+- Il thread si apre dal pannello Chat di `/notifiche` e da `?thread=<id>`.
 - Aprire un thread segna letti tutti i suoi messaggi.
 
 ## Lettura e badge
@@ -81,6 +102,7 @@ notifica diventa broadcast (`destinatario_id NULL`).
 
 | Route | Metodi | Note |
 | --- | --- | --- |
+| `/api/notifications/panoramica` | GET | una richiesta per pagina Notifiche: `conteggi`, `notifiche` (filtro `filtro=tutte|non_lette`), `menzioni`, `ticket` (deduplicati), `chat` (riepilogo thread) |
 | `/api/notifications` | GET, PATCH, POST | GET filtra `categoria`, `solo_non_lette`, `ticket_id`, `thread_id`, `includi_inviati`, paginazione; PATCH segna tutte (o per ticket/thread); POST broadcast admin |
 | `/api/notifications/[id]` | PATCH | segna letta una notifica |
 | `/api/messaggi` | POST | invio 1:1 o broadcast (admin) |

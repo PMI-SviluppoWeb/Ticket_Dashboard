@@ -1,31 +1,52 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import { useOperatore } from "@/lib/operatore-client";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
 import {
   BellIcon,
-  CheckCircleIcon,
+  ChevronLeftIcon,
   LoaderIcon,
   MessageIcon,
   PlusIcon,
   RefreshIcon,
   SendIcon,
   TicketIcon,
+  UserIcon,
   XIcon,
 } from "@/components/icons";
 
-type Tab = "tutte" | "non_lette" | "ticket" | "menzioni" | "messaggi";
+type Filtro = "tutte" | "non_lette";
+type VistaChat = "lista" | "thread" | "nuova";
 
-const TABS: Array<{ id: Tab; label: string }> = [
-  { id: "tutte", label: "Tutte" },
-  { id: "non_lette", label: "Non lette" },
-  { id: "ticket", label: "Ticket" },
-  { id: "menzioni", label: "Menzioni" },
-  { id: "messaggi", label: "Messaggi" },
-];
+interface Conteggi {
+  totale: number;
+  sistema: number;
+  ticket: number;
+  menzione: number;
+  messaggio: number;
+}
+
+interface ThreadChat {
+  id: string;
+  titolo: string;
+  ultimo_messaggio: string;
+  ultimo_mittente_nome: string | null;
+  data_ultimo: string;
+  non_letti: number;
+  controparte_nome: string | null;
+  broadcast: boolean;
+}
+
+interface Panorama {
+  conteggi: Conteggi;
+  notifiche: Notifica[];
+  menzioni: Notifica[];
+  ticket: Notifica[];
+  chat: ThreadChat[];
+}
 
 interface Operatore {
   id: string;
@@ -34,130 +55,90 @@ interface Operatore {
   ruolo: string;
 }
 
+const CONTEGGI_ZERO: Conteggi = {
+  totale: 0,
+  sistema: 0,
+  ticket: 0,
+  menzione: 0,
+  messaggio: 0,
+};
+
+const PAGE = 100;
+
 function quando(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString("it-IT", {
     day: "2-digit",
     month: "2-digit",
-    year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
   });
 }
 
-function IconaNotifica({ n }: { n: Notifica }) {
-  if (n.categoria === "messaggio") {
-    return (
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-stato-info-bordo bg-stato-info-bg text-stato-info-testo">
-        <MessageIcon className="h-4 w-4" />
-      </span>
-    );
-  }
-  if (n.categoria === "menzione") {
-    return (
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo">
-        <BellIcon className="h-4 w-4" />
-      </span>
-    );
-  }
-  return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo">
-      <TicketIcon className="h-4 w-4" />
-    </span>
-  );
+function scorriA(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 export default function NotifichePage() {
   const router = useRouter();
   const { operatore } = useOperatore();
   const {
-    count,
     markRead,
     markAllRead,
     refresh: refreshProvider,
   } = useNotifiche();
 
-  const [tab, setTab] = useState<Tab>("tutte");
-  const [items, setItems] = useState<Notifica[]>([]);
+  const [filtro, setFiltro] = useState<Filtro>("tutte");
+  const [conteggi, setConteggi] = useState<Conteggi>(CONTEGGI_ZERO);
+  const [notifiche, setNotifiche] = useState<Notifica[]>([]);
+  const [menzioni, setMenzioni] = useState<Notifica[]>([]);
+  const [ticketNotifiche, setTicketNotifiche] = useState<Notifica[]>([]);
+  const [chat, setChat] = useState<ThreadChat[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [errore, setErrore] = useState("");
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingAltre, setLoadingAltre] = useState(false);
 
+  const [vistaChat, setVistaChat] = useState<VistaChat>("lista");
   const [threadId, setThreadId] = useState<string | null>(null);
   const [thread, setThread] = useState<Notifica[]>([]);
   const [threadLoading, setThreadLoading] = useState(false);
   const [risposta, setRisposta] = useState("");
   const [invioRisposta, setInvioRisposta] = useState(false);
-
-  const [composerOpen, setComposerOpen] = useState(false);
+  const [nuovaChat, setNuovaChat] = useState({ destinatario_id: "", messaggio: "" });
+  const [invioNuova, setInvioNuova] = useState(false);
   const [operatori, setOperatori] = useState<Operatore[]>([]);
-  const [composer, setComposer] = useState({
-    destinatario_id: "",
-    oggetto: "",
-    messaggio: "",
-  });
-  const [invioComposer, setInvioComposer] = useState(false);
 
   const isAdmin = operatore?.ruolo === "admin";
 
-  const carica = useCallback(async () => {
+  const caricaPanorama = useCallback(async () => {
     setLoading(true);
-    setError("");
+    setErrore("");
     try {
-      const params = new URLSearchParams({ includi_inviati: "true", limit: "100" });
-      if (tab === "non_lette") params.set("solo_non_lette", "true");
-      if (tab === "ticket") params.set("categoria", "ticket");
-      if (tab === "menzioni") params.set("categoria", "menzione");
-      if (tab === "messaggi") params.set("categoria", "messaggio");
-
-      const res = await fetch(`/api/notifications?${params.toString()}`, {
+      const res = await fetch(`/api/notifications/panoramica?filtro=${filtro}`, {
         cache: "no-store",
       });
-      const data = (await res.json()) as { notifications?: Notifica[]; error?: string };
+      const data = (await res.json()) as Partial<Panorama> & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Errore nel caricamento.");
-      setItems(data.notifications ?? []);
+      setConteggi(data.conteggi ?? CONTEGGI_ZERO);
+      setNotifiche(data.notifiche ?? []);
+      setMenzioni(data.menzioni ?? []);
+      setTicketNotifiche(data.ticket ?? []);
+      setChat(data.chat ?? []);
+      setOffset((data.notifiche ?? []).length);
+      setHasMore((data.notifiche ?? []).length >= PAGE);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore nel caricamento.");
+      setErrore(err instanceof Error ? err.message : "Errore nel caricamento.");
     } finally {
       setLoading(false);
     }
-  }, [tab]);
+  }, [filtro]);
 
   useEffect(() => {
-    void carica();
-  }, [carica]);
-
-  const apriThread = useCallback(
-    async (id: string) => {
-      setThreadId(id);
-      setThreadLoading(true);
-      setRisposta("");
-      setError("");
-      try {
-        const res = await fetch(`/api/messaggi/${encodeURIComponent(id)}`, {
-          cache: "no-store",
-        });
-        const data = (await res.json()) as { messaggi?: Notifica[]; error?: string };
-        if (!res.ok) throw new Error(data.error ?? "Conversazione non trovata.");
-        setThread(data.messaggi ?? []);
-        await refreshProvider();
-        await carica();
-      } catch (err) {
-        setThread([]);
-        setError(err instanceof Error ? err.message : "Errore nel caricamento.");
-      } finally {
-        setThreadLoading(false);
-      }
-    },
-    [carica, refreshProvider]
-  );
-
-  // Deep link dalla campanella: /notifiche?thread=...
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("thread");
-    if (id) void apriThread(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void caricaPanorama();
+  }, [caricaPanorama]);
 
   useEffect(() => {
     let vivo = true;
@@ -167,46 +148,178 @@ export default function NotifichePage() {
         if (vivo && data) setOperatori(data.operatori ?? []);
       })
       .catch(() => {
-        // Senza elenco il composer mostra solo l'invio a tutti (admin).
+        // Il composer mostra solo i destinatari disponibili.
       });
     return () => {
       vivo = false;
     };
   }, []);
 
+  const caricaAltre = useCallback(async () => {
+    if (loadingAltre || !hasMore) return;
+    setLoadingAltre(true);
+    setErrore("");
+    try {
+      const params = new URLSearchParams({
+        limit: String(PAGE),
+        offset: String(offset),
+        solo_non_lette: String(filtro === "non_lette"),
+      });
+      const res = await fetch(`/api/notifications?${params.toString()}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as {
+        notifications?: Notifica[];
+        error?: string;
+      };
+      if (!res.ok) throw new Error(data.error ?? "Errore nel caricamento.");
+      const arrivate = data.notifications ?? [];
+      setNotifiche((prev) => {
+        const ids = new Set(prev.map((n) => n.id));
+        return [...prev, ...arrivate.filter((n) => !ids.has(n.id))];
+      });
+      setOffset((prev) => prev + arrivate.length);
+      setHasMore(arrivate.length >= PAGE);
+    } catch (err) {
+      setErrore(err instanceof Error ? err.message : "Errore nel caricamento.");
+    } finally {
+      setLoadingAltre(false);
+    }
+  }, [filtro, hasMore, loadingAltre, offset]);
+
+  const apriThread = useCallback(
+    async (id: string) => {
+      setVistaChat("thread");
+      setThreadId(id);
+      setThreadLoading(true);
+      setRisposta("");
+      setErrore("");
+      try {
+        const res = await fetch(`/api/messaggi/${encodeURIComponent(id)}`, {
+          cache: "no-store",
+        });
+        const data = (await res.json()) as { messaggi?: Notifica[]; error?: string };
+        if (!res.ok) throw new Error(data.error ?? "Conversazione non trovata.");
+        setThread(data.messaggi ?? []);
+        await refreshProvider();
+        await caricaPanorama();
+      } catch (err) {
+        setThread([]);
+        setVistaChat("lista");
+        setThreadId(null);
+        setErrore(err instanceof Error ? err.message : "Errore nel caricamento.");
+      } finally {
+        setThreadLoading(false);
+      }
+    },
+    [caricaPanorama, refreshProvider]
+  );
+
+  // Deep link dalla campanella: /notifiche?thread=...
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("thread");
+    if (id) void apriThread(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const apri = useCallback(
     async (n: Notifica) => {
       if (!n.letta) {
         await markRead(n.id);
-        setItems((prev) => prev.map((x) => (x.id === n.id ? { ...x, letta: true } : x)));
+        const aggiorna = (lista: Notifica[]) =>
+          lista.map((x) => (x.id === n.id ? { ...x, letta: true } : x));
+        setNotifiche(aggiorna);
+        setMenzioni(aggiorna);
+        setTicketNotifiche(aggiorna);
       }
       if (n.categoria === "messaggio" && n.thread_id) {
         await apriThread(n.thread_id);
         return;
       }
-      if (n.ticket_id) router.push(`/tickets/${n.ticket_id}`);
+      if (n.ticket_id) {
+        router.push(`/tickets/${n.ticket_id}`);
+        return;
+      }
+      void caricaPanorama();
     },
-    [apriThread, markRead, router]
+    [apriThread, caricaPanorama, markRead, router]
   );
 
   const segnaTutte = useCallback(async () => {
-    const opts =
-      tab === "ticket"
-        ? { categoria: "ticket" }
-        : tab === "menzioni"
-          ? { categoria: "menzione" }
-          : tab === "messaggi"
-            ? { categoria: "messaggio" }
-            : undefined;
-    await markAllRead(opts);
-    await carica();
-  }, [carica, markAllRead, tab]);
+    await markAllRead();
+    await caricaPanorama();
+  }, [caricaPanorama, markAllRead]);
+
+  const cambiaFiltro = useCallback(
+    (nuovo: Filtro) => {
+      scorriA("pannello-notifiche");
+      if (nuovo === filtro) return;
+      setFiltro(nuovo);
+      setNotifiche([]);
+      setOffset(0);
+      setHasMore(false);
+    },
+    [filtro]
+  );
+
+  const chiudiChat = useCallback(() => {
+    setVistaChat("lista");
+    setThreadId(null);
+    setThread([]);
+    setRisposta("");
+    setNuovaChat({ destinatario_id: "", messaggio: "" });
+  }, []);
+
+  const apriNuovaChat = useCallback(() => {
+    setVistaChat("nuova");
+    setThreadId(null);
+    setThread([]);
+    setNuovaChat({ destinatario_id: "", messaggio: "" });
+    setErrore("");
+  }, []);
+
+  const oggettoNuovaChat = useMemo(() => {
+    if (nuovaChat.destinatario_id === "TUTTI") return "Comunicato a tutti";
+    const nome = operatori.find((o) => o.id === nuovaChat.destinatario_id)?.nome;
+    return nome ? `Chat con ${nome}` : "";
+  }, [nuovaChat.destinatario_id, operatori]);
+
+  const inviaNuovaChat = useCallback(async () => {
+    const messaggio = nuovaChat.messaggio.trim();
+    if (!nuovaChat.destinatario_id || !messaggio || invioNuova) return;
+    setInvioNuova(true);
+    setErrore("");
+    try {
+      const res = await fetch("/api/messaggi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destinatario_id:
+            nuovaChat.destinatario_id === "TUTTI" ? null : nuovaChat.destinatario_id,
+          oggetto: oggettoNuovaChat,
+          messaggio,
+        }),
+      });
+      const data = (await res.json()) as { messaggio?: Notifica; error?: string };
+      if (!res.ok) throw new Error(data.error ?? "Invio non riuscito.");
+      setNuovaChat({ destinatario_id: "", messaggio: "" });
+      if (data.messaggio?.thread_id) {
+        await apriThread(data.messaggio.thread_id);
+      } else {
+        await caricaPanorama();
+      }
+    } catch (err) {
+      setErrore(err instanceof Error ? err.message : "Invio non riuscito.");
+    } finally {
+      setInvioNuova(false);
+    }
+  }, [apriThread, caricaPanorama, invioNuova, nuovaChat, oggettoNuovaChat]);
 
   const inviaRisposta = useCallback(async () => {
     const testo = risposta.trim();
     if (!testo || !threadId || invioRisposta) return;
     setInvioRisposta(true);
-    setError("");
+    setErrore("");
     try {
       const res = await fetch("/api/messaggi", {
         method: "POST",
@@ -216,422 +329,618 @@ export default function NotifichePage() {
       const data = (await res.json()) as { messaggio?: Notifica; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Invio non riuscito.");
       setRisposta("");
-      // A un broadcast si risponde in una nuova conversazione 1:1.
       if (data.messaggio?.thread_id) {
         await apriThread(data.messaggio.thread_id);
       } else {
         await apriThread(threadId);
       }
-      await refreshProvider();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invio non riuscito.");
+      setErrore(err instanceof Error ? err.message : "Invio non riuscito.");
     } finally {
       setInvioRisposta(false);
     }
-  }, [apriThread, invioRisposta, refreshProvider, risposta, threadId]);
+  }, [apriThread, invioRisposta, risposta, threadId]);
 
-  const inviaComposer = useCallback(async () => {
-    const oggetto = composer.oggetto.trim();
-    const messaggio = composer.messaggio.trim();
-    if (!oggetto || !messaggio || invioComposer) return;
-    setInvioComposer(true);
-    setError("");
-    try {
-      const res = await fetch("/api/messaggi", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          // "TUTTI" e stringa vuota significano broadcast (solo admin).
-          destinatario_id:
-            composer.destinatario_id && composer.destinatario_id !== "TUTTI"
-              ? composer.destinatario_id
-              : null,
-          oggetto,
-          messaggio,
-        }),
-      });
-      const data = (await res.json()) as { messaggio?: Notifica; error?: string };
-      if (!res.ok) throw new Error(data.error ?? "Invio non riuscito.");
-      setComposerOpen(false);
-      setComposer({ destinatario_id: "", oggetto: "", messaggio: "" });
-      setTab("messaggi");
-      await carica();
-      await refreshProvider();
-      if (data.messaggio?.thread_id) await apriThread(data.messaggio.thread_id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Invio non riuscito.");
-    } finally {
-      setInvioComposer(false);
-    }
-  }, [apriThread, carica, composer, invioComposer, refreshProvider]);
+  const threadCorrente = useMemo(
+    () => chat.find((t) => t.id === threadId) ?? null,
+    [chat, threadId]
+  );
 
-  const voci = useMemo(() => {
-    if (tab !== "messaggi") return items;
-    // Nella tab Messaggi si mostra una riga per conversazione (l'ultimo
-    // messaggio), non ogni singolo turno. La conversazione resta "da leggere"
-    // se almeno un suo messaggio non è letto.
-    const perThread = new Map<string, Notifica>();
-    const conNonLette = new Set<string>();
-    for (const n of items) {
-      if (!n.thread_id) continue;
-      if (!n.letta) conNonLette.add(n.thread_id);
-      if (!perThread.has(n.thread_id)) perThread.set(n.thread_id, n);
-    }
-    return Array.from(perThread.values()).map((n) =>
-      n.thread_id && conNonLette.has(n.thread_id) ? { ...n, letta: false } : n
-    );
-  }, [items, tab]);
+  const titoloThread = threadCorrente?.broadcast
+    ? threadCorrente.titolo
+    : threadCorrente?.controparte_nome
+      ? `Chat con ${threadCorrente.controparte_nome}`
+      : threadCorrente?.titolo ?? thread[0]?.titolo ?? "Conversazione";
 
-  const puoScrivere =
-    isAdmin || operatori.some((o) => o.id !== operatore?.id);
+  const destinatari = operatori.filter((o) => o.id !== operatore?.id);
 
   return (
     <div className="flex-1 overflow-y-auto px-6 py-5">
-      <div className="mx-auto max-w-6xl">
-        <PageHeader
-          titolo="Notifiche"
-          sottotitolo="Aggiornamenti dei ticket, menzioni e messaggi interni dell'operatore loggato."
-          conteggio={count > 0 ? count : undefined}
-          azioni={
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => void carica()}
-                disabled={loading}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-crema-contorno bg-white px-3.5 py-2 text-sm font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:opacity-60"
-              >
-                <RefreshIcon className="h-3.5 w-3.5" />
-                Aggiorna
-              </button>
-              <button
-                type="button"
-                onClick={() => setComposerOpen(true)}
-                disabled={!puoScrivere}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <PlusIcon className="h-3.5 w-3.5" />
-                Nuovo messaggio
-              </button>
-            </div>
-          }
-        />
-
-        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-crema-contorno bg-white p-2">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => {
-                setTab(t.id);
-                setThreadId(null);
-                setThread([]);
-              }}
-              className={`cursor-pointer rounded-control px-3 py-1.5 text-sm font-semibold transition-colors duration-200 ${
-                tab === t.id
-                  ? "bg-inchiostro text-white"
-                  : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      <PageHeader
+        titolo="Notifiche"
+        sottotitolo="Aggiornamenti ticket, menzioni e messaggi interni dell'operatore loggato."
+        azioni={
           <button
             type="button"
-            onClick={() => void segnaTutte()}
-            disabled={count === 0}
-            className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-40"
+            onClick={() => {
+              void caricaPanorama();
+              void refreshProvider();
+            }}
+            disabled={loading}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-crema-contorno bg-white px-3.5 py-2 text-sm font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:opacity-60"
           >
-            <CheckCircleIcon className="h-3.5 w-3.5" />
-            Segna come lette
+            <RefreshIcon className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            Aggiorna
           </button>
+        }
+      />
+
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi
+          label="Non lette"
+          nota="tutte le categorie"
+          value={conteggi.totale}
+          icona={BellIcon}
+          skin="lime"
+          onClick={() => cambiaFiltro("non_lette")}
+        />
+        <Kpi
+          label="Messaggi"
+          nota="non letti"
+          value={conteggi.messaggio}
+          icona={MessageIcon}
+          skin="info"
+          onClick={() => scorriA("pannello-chat")}
+        />
+        <Kpi
+          label="Menzioni"
+          nota="non lette"
+          value={conteggi.menzione}
+          icona={UserIcon}
+          skin="attesa"
+          onClick={() => scorriA("pannello-menzioni")}
+        />
+        <Kpi
+          label="Ticket"
+          nota="non letti"
+          value={conteggi.ticket}
+          icona={TicketIcon}
+          skin="ok"
+          onClick={() => scorriA("pannello-ticket")}
+        />
+      </div>
+
+      {errore && (
+        <div
+          role="alert"
+          className="mt-4 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-3 text-sm font-medium text-stato-urgenza-testo"
+        >
+          {errore}
         </div>
+      )}
 
-        {error && (
-          <div
-            role="alert"
-            className="mb-4 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-3 text-sm font-medium text-stato-urgenza-testo"
-          >
-            {error}
-          </div>
-        )}
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
+        {/* Notifiche */}
+        <Pannello id="pannello-notifiche" label="Notifiche" className="max-h-[70vh] xl:col-span-4 xl:h-[70vh]">
+          <PannelloHeader titolo="Notifiche" conteggio={conteggi.totale}>
+            <div className="flex rounded-full bg-crema-scuro p-0.5" role="group" aria-label="Filtro notifiche">
+              <button
+                type="button"
+                aria-pressed={filtro === "tutte"}
+                onClick={() => cambiaFiltro("tutte")}
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  filtro === "tutte" ? "bg-white text-inchiostro shadow-sm" : "text-caldo-testo hover:text-inchiostro"
+                }`}
+              >
+                Tutte
+              </button>
+              <button
+                type="button"
+                aria-pressed={filtro === "non_lette"}
+                onClick={() => cambiaFiltro("non_lette")}
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                  filtro === "non_lette" ? "bg-white text-inchiostro shadow-sm" : "text-caldo-testo hover:text-inchiostro"
+                }`}
+              >
+                Non lette
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => void segnaTutte()}
+              disabled={conteggi.totale === 0}
+              className="cursor-pointer text-[11px] font-medium text-caldo-testo transition hover:text-inchiostro hover:underline disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Segna tutte
+            </button>
+          </PannelloHeader>
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <section className="overflow-hidden rounded-card border border-crema-contorno bg-white lg:col-span-5">
-            {loading && voci.length === 0 ? (
-              <div className="flex items-center justify-center py-16">
-                <LoaderIcon className="h-6 w-6 animate-spin text-inchiostro" />
-              </div>
-            ) : voci.length === 0 ? (
-              <div className="px-5 py-16 text-center">
-                <BellIcon className="mx-auto h-8 w-8 text-caldo-testo" />
-                <p className="mt-3 text-sm font-medium text-inchiostro">
-                  Nessuna notifica in questa vista
-                </p>
-                <p className="mt-1 text-xs text-caldo-testo">
-                  Gli aggiornamenti dei ticket e i messaggi compariranno qui.
-                </p>
-              </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            {loading && notifiche.length === 0 ? (
+              <ScheletroLista />
+            ) : notifiche.length === 0 ? (
+              <Vuoto
+                icona={BellIcon}
+                titolo="Nessuna notifica"
+                testo={filtro === "non_lette" ? "Non ci sono notifiche non lette." : "Qui arrivano aggiornamenti, menzioni e messaggi."}
+              />
             ) : (
-              <ul className="max-h-[70vh] divide-y divide-crema-bordo overflow-y-auto">
-                {voci.map((n) => (
+              <ul>
+                {notifiche.map((n) => (
                   <li key={n.id}>
-                    <button
-                      type="button"
-                      onClick={() => void apri(n)}
-                      className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-crema-scuro ${
-                        !n.letta ? "bg-crema-scuro/60" : ""
-                      } ${threadId && n.thread_id === threadId ? "ring-2 ring-inset ring-inchiostro/30" : ""}`}
-                    >
-                      <IconaNotifica n={n} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2">
-                          <p
-                            className={`truncate text-sm text-inchiostro ${
-                              !n.letta ? "font-semibold" : "font-medium"
-                            }`}
-                          >
-                            {n.titolo}
-                          </p>
-                          {!n.letta && (
-                            <span
-                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-inchiostro"
-                              aria-label="Non letta"
-                            />
-                          )}
-                        </div>
-                        <p className="mt-0.5 line-clamp-2 text-xs text-caldo-testo">
-                          {n.mittente_nome ? `${n.mittente_nome}: ` : ""}
-                          {n.messaggio}
-                        </p>
-                        <p className="tabular mt-1 text-[10px] text-caldo-testo/80">
-                          {quando(n.data_creazione)}
-                        </p>
-                      </div>
-                    </button>
+                    <RigaNotifica n={n} onClick={() => void apri(n)} />
                   </li>
                 ))}
               </ul>
             )}
-          </section>
+          </div>
 
-          <section className="rounded-card border border-crema-contorno bg-white lg:col-span-7">
-            {!threadId ? (
-              <div className="px-5 py-16 text-center">
-                <MessageIcon className="mx-auto h-8 w-8 text-caldo-testo" />
-                <p className="mt-3 text-sm font-medium text-inchiostro">
-                  Seleziona una conversazione
-                </p>
-                <p className="mt-1 text-xs text-caldo-testo">
-                  Apri un messaggio dalla lista per vedere il thread e rispondere.
-                </p>
-              </div>
-            ) : (
-              <div className="flex max-h-[70vh] flex-col">
-                <div className="flex items-center justify-between border-b border-crema-bordo px-5 py-3">
-                  <div>
-                    <h2 className="text-sm font-semibold text-inchiostro">
-                      Conversazione
-                    </h2>
-                    <p className="text-[11px] text-caldo-testo">
-                      {thread.length} {thread.length === 1 ? "messaggio" : "messaggi"}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setThreadId(null);
-                      setThread([]);
-                    }}
-                    className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro"
-                    aria-label="Chiudi conversazione"
-                  >
-                    <XIcon className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 py-4">
-                  {threadLoading ? (
-                    <div className="flex justify-center py-10">
-                      <LoaderIcon className="h-5 w-5 animate-spin text-inchiostro" />
-                    </div>
-                  ) : (
-                    thread.map((m) => {
-                      const mio = m.mittente_id === operatore?.id;
-                      return (
-                        <div
-                          key={m.id}
-                          className={`flex ${mio ? "justify-end" : "justify-start"}`}
-                        >
-                          <div
-                            className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                              mio
-                                ? "rounded-br-md bg-inchiostro text-white"
-                                : "rounded-bl-md border border-white/70 bg-crema-scuro text-inchiostro"
-                            }`}
-                          >
-                            <p
-                              className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${
-                                mio ? "text-white/60" : "text-caldo-testo"
-                              }`}
-                            >
-                              {m.mittente_nome ?? "Sistema"}
-                            </p>
-                            <p className="whitespace-pre-wrap">{m.messaggio}</p>
-                            <p
-                              className={`tabular mt-1.5 text-[10px] ${
-                                mio ? "text-white/55" : "text-caldo-testo"
-                              }`}
-                            >
-                              {quando(m.data_creazione)}
-                            </p>
-                          </div>
-                        </div>
-                      );
-                    })
-                  )}
-                </div>
-
-                <div className="border-t border-crema-bordo p-3">
-                  <div className="overflow-hidden rounded-2xl border border-crema-contorno bg-white">
-                    <textarea
-                      value={risposta}
-                      onChange={(e) => setRisposta(e.target.value)}
-                      rows={2}
-                      placeholder="Scrivi una risposta..."
-                      className="w-full resize-none border-0 bg-transparent px-3 py-2.5 text-sm text-inchiostro placeholder-caldo-testo focus:outline-none"
-                    />
-                    <div className="flex items-center justify-between border-t border-crema-bordo px-3 py-2">
-                      <span className="text-[10px] text-caldo-testo">
-                        Messaggio interno tra operatori
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void inviaRisposta()}
-                        disabled={invioRisposta || !risposta.trim()}
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {invioRisposta ? (
-                          <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <SendIcon className="h-3.5 w-3.5" />
-                        )}
-                        Invia
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
-
-      {composerOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-inchiostro/40 px-4 py-6"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setComposerOpen(false);
-          }}
-        >
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void inviaComposer();
-            }}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Nuovo messaggio"
-            className="w-full max-w-lg overflow-hidden rounded-card bg-white shadow-soft"
-          >
-            <div className="flex items-center justify-between border-b border-crema-bordo px-5 py-4">
-              <h2 className="text-base font-semibold text-inchiostro">Nuovo messaggio</h2>
+          {hasMore && (
+            <div className="border-t border-crema-bordo p-2">
               <button
                 type="button"
-                onClick={() => setComposerOpen(false)}
-                className="grid h-8 w-8 cursor-pointer place-items-center rounded-full text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
-                aria-label="Chiudi"
+                onClick={() => void caricaAltre()}
+                disabled={loadingAltre}
+                className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-control px-3 py-2 text-xs font-semibold text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro disabled:opacity-60"
               >
-                <XIcon className="h-4 w-4" />
+                {loadingAltre ? <LoaderIcon className="h-3.5 w-3.5 animate-spin" /> : null}
+                Carica altre
               </button>
             </div>
+          )}
+        </Pannello>
 
-            <div className="space-y-3 px-5 py-4">
+        {/* Menzioni + Ticket */}
+        <div className="flex flex-col gap-4 xl:col-span-4 xl:h-[70vh]">
+          <Pannello
+            id="pannello-menzioni"
+            label="Menzioni"
+            className="max-h-[50vh] xl:max-h-none xl:min-h-0 xl:flex-1"
+          >
+            <PannelloHeader titolo="Menzioni" conteggio={conteggi.menzione} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {menzioni.length === 0 ? (
+                <Vuoto icona={UserIcon} titolo="Nessuna menzione" testo="Quando un operatore ti menziona in una nota, la trovi qui." />
+              ) : (
+                <ul>
+                  {menzioni.map((n) => (
+                    <li key={n.id}>
+                      <RigaNotifica n={n} onClick={() => void apri(n)} compatta />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Pannello>
+
+          <Pannello
+            id="pannello-ticket"
+            label="Aggiornamenti ticket"
+            className="max-h-[50vh] xl:max-h-none xl:min-h-0 xl:flex-1"
+          >
+            <PannelloHeader titolo="Ticket" conteggio={conteggi.ticket} />
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {ticketNotifiche.length === 0 ? (
+                <Vuoto icona={TicketIcon} titolo="Nessun aggiornamento" testo="Le nuove email e i cambi di stato dei ticket compaiono qui." />
+              ) : (
+                <ul>
+                  {ticketNotifiche.map((n) => (
+                    <li key={n.id}>
+                      <RigaNotifica n={n} onClick={() => void apri(n)} compatta />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </Pannello>
+        </div>
+
+        {/* Chat */}
+        <Pannello
+          id="pannello-chat"
+          label="Chat interne"
+          className="max-h-[70vh] xl:col-span-4 xl:h-[70vh]"
+        >
+          <PannelloHeader
+            titolo={vistaChat === "nuova" ? "Nuova chat" : vistaChat === "thread" ? titoloThread : "Chat"}
+            conteggio={vistaChat === "lista" ? chat.length : undefined}
+          >
+            {vistaChat === "lista" ? (
+              <button
+                type="button"
+                onClick={apriNuovaChat}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-inchiostro px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo"
+              >
+                <PlusIcon className="h-3 w-3" />
+                Nuova chat
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={chiudiChat}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-crema-contorno px-2.5 py-1 text-[11px] font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro"
+              >
+                <ChevronLeftIcon className="h-3 w-3" />
+                Chat
+              </button>
+            )}
+          </PannelloHeader>
+
+          {vistaChat === "lista" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              {chat.length === 0 ? (
+                <Vuoto icona={MessageIcon} titolo="Nessuna chat" testo="Avvia una nuova conversazione con un operatore del team." />
+              ) : (
+                <ul>
+                  {chat.map((t) => (
+                    <li key={t.id}>
+                      <button
+                        type="button"
+                        onClick={() => void apriThread(t.id)}
+                        className="flex w-full items-start gap-3 border-b border-crema-bordo px-4 py-3 text-left transition hover:bg-crema-scuro"
+                      >
+                        <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-stato-info-bg text-stato-info-testo ring-1 ring-stato-info-bordo">
+                          <MessageIcon className="h-4 w-4" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-center gap-2">
+                            <span className="truncate text-sm font-semibold text-inchiostro">
+                              {t.controparte_nome ?? t.titolo}
+                            </span>
+                            <span className="tabular ml-auto shrink-0 text-[10px] text-caldo-testo/80">
+                              {quando(t.data_ultimo)}
+                            </span>
+                            {t.non_letti > 0 && (
+                              <span className="tabular grid h-4 min-w-4 place-items-center rounded-full bg-inchiostro px-1 text-[10px] font-bold text-white">
+                                {t.non_letti}
+                              </span>
+                            )}
+                          </span>
+                          <span className="mt-0.5 block truncate text-[11px] text-caldo-testo">
+                            {t.broadcast ? "Comunicato" : t.titolo}
+                          </span>
+                          <span className="mt-0.5 line-clamp-2 block text-xs text-caldo-testo">
+                            {t.ultimo_mittente_nome ? `${t.ultimo_mittente_nome}: ` : ""}
+                            {t.ultimo_messaggio}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : vistaChat === "nuova" ? (
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
               <label className="block text-xs font-semibold text-caldo-testo">
                 Destinatario
                 <select
-                  value={composer.destinatario_id}
+                  value={nuovaChat.destinatario_id}
                   onChange={(e) =>
-                    setComposer((c) => ({ ...c, destinatario_id: e.target.value }))
+                    setNuovaChat((c) => ({ ...c, destinatario_id: e.target.value }))
                   }
                   className="mt-1 w-full cursor-pointer rounded-control border border-crema-contorno bg-white px-3 py-2 text-sm text-inchiostro focus:border-inchiostro focus:outline-none"
                 >
                   <option value="">Seleziona…</option>
                   {isAdmin && <option value="TUTTI">Tutti gli operatori (comunicato)</option>}
-                  {operatori
-                    .filter((o) => o.id !== operatore?.id)
-                    .map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {o.nome}
-                      </option>
-                    ))}
+                  {destinatari.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.nome}
+                    </option>
+                  ))}
                 </select>
               </label>
-
-              <label className="block text-xs font-semibold text-caldo-testo">
-                Oggetto
-                <input
-                  value={composer.oggetto}
-                  onChange={(e) =>
-                    setComposer((c) => ({ ...c, oggetto: e.target.value }))
-                  }
-                  className="mt-1 w-full rounded-control border border-crema-contorno px-3 py-2 text-sm text-inchiostro focus:border-inchiostro focus:outline-none"
-                  placeholder="Oggetto del messaggio"
-                />
-              </label>
-
-              <label className="block text-xs font-semibold text-caldo-testo">
+              <p className="mt-2 text-[11px] text-caldo-testo">
+                Oggetto: <strong className="text-inchiostro">{oggettoNuovaChat || "—"}</strong>
+              </p>
+              <label className="mt-3 block text-xs font-semibold text-caldo-testo">
                 Messaggio
                 <textarea
-                  value={composer.messaggio}
+                  value={nuovaChat.messaggio}
                   onChange={(e) =>
-                    setComposer((c) => ({ ...c, messaggio: e.target.value }))
+                    setNuovaChat((c) => ({ ...c, messaggio: e.target.value }))
                   }
-                  rows={4}
+                  rows={5}
+                  placeholder="Scrivi il primo messaggio..."
                   className="mt-1 w-full resize-y rounded-control border border-crema-contorno px-3 py-2 text-sm text-inchiostro focus:border-inchiostro focus:outline-none"
-                  placeholder="Scrivi il messaggio..."
                 />
               </label>
+              <div className="mt-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={chiudiChat}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-xs font-medium text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                >
+                  <XIcon className="h-3 w-3" />
+                  Annulla
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void inviaNuovaChat()}
+                  disabled={
+                    invioNuova ||
+                    !nuovaChat.destinatario_id ||
+                    !nuovaChat.messaggio.trim()
+                  }
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-inchiostro px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {invioNuova ? (
+                    <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <SendIcon className="h-3.5 w-3.5" />
+                  )}
+                  Invia
+                </button>
+              </div>
             </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-crema-bordo px-5 py-3">
-              <button
-                type="button"
-                onClick={() => setComposerOpen(false)}
-                className="cursor-pointer rounded-full border border-crema-contorno bg-white px-4 py-2 text-sm font-medium text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
-              >
-                Annulla
-              </button>
-              <button
-                type="submit"
-                disabled={
-                  invioComposer ||
-                  !composer.oggetto.trim() ||
-                  !composer.messaggio.trim() ||
-                  !composer.destinatario_id
-                }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {invioComposer ? (
-                  <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+                {threadLoading ? (
+                  <div className="flex justify-center py-10">
+                    <LoaderIcon className="h-5 w-5 animate-spin text-inchiostro" />
+                  </div>
+                ) : thread.length === 0 ? (
+                  <Vuoto icona={MessageIcon} titolo="Conversazione vuota" testo="Scrivi il primo messaggio." />
                 ) : (
-                  <SendIcon className="h-3.5 w-3.5" />
+                  thread.map((m) => {
+                    const mio = m.mittente_id === operatore?.id;
+                    return (
+                      <div key={m.id} className={`flex ${mio ? "justify-end" : "justify-start"}`}>
+                        <div
+                          className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+                            mio
+                              ? "rounded-br-md bg-inchiostro text-white"
+                              : "rounded-bl-md border border-white/70 bg-crema-scuro text-inchiostro"
+                          }`}
+                        >
+                          <p
+                            className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${
+                              mio ? "text-white/60" : "text-caldo-testo"
+                            }`}
+                          >
+                            {m.mittente_nome ?? "Sistema"}
+                          </p>
+                          <p className="whitespace-pre-wrap">{m.messaggio}</p>
+                          <p
+                            className={`tabular mt-1.5 text-[10px] ${
+                              mio ? "text-white/55" : "text-caldo-testo"
+                            }`}
+                          >
+                            {quando(m.data_creazione)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
                 )}
-                Invia
-              </button>
+              </div>
+              <div className="border-t border-crema-bordo p-3">
+                <div className="overflow-hidden rounded-2xl border border-crema-contorno bg-white">
+                  <textarea
+                    value={risposta}
+                    onChange={(e) => setRisposta(e.target.value)}
+                    rows={2}
+                    placeholder="Scrivi una risposta..."
+                    className="w-full resize-none border-0 bg-transparent px-3 py-2.5 text-sm text-inchiostro placeholder-caldo-testo focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between border-t border-crema-bordo px-3 py-2">
+                    <span className="text-[10px] text-caldo-testo">
+                      Messaggio interno tra operatori
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void inviaRisposta()}
+                      disabled={invioRisposta || !risposta.trim()}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {invioRisposta ? (
+                        <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <SendIcon className="h-3.5 w-3.5" />
+                      )}
+                      Invia
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
-          </form>
-        </div>
+          )}
+        </Pannello>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ UI */
+
+type IconaComponente = (props: { className?: string }) => JSX.Element;
+
+function Pannello({
+  id,
+  label,
+  className = "",
+  children,
+}: {
+  id?: string;
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      id={id}
+      aria-label={label}
+      className={`scroll-mt-28 flex min-h-0 flex-col overflow-hidden rounded-card border border-white/70 bg-white shadow-glass ${className}`}
+    >
+      {children}
+    </section>
+  );
+}
+
+function PannelloHeader({
+  titolo,
+  conteggio,
+  children,
+}: {
+  titolo: string;
+  conteggio?: number;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-4 py-3">
+      <h2 className="text-sm font-semibold text-inchiostro">{titolo}</h2>
+      {conteggio !== undefined && (
+        <span className="tabular rounded-full bg-crema-scuro px-2 py-0.5 text-[10px] font-semibold text-caldo-testo">
+          {conteggio}
+        </span>
       )}
+      {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+type SkinKpi = "lime" | "info" | "attesa" | "ok";
+
+function Kpi({
+  label,
+  nota,
+  value,
+  icona: Icona,
+  skin,
+  onClick,
+}: {
+  label: string;
+  nota: string;
+  value: number;
+  icona: IconaComponente;
+  skin: SkinKpi;
+  onClick: () => void;
+}) {
+  const sfondo =
+    skin === "lime"
+      ? "bg-lime/15 text-lime-testo"
+      : skin === "info"
+        ? "bg-stato-info-bg text-stato-info-testo"
+        : skin === "attesa"
+          ? "bg-stato-attesa-bg text-stato-attesa-testo"
+          : "bg-stato-ok-bg text-stato-ok-testo";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex cursor-pointer items-center gap-3 rounded-card border border-white/70 bg-white px-4 py-3 text-left shadow-soft transition hover:shadow-glass"
+    >
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-control ${sfondo}`}>
+        <Icona className="h-4 w-4" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-[10px] font-semibold uppercase tracking-[0.08em] text-caldo-testo">
+          {label}
+        </span>
+        <span className="tabular block font-display text-2xl font-semibold leading-tight text-inchiostro">
+          {value}
+        </span>
+        <span className="block text-[10px] text-caldo-testo">{nota}</span>
+      </span>
+    </button>
+  );
+}
+
+function RigaNotifica({
+  n,
+  onClick,
+  compatta = false,
+}: {
+  n: Notifica;
+  onClick: () => void;
+  compatta?: boolean;
+}) {
+  const Icona =
+    n.categoria === "messaggio"
+      ? MessageIcon
+      : n.categoria === "menzione"
+        ? UserIcon
+        : n.categoria === "ticket"
+          ? TicketIcon
+          : BellIcon;
+  const colore =
+    n.categoria === "messaggio"
+      ? "bg-stato-info-bg text-stato-info-testo ring-stato-info-bordo"
+      : n.categoria === "menzione"
+        ? "bg-stato-attesa-bg text-stato-attesa-testo ring-stato-attesa-bordo"
+        : n.categoria === "ticket"
+          ? "bg-stato-ok-bg text-stato-ok-testo ring-stato-ok-bordo"
+          : "bg-crema-scuro text-caldo-testo ring-crema-contorno";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex w-full items-start gap-3 border-b border-crema-bordo px-4 text-left transition hover:bg-crema-scuro ${
+        compatta ? "py-2.5" : "py-3"
+      } ${!n.letta ? "bg-crema-scuro/60" : ""}`}
+    >
+      <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ring-1 ${colore}`}>
+        <Icona className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-2">
+          <span
+            className={`truncate text-sm text-inchiostro ${
+              !n.letta ? "font-semibold" : "font-medium"
+            }`}
+          >
+            {n.titolo}
+          </span>
+          {!n.letta && (
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-inchiostro" aria-label="Non letta" />
+          )}
+        </span>
+        <span className={`mt-0.5 block text-xs text-caldo-testo ${compatta ? "line-clamp-1" : "line-clamp-2"}`}>
+          {n.messaggio}
+        </span>
+        <span className="tabular mt-1 block text-[10px] text-caldo-testo/80">
+          {quando(n.data_creazione)}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+function Vuoto({
+  icona: Icona,
+  titolo,
+  testo,
+}: {
+  icona: IconaComponente;
+  titolo: string;
+  testo: string;
+}) {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-2 p-8 text-center">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime/20 text-lime-testo">
+        <Icona className="h-5 w-5" />
+      </span>
+      <p className="text-sm font-medium text-inchiostro">{titolo}</p>
+      <p className="max-w-xs text-xs text-caldo-testo">{testo}</p>
+    </div>
+  );
+}
+
+function ScheletroLista() {
+  return (
+    <div className="animate-pulse divide-y divide-crema-bordo">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="flex items-start gap-3 px-4 py-3">
+          <div className="h-8 w-8 rounded-xl bg-crema-scuro" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="h-2.5 w-2/3 rounded-full bg-crema-scuro" />
+            <div className="h-2 w-full rounded-full bg-crema-scuro" />
+            <div className="h-2 w-1/3 rounded-full bg-crema-scuro" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }
