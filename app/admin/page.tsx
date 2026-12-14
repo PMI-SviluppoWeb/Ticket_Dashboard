@@ -508,7 +508,7 @@ export default function AdminPage() {
 
         {/* Deactivate Confirmation Modal */}
         {confirmDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40">
             <div className="mx-4 w-full max-w-sm rounded-card border border-crema-contorno bg-white p-6 shadow-lg">
               <h3 className="text-lg font-semibold text-inchiostro">Conferma disattivazione</h3>
               <p className="mt-2 text-sm text-caldo-testo">
@@ -534,7 +534,7 @@ export default function AdminPage() {
 
         {/* Permanent Delete Confirmation Modal */}
         {confirmPermanentDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40">
             <div className="mx-4 w-full max-w-sm rounded-card border border-crema-contorno bg-white p-6 shadow-lg">
               <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg">
                 <TrashIcon className="h-6 w-6 text-stato-urgenza-testo" />

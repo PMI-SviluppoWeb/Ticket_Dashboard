@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 7d5251f
+verificato_al_commit: ef218c5
 created: 2026-11-25
 ---
 
@@ -38,6 +38,11 @@ Tre viste diverse, spesso confuse tra loro:
 - **Liste ticket** (`components/dashboard/PannelloListaTicket.tsx`): `TicketTable`
   con variante `mini` a sinistra e `compatto` a destra; paginazione separata.
   Prendi in carico a sinistra, rilascia/elimina a destra.
+- **Ticket in arrivo** occupa quasi tutta l'altezza della viewport su desktop
+  (`h-[calc(100dvh-17rem)]`, minimo 420px): la colonna sinistra scorre e il
+  calendario resta sotto. Le righe `mini` sono compatte (due righe: numero,
+  cliente, data breve; sommario, priorità/stato, azioni) e la pagina carica
+  **20** ticket per volta, così il primo schermo è già pieno.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
   L'operatore non è un filtro: è lo scope del pannello.

@@ -275,7 +275,7 @@ export default function ProgettoTaskDrawer({
   const ticketScelto = progetto.tickets.find((t) => t.id === extra.ticket_id) ?? null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
+    <div className="fixed inset-0 z-[90] flex justify-end">
       {/* Velo: chiude al click. `aria-hidden` perche' il pannello e' l'unico
           contenuto raggiungibile da tastiera finche' e' aperto. */}
       <div

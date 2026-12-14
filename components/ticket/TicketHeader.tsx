@@ -156,20 +156,18 @@ export default function TicketHeader({
   };
 
   return (
-    <header className="relative z-30 overflow-hidden rounded-card border border-white/70 bg-white/85 shadow-glass ring-1 ring-white/60 backdrop-blur-xl print:static print:bg-white print:shadow-none">
+    <header className="relative z-30 rounded-card border border-white/70 bg-white/85 shadow-glass ring-1 ring-white/60 backdrop-blur-xl print:static print:bg-white print:shadow-none">
+      {/* I decori restano ritagliati dalla card, ma l'header NON ha
+          overflow-hidden: il menu "⋯" deve poter uscire verso il basso. */}
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-lime-scuro via-lime to-transparent"
+        className="pointer-events-none absolute inset-0 overflow-hidden rounded-card"
         aria-hidden="true"
-      />
-      {/* Alone d'accento: dà profondità alla card senza colorare il testo. */}
-      <div
-        className="pointer-events-none absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(200,242,90,0.45),transparent_66%)] blur-2xl"
-        aria-hidden="true"
-      />
-      <div
-        className="pointer-events-none absolute -bottom-32 -left-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(150,190,240,0.32),transparent_68%)] blur-2xl"
-        aria-hidden="true"
-      />
+      >
+        <div className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-lime-scuro via-lime to-transparent" />
+        {/* Alone d'accento: dà profondità alla card senza colorare il testo. */}
+        <div className="absolute -right-24 -top-28 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(200,242,90,0.45),transparent_66%)] blur-2xl" />
+        <div className="absolute -bottom-32 -left-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgba(150,190,240,0.32),transparent_68%)] blur-2xl" />
+      </div>
 
       {/* Riga 1: percorso + badge */}
       <div className="relative flex flex-wrap items-center gap-2 px-5 py-3 text-xs">
@@ -344,7 +342,7 @@ export default function TicketHeader({
 
       {/* Riga 3: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
       {!isClosed && (
-        <div className="relative grid grid-cols-2 gap-2 border-t border-white/60 bg-white/40 px-5 py-3 lg:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="relative grid grid-cols-2 gap-2 rounded-b-card border-t border-white/60 bg-white/40 px-5 py-3 lg:grid-cols-[1fr_1fr_1fr_auto]">
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
             Stato
             <select

@@ -5,7 +5,7 @@ aliases:
   - Stack
 tags:
   - architettura
-verificato_al_commit: 756d748
+verificato_al_commit: ef218c5
 created: 2026-11-25
 ---
 
@@ -75,6 +75,12 @@ uploads/             allegati caricati (volume Docker, fuori da git)
 - Font: Inter per il corpo, Outfit (`--font-display`) per titoli e cifre.
 - `components/AppShell.tsx` monta sidebar, Copilot e cronometro globale; le
   rotte pubbliche (questionario) non hanno chrome.
+- **Livelli di sovrapposizione**: contenuto 0–50, sidebar `z-[70]`, tooltip
+  `z-[80]`, modali/overlay `z-[90]` (tutti i `fixed inset-0` delle pagine),
+  `components/ui/Modal` `z-[100]`. La strip della dashboard è `z-40` così il
+  popover **Critici** esce sopra i pannelli; il `TicketHeader` non usa
+  `overflow-hidden` (i decori sono in un wrapper interno) per non tagliare il
+  menu `⋯`.
 
 ## Chi fa cosa (confini)
 

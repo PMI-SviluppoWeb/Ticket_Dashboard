@@ -108,7 +108,7 @@ export default function NuovoTicketModal({ aperto, onChiudi, onCreato, moduli = 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-inchiostro/40 px-4 py-6">
+    <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-inchiostro/40 px-4 py-6">
       <div
         role="dialog"
         aria-modal="true"

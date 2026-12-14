@@ -557,7 +557,7 @@ export default function KnowledgePage() {
       {/* Document detail modal */}
       {selected && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4"
           onClick={() => setSelected(null)}
         >
           <div

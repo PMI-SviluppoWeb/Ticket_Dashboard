@@ -297,7 +297,7 @@ export default function QuestionariPanel({
 
       {aperto && (
         <div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-inchiostro/40 p-0 sm:items-center sm:p-6"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-inchiostro/40 p-0 sm:items-center sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label="Invia questionario"

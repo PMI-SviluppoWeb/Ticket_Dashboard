@@ -73,7 +73,7 @@ export default function CopilotDrawer() {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-end print:hidden"
+      className="fixed inset-0 z-[90] flex justify-end print:hidden"
       role="dialog"
       aria-modal="true"
       aria-label="Copilot agenti AI"

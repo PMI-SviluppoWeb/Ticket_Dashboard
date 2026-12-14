@@ -26,6 +26,9 @@ import {
 } from "@/components/icons";
 
 const PAGE_SIZE = 8;
+// La coda "Ticket in arrivo" è il pannello più alto della dashboard: carica
+// più righe per pagina così lo scroll iniziale è già pieno di ticket.
+const PAGE_SIZE_IN_ARRIVO = 20;
 
 export default function Dashboard() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
@@ -101,7 +104,7 @@ export default function Dashboard() {
         ordina: filtri.ordina,
         operatore: "__UNASSIGNED__",
         pagina: String(paginaInArrivo),
-        paginaSize: String(PAGE_SIZE),
+        paginaSize: String(PAGE_SIZE_IN_ARRIVO),
       });
       const url = `/api/tickets?${params.toString()}`;
 
@@ -410,7 +413,7 @@ export default function Dashboard() {
               tickets={inArrivo}
               totale={totaleInArrivo}
               pagina={paginaInArrivo}
-              paginaSize={PAGE_SIZE}
+              paginaSize={PAGE_SIZE_IN_ARRIVO}
               onPageChange={setPaginaInArrivo}
               loading={loadingInArrivo}
               error={erroreInArrivo}
@@ -422,7 +425,7 @@ export default function Dashboard() {
               onDeleteTicket={eliminaTicket}
               canDelete
               onRefresh={() => void loadInArrivo(true)}
-              className="max-h-[48vh] lg:max-h-[42vh]"
+              className="max-h-[70vh] lg:h-[calc(100dvh-17rem)] lg:max-h-none lg:min-h-[420px]"
             />
             <PannelloCalendarioDashboard className="max-h-[42vh] lg:max-h-[34vh]" />
           </div>

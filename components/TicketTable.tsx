@@ -41,11 +41,13 @@ export default function TicketTable({
   const isAssignedToMe = (ticket: TicketListRow) => ticket.operatore === currentOperator;
   const isUnassigned = (ticket: TicketListRow) => !ticket.operatore;
 
-  const azioniTicket = (t: TicketListRow) => {
+  const azioniTicket = (t: TicketListRow, mini = false) => {
     const puoPrendere = isUnassigned(t) && Boolean(onTakeTicket);
     const puoRilasciare = isAssignedToMe(t) && Boolean(onReleaseTicket);
     const puoEliminare = canDelete && Boolean(onDeleteTicket);
     if (!puoPrendere && !puoRilasciare && !puoEliminare) return null;
+    const dimBtn = mini ? "h-6 w-6" : "h-7 w-7";
+    const dimIcona = mini ? "h-3 w-3" : "h-3.5 w-3.5";
     return (
       <div className="flex shrink-0 items-center gap-1">
         {puoPrendere && onTakeTicket && (
@@ -56,11 +58,11 @@ export default function TicketTable({
               e.stopPropagation();
               onTakeTicket(t.id);
             }}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo transition-colors duration-200 hover:bg-stato-ok-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+            className={`flex ${dimBtn} cursor-pointer items-center justify-center rounded-control border border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo transition-colors duration-200 hover:bg-stato-ok-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro`}
             title="Prendi in carico"
             aria-label="Prendi in carico questo ticket"
           >
-            <UserPlusIcon className="h-3.5 w-3.5" />
+            <UserPlusIcon className={dimIcona} />
           </button>
         )}
         {puoRilasciare && onReleaseTicket && (
@@ -71,11 +73,11 @@ export default function TicketTable({
               e.stopPropagation();
               onReleaseTicket(t.id);
             }}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo transition-colors duration-200 hover:bg-stato-attesa-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+            className={`flex ${dimBtn} cursor-pointer items-center justify-center rounded-control border border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo transition-colors duration-200 hover:bg-stato-attesa-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro`}
             title="Rilascia ticket"
             aria-label="Rilascia questo ticket"
           >
-            <UserMinusIcon className="h-3.5 w-3.5" />
+            <UserMinusIcon className={dimIcona} />
           </button>
         )}
         {puoEliminare && onDeleteTicket && (
@@ -86,11 +88,11 @@ export default function TicketTable({
               e.stopPropagation();
               onDeleteTicket(t.id);
             }}
-            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo transition-colors duration-200 hover:bg-stato-urgenza-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+            className={`flex ${dimBtn} cursor-pointer items-center justify-center rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo transition-colors duration-200 hover:bg-stato-urgenza-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro`}
             title="Elimina ticket"
             aria-label="Elimina definitivamente questo ticket"
           >
-            <TrashIcon className="h-3.5 w-3.5" />
+            <TrashIcon className={dimIcona} />
           </button>
         )}
       </div>
@@ -121,9 +123,9 @@ export default function TicketTable({
               <Link
                 key={t.id}
                 href={`/tickets/${t.id}`}
-                className="group mx-2 my-1 flex flex-col gap-1 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
+                className="group mx-2 my-0.5 flex flex-col gap-0.5 rounded-xl border border-transparent px-2.5 py-1.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
               >
-                <div className="flex min-w-0 items-center gap-2">
+                <div className="flex min-w-0 items-center gap-1.5">
                   <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
                     {t.numero}
                   </span>
@@ -134,21 +136,25 @@ export default function TicketTable({
                       aria-label="Aggiornamento non letto"
                     />
                   )}
-                  <span className="truncate text-xs font-semibold text-inchiostro">
+                  <span className="truncate text-[11px] font-semibold text-inchiostro">
                     {t.cliente}
                   </span>
-                  <span className="ml-auto flex shrink-0 items-center gap-1">
+                  <span
+                    className="tabular ml-auto shrink-0 text-[9px] text-caldo-testo/70"
+                    title={t.data_creazione}
+                  >
+                    {String(t.data_creazione).slice(0, 5)}
+                  </span>
+                </div>
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <p className="min-w-0 flex-1 truncate text-[10px] text-caldo-testo">
+                    {t.sommario_problema}
+                  </p>
+                  <span className="flex shrink-0 items-center gap-1">
                     <PriorityBadge priorita={t.priorita} />
                     <StatusBadge stato={t.stato} />
                   </span>
-                </div>
-                <p className="truncate text-[11px] text-caldo-testo">
-                  {t.sommario_problema}
-                </p>
-                <div className="flex min-w-0 items-center gap-2 text-[10px] text-caldo-testo">
-                  <SlaBadge evidenza={t.sla_evidenza} />
-                  <span className="tabular ml-auto shrink-0">{t.data_creazione}</span>
-                  {azioniTicket(t)}
+                  {azioniTicket(t, true)}
                 </div>
               </Link>
             ))

@@ -42,7 +42,7 @@ export default function HeroSintesi({
 
   return (
     <section
-      className="flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/80 px-4 py-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+      className="relative z-40 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/80 px-4 py-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
       aria-label="Panoramica di oggi"
     >
       <Kpi
