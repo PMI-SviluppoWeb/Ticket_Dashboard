@@ -595,7 +595,7 @@ export default function ProgettoPage({ id, onBack, onDeleted }: ProgettoPageProp
 
   if (loading && !progetto) {
     return (
-      <div className="flex h-full items-center justify-center bg-crema">
+      <div className="flex h-full items-center justify-center">
         <p className="text-sm text-caldo-testo">Caricamento progetto…</p>
       </div>
     );
@@ -603,7 +603,7 @@ export default function ProgettoPage({ id, onBack, onDeleted }: ProgettoPageProp
 
   if (!progetto) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 bg-crema">
+      <div className="flex h-full flex-col items-center justify-center gap-3">
         <p className="text-sm text-caldo-testo">{error || "Progetto non trovato."}</p>
         <button type="button" onClick={onBack} className={BTN_SECONDARIO}>
           Torna ai progetti
@@ -622,8 +622,8 @@ export default function ProgettoPage({ id, onBack, onDeleted }: ProgettoPageProp
   ).length;
 
   return (
-    <div className="flex h-full flex-col bg-crema text-inchiostro">
-      <header className="flex flex-wrap items-center gap-2.5 bg-crema px-6 py-4">
+    <div className="flex h-full flex-col text-inchiostro">
+      <header className="flex flex-wrap items-center gap-2.5 border-b border-white/60 bg-white/65 px-6 py-4 backdrop-blur-xl">
         <button
           type="button"
           onClick={onBack}
