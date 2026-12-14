@@ -335,3 +335,140 @@ export async function notificaMenzioni(opts: {
     });
   }
 }
+
+// ---------------------------------------------------------------------------
+// Centro notifiche
+// ---------------------------------------------------------------------------
+
+export interface ConteggiNotifiche {
+  totale: number;
+  sistema: number;
+  ticket: number;
+  menzione: number;
+  messaggio: number;
+}
+
+// Un solo conteggio per tutte le card della pagina Notifiche. Esclude i
+// messaggi scritti dall'operatore (non sono "da leggere") e rispetta la
+// visibilit� per destinatario.
+export async function conteggiNotifiche(
+  operatoreId: string
+): Promise<ConteggiNotifiche> {
+  const row = await db
+    .prepare(
+      `SELECT
+         COUNT(*) AS totale,
+         SUM(CASE WHEN n.categoria = 'sistema'   THEN 1 ELSE 0 END) AS sistema,
+         SUM(CASE WHEN n.categoria = 'ticket'    THEN 1 ELSE 0 END) AS ticket,
+         SUM(CASE WHEN n.categoria = 'menzione'  THEN 1 ELSE 0 END) AS menzione,
+         SUM(CASE WHEN n.categoria = 'messaggio' THEN 1 ELSE 0 END) AS messaggio
+       FROM notifications n
+       LEFT JOIN notifications_lette l
+         ON l.notification_id = n.id AND l.operatore_id = @operatore_id
+       WHERE (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
+         AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
+         AND l.notification_id IS NULL`
+    )
+    .get({ operatore_id: operatoreId });
+  return {
+    totale: Number(row?.totale ?? 0),
+    sistema: Number(row?.sistema ?? 0),
+    ticket: Number(row?.ticket ?? 0),
+    menzione: Number(row?.menzione ?? 0),
+    messaggio: Number(row?.messaggio ?? 0),
+  };
+}
+
+export interface ThreadMessaggio {
+  id: string;
+  titolo: string;
+  ultimo_messaggio: string;
+  ultimo_mittente_nome: string | null;
+  data_ultimo: string;
+  non_letti: number;
+  controparte_nome: string | null;
+  broadcast: boolean;
+}
+
+async function nomiOperatori(ids: string[]): Promise<Map<string, string>> {
+  const unici = Array.from(new Set(ids.filter(Boolean)));
+  if (unici.length === 0) return new Map();
+  const segnaposto = unici.map((_, i) => `@id${i}`).join(", ");
+  const params = Object.fromEntries(unici.map((id, i) => [`id${i}`, id]));
+  const rows = await db
+    .prepare(`SELECT id, nome FROM operatori WHERE id IN (${segnaposto})`)
+    .all(params);
+  return new Map(rows.map((r) => [String(r.id), String(r.nome)]));
+}
+
+// Riepilogo delle conversazioni interne: una riga per thread, con l'ultimo
+// messaggio, quanti non letti e la controparte. Il pannello Chat della pagina
+// notifiche usa questo elenco; il thread completo resta /api/messaggi/[id].
+export async function listThreadsMessaggi(
+  operatoreId: string,
+  limit = 50
+): Promise<ThreadMessaggio[]> {
+  const messaggi = await listNotifications({
+    operatoreId,
+    categoria: "messaggio",
+    includi_inviati: true,
+    limit: 500,
+  });
+
+  const gruppi = new Map<string, Notification[]>();
+  const idsPersone = new Set<string>();
+  for (const m of messaggi) {
+    if (!m.thread_id) continue;
+    const lista = gruppi.get(m.thread_id);
+    if (lista) lista.push(m);
+    else gruppi.set(m.thread_id, [m]);
+    if (m.mittente_id) idsPersone.add(m.mittente_id);
+    if (m.destinatario_id) idsPersone.add(m.destinatario_id);
+  }
+
+  const nomi = await nomiOperatori(Array.from(idsPersone));
+  const threads: ThreadMessaggio[] = [];
+
+  for (const [threadId, lista] of Array.from(gruppi.entries())) {
+    // listNotifications ordina DESC: il primo � l'ultimo messaggio.
+    const ultimo = lista[0];
+    const nonLetti = lista.filter(
+      (m) => !m.letta && m.mittente_id !== operatoreId
+    ).length;
+    const broadcast = lista.some((m) => m.destinatario_id === null);
+
+    let controparte: string | null = null;
+    if (broadcast) {
+      const autore = lista.find(
+        (m) => m.mittente_id && m.mittente_id !== operatoreId
+      );
+      controparte = autore?.mittente_nome ?? "Comunicato";
+    } else {
+      const altro = lista.find(
+        (m) => m.mittente_id && m.mittente_id !== operatoreId
+      );
+      const idAltro =
+        altro?.mittente_id ??
+        (ultimo.mittente_id === operatoreId
+          ? ultimo.destinatario_id
+          : ultimo.mittente_id);
+      controparte = idAltro
+        ? nomi.get(idAltro) ?? altro?.mittente_nome ?? null
+        : null;
+    }
+
+    threads.push({
+      id: threadId,
+      titolo: ultimo.titolo,
+      ultimo_messaggio: ultimo.messaggio,
+      ultimo_mittente_nome: ultimo.mittente_nome,
+      data_ultimo: ultimo.data_creazione,
+      non_letti: nonLetti,
+      controparte_nome: controparte,
+      broadcast,
+    });
+  }
+
+  threads.sort((a, b) => Date.parse(b.data_ultimo) - Date.parse(a.data_ultimo));
+  return threads.slice(0, limit);
+}
