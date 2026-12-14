@@ -7,6 +7,7 @@ import { resetOperatore, useOperatore } from "@/lib/operatore-client";
 import { prefetchApi, svuotaCache } from "@/lib/api-cache";
 import { useNotifiche } from "@/components/NotificheProvider";
 import {
+  DownloadIcon,
   HeadsetIcon,
   HelpCircleIcon,
   LogOutIcon,
@@ -113,6 +114,13 @@ export default function Sidebar() {
       </nav>
 
       <div className="mt-auto flex flex-col items-center gap-1.5">
+        <Link
+          href="/app-desktop"
+          className={`${cerchio} text-caldo-testo hover:bg-white/80 hover:text-inchiostro`}
+        >
+          <DownloadIcon className="h-[18px] w-[18px]" />
+          <span className={tooltip}>App desktop</span>
+        </Link>
         <Link
           href="/knowledge"
           className={`${cerchio} text-caldo-testo hover:bg-white/80 hover:text-inchiostro`}

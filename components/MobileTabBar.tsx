@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { resetOperatore, useOperatore } from "@/lib/operatore-client";
 import { prefetchApi, svuotaCache } from "@/lib/api-cache";
 import { areeVisibili, areaAttiva, type NavArea } from "@/lib/nav";
-import { HelpCircleIcon, LayersIcon, LogOutIcon } from "@/components/icons";
+import { DownloadIcon, HelpCircleIcon, LayersIcon, LogOutIcon } from "@/components/icons";
 
 // Sotto i 768px la sidebar (hidden md:flex) non esiste: senza questa barra la
 // navigazione era solo a link sparsi. Massimo 4 voci principali + "Altro" per
@@ -87,6 +87,14 @@ export default function MobileTabBar() {
                 </Link>
               );
             })}
+            <Link
+              href="/app-desktop"
+              onClick={() => setAltroAperto(false)}
+              className="flex items-center gap-3 rounded-control px-3 py-2.5 text-sm font-medium text-inchiostro transition-colors duration-200 hover:bg-crema-scuro"
+            >
+              <DownloadIcon className="h-4 w-4 text-caldo-testo" />
+              App desktop
+            </Link>
             <Link
               href="/knowledge"
               onClick={() => setAltroAperto(false)}

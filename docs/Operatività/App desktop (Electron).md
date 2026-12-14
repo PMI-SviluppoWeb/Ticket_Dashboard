@@ -7,7 +7,7 @@ aliases:
 tags:
   - operativita
   - desktop
-verificato_al_commit: 4b08328
+verificato_al_commit: c0186f3
 created: 2026-12-07
 ---
 
@@ -42,6 +42,19 @@ In alternativa, l'installer si scarica dall'artefatto del workflow
 > Windows SmartScreen mostra "Windows ha protetto il PC": scegliere
 > **Ulteriori informazioni → Esegui comunque**. Per uso interno è accettabile;
 > un certificato di firma del codice è opzionale.
+
+## Download dall'app web
+
+Gli operatori autenticati possono scaricare l'ultima release senza passare da
+GitHub:
+
+- Voce **App desktop** (icona download) nella barra laterale, oppure nel menu
+  **Altro** da mobile, apre `/app-desktop`.
+- La pagina legge `desktop-updates/latest.yml` e mostra versione, data,
+  dimensione e il pulsante **Scarica installer**, che punta a
+  `/api/desktop/updates/<file>`.
+- Se `latest.yml` o l'installer non sono presenti, la pagina mostra
+  "Nessuna release disponibile".
 
 ## Configurazione del server
 
