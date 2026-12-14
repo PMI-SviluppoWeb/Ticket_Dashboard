@@ -182,6 +182,8 @@ export interface Stats {
 // (`getTicket`) continua a leggerli.
 export type TicketListRow = Omit<TicketRow, "descrizione_dettagliata" | "note"> & {
   sla_evidenza?: "scaduto" | "in_scadenza" | null;
+  // Notifica non letta dell'operatore su questo ticket (badge "Aggiornato").
+  ha_aggiornamento?: boolean;
 };
 
 export interface TicketListResult {

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { resetOperatore, useOperatore } from "@/lib/operatore-client";
 import { prefetchApi, svuotaCache } from "@/lib/api-cache";
+import { useNotifiche } from "@/components/NotificheProvider";
 import {
   HeadsetIcon,
   HelpCircleIcon,
@@ -18,6 +19,7 @@ export default function Sidebar() {
   // che sta accanto alla sidebar chiede lo stesso dato, e cosi' la richiesta e
   // la query al database sono UNA per caricamento invece di due.
   const { operatore } = useOperatore();
+  const { count: notificheNonLette } = useNotifiche();
   const operator = operatore ? { nome: operatore.nome, email: operatore.email, ruolo: operatore.ruolo } : null;
 
   const isAdmin = operator?.ruolo === "admin";
@@ -98,6 +100,11 @@ export default function Sidebar() {
                 }`}
               >
                 <Icona className="h-[18px] w-[18px]" />
+                {area.id === "notifiche" && notificheNonLette > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-pericolo px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                    {notificheNonLette > 99 ? "99+" : notificheNonLette}
+                  </span>
+                )}
                 <span className={tooltip}>{area.label}</span>
               </Link>
             </Fragment>

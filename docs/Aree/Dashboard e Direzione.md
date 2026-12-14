@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: bec1eaa
+verificato_al_commit: 5660aae
 created: 2026-11-25
 ---
 
@@ -33,6 +33,9 @@ Tre viste diverse, spesso confuse tra loro:
 - **Pannello ticket** (`components/dashboard/PannelloTicket.tsx`): ogni riga
   porta a `/tickets/[id]` e, oltre a prendi/rilascia, ha l'eliminazione
   definitiva con conferma (`onDeleteTicket` → `DELETE /api/tickets/[id]`).
+  L'ordinamento predefinito è **Ultima attività**: una nuova email/nota fa
+  risalire il ticket; il pallino lime indica un aggiornamento non letto
+  (`ha_aggiornamento`). Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 - **Pannello critico** (`components/dashboard/PannelloCritico.tsx`) sopra la
   griglia: elenca i ticket prioritari assegnati all'operatore che sono in
   scadenza o oltre la scadenza di risoluzione SLA, con link diretto. Vedi

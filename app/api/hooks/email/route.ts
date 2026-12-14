@@ -4,7 +4,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { db } from "@/lib/db";
 import { createTicket, getTicket, insertMessage, updateTicket } from "@/lib/tickets";
-import { createNotification } from "@/lib/notifications";
+import { createNotification, listaAdminAttivi } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
 import { emailAutoReply } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
@@ -437,6 +437,15 @@ export async function POST(request: Request) {
         );
 
         let riaperto = false;
+        // Destinatari dell'aggiornamento: assegnatario; se il ticket non è
+        // assegnato, gli admin. Se non c'è nessun admin attivo si usa il
+        // broadcast (destinatario_id NULL).
+        const destinatari = ticket.operatore_id
+          ? [String(ticket.operatore_id)]
+          : await listaAdminAttivi();
+        const destinatariNotifica: Array<string | null> =
+          destinatari.length > 0 ? destinatari : [null];
+
         if (ticket.stato === "CHIUSO" || ticket.stato === "RISOLTO") {
           await updateTicket(
             ticketId,
@@ -445,13 +454,29 @@ export async function POST(request: Request) {
             { origine: "sistema", operatore: ticket.operatore }
           );
           riaperto = true;
-          await createNotification({
-            titolo: "Ticket riaperto da una risposta email",
-            messaggio: `${ticket.numero} - ${ticket.sommario_problema} (${email.from})`,
-            ticket_id: ticketId,
-            tipo: "riapertura",
-            destinatario_id: ticket.operatore_id ?? null,
-          });
+          for (const destinatario of destinatariNotifica) {
+            await createNotification({
+              titolo: "Ticket riaperto da una risposta email",
+              messaggio: `${ticket.numero} - ${ticket.sommario_problema} (${email.from})`,
+              ticket_id: ticketId,
+              tipo: "riapertura",
+              categoria: "ticket",
+              destinatario_id: destinatario,
+            });
+          }
+        } else {
+          // Ticket già aperto: l'aggiornamento va notificato comunque, così
+          // non si perde la risposta del cliente.
+          for (const destinatario of destinatariNotifica) {
+            await createNotification({
+              titolo: `Nuova email su ${ticket.numero}`,
+              messaggio: `${email.from}: ${email.subject}`,
+              ticket_id: ticketId,
+              tipo: "aggiornamento_ticket",
+              categoria: "ticket",
+              destinatario_id: destinatario,
+            });
+          }
         }
 
         await salvaInbox({

@@ -927,6 +927,12 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE tickets ADD COLUMN eliminato_il TEXT",
     // NULL = notifica per tutti gli admin; valorizzato = solo quell'operatore.
     "ALTER TABLE notifications ADD COLUMN destinatario_id TEXT",
+    // Feed unico notifiche/messaggi: categoria per i filtri, mittente per i
+    // messaggi tra operatori e thread_id per raggruppare una conversazione.
+    "ALTER TABLE notifications ADD COLUMN categoria TEXT",
+    "ALTER TABLE notifications ADD COLUMN mittente_id TEXT",
+    "ALTER TABLE notifications ADD COLUMN mittente_nome TEXT",
+    "ALTER TABLE notifications ADD COLUMN thread_id TEXT",
     // --- Fase 2: triage email e threading ---
     "ALTER TABLE email_inbox ADD COLUMN esito_ai TEXT",
     "ALTER TABLE email_inbox ADD COLUMN confidenza REAL",
@@ -1003,6 +1009,11 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_tickets_eliminato_il ON tickets (eliminato_il)",
     "CREATE INDEX IF NOT EXISTS idx_tickets_canale ON tickets (canale)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_destinatario ON notifications (destinatario_id)",
+    // Feed Notifiche: filtro per categoria e ordine cronologico, lookup per
+    // ticket (badge "aggiornato") e per thread (messaggi tra operatori).
+    "CREATE INDEX IF NOT EXISTS idx_notifications_categoria ON notifications (categoria, data_creazione DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_notifications_ticket ON notifications (ticket_id)",
+    "CREATE INDEX IF NOT EXISTS idx_notifications_thread ON notifications (thread_id)",
     // La coda di triage filtra per stato_triage (colonna aggiunta dopo), non
     // per la vecchia `stato`: senza indice era una scansione a ogni apertura
     // della dashboard e a ogni poll del pannello.
@@ -1041,6 +1052,18 @@ async function initSchema(): Promise<void> {
       await getClient().execute(sql);
     } catch { /* Index already exists */ }
   }
+  // Backfill della categoria per le notifiche create prima del feed unico.
+  // WHERE categoria IS NULL lo rende idempotente.
+  try {
+    await getClient().execute(
+      `UPDATE notifications
+       SET categoria = CASE
+         WHEN ticket_id IS NOT NULL OR tipo IN ('nuovo_ticket','riapertura','ticket_aggiornato') THEN 'ticket'
+         ELSE 'sistema'
+       END
+       WHERE categoria IS NULL`
+    );
+  } catch { /* colonna non ancora presente su DB molto vecchi */ }
   // Contatore ticket: una riga in impostazioni, inizializzata al massimo
   // numero gia' assegnato. Da qui in poi createTicket lo incrementa dentro la
   // stessa transazione dell'INSERT (niente piu' Date.now(), che collideva).

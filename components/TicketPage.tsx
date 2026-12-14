@@ -19,6 +19,7 @@ import TicketChiusura from "./ticket/TicketChiusura";
 import TicketCommandBar from "./ticket/TicketCommandBar";
 import TicketAttivita from "./ticket/TicketAttivita";
 import Modal from "@/components/ui/Modal";
+import MenzionePicker from "@/components/MenzionePicker";
 import {
   ArrowRightIcon,
   AlertCircleIcon,
@@ -35,6 +36,7 @@ import {
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
 import { useOperatore } from "@/lib/operatore-client";
+import { useNotifiche } from "@/components/NotificheProvider";
 import { caricaApi } from "@/lib/api-cache";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
 
@@ -109,6 +111,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const [operatori, setOperatori] = useState<Operator[]>([]);
   const [noteForm, setNoteForm] = useState({ titolo: "", problema: "", soluzione: "" });
+  const [menzioniNota, setMenzioniNota] = useState<string[]>([]);
   const [editingNote, setEditingNote] = useState<TechnicalNote | null>(null);
   const [expandedNote, setExpandedNote] = useState<string | null>(null);
   const [uploadingFile, setUploadingFile] = useState<File | null>(null);
@@ -203,6 +206,25 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // L'operatore della sessione arriva dalla cache condivisa: niente seconda
   // richiesta a /api/auth/me per la stessa pagina.
   const { operatore: sessione } = useOperatore();
+  const { refresh: refreshNotifiche } = useNotifiche();
+
+  // Aprire il ticket segna lette le notifiche collegate: il badge "Aggiornato"
+  // sparisce e il conteggio in sidebar/campanella si riallinea.
+  useEffect(() => {
+    let vivo = true;
+    fetch("/api/notifications", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ticket_id: id }),
+    })
+      .then(() => {
+        if (vivo) void refreshNotifiche();
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [id, refreshNotifiche]);
   // Stabile: entra nelle dipendenze di handlePrendiInCarico e un oggetto nuovo
   // a ogni render farebbe ricreare la callback.
   const currentUser = useMemo(
@@ -328,6 +350,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setSaved(false);
     setEditingNote(null);
     setNoteForm({ titolo: "", problema: "", soluzione: "" });
+    setMenzioniNota([]);
     setFormNotaAperto(false);
     setNoteSegmento("tecniche");
     setAiAperta(false);
@@ -517,6 +540,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         problema: noteForm.problema.trim(),
         soluzione,
         operatore: selectedOperatore || null,
+        // Le menzioni valgono solo alla creazione: la modifica non notifica.
+        ...(editingNote ? {} : { menzioni: menzioniNota }),
       };
       let noteId = editingNote?.id;
       if (editingNote) {
@@ -552,10 +577,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       }
       setEditingNote(null);
       setNoteForm({ titolo: "", problema: "", soluzione: "" });
+      setMenzioniNota([]);
       setFormNotaAperto(false);
       await load();
     });
-  }, [run, mutate, id, noteForm, editingNote, selectedOperatore, pendingFiles, load, ticket]);
+  }, [run, mutate, id, noteForm, editingNote, selectedOperatore, pendingFiles, load, ticket, menzioniNota]);
 
   const inviaNotaAlCliente = useCallback(async () => {
     if (!invioNota || !notaClienteTesto.trim()) return;
@@ -582,7 +608,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // Nota interna nel thread: l'endpoint restituisce il ticket completo,
   // quindi basta rimpiazzare lo stato senza un secondo caricamento.
   const inviaMessaggioInterno = useCallback(
-    async (contenuto: string): Promise<boolean> => {
+    async (contenuto: string, menzioni?: string[]): Promise<boolean> => {
       const testo = contenuto.trim();
       if (!testo) return false;
       setError("");
@@ -590,7 +616,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         const res = await fetch(`/api/tickets/${id}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ruolo: "assistant", contenuto: testo }),
+          body: JSON.stringify({ ruolo: "assistant", contenuto: testo, menzioni }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -610,6 +636,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const startEditNote = useCallback((n: TechnicalNote) => {
     setEditingNote(n);
     setNoteForm({ titolo: n.titolo, problema: n.problema, soluzione: n.soluzione });
+    setMenzioniNota([]);
     setNoteSegmento("tecniche");
     setFormNotaAperto(true);
   }, []);
@@ -806,6 +833,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   isClosed={isClosed}
                   emailInviabile={emailInviabile}
                   emailLog={emailLog}
+                  operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+                  operatoreCorrenteId={sessione?.id ?? null}
                   onInviaEmail={inviaEmailCliente}
                   onInviaInterno={inviaMessaggioInterno}
                 />
@@ -894,6 +923,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             onClick={() => {
                               setEditingNote(null);
                               setNoteForm({ titolo: "", problema: "", soluzione: "" });
+                              setMenzioniNota([]);
                               setPendingFiles([]);
                               setFormNotaAperto((v) => !v);
                             }}
@@ -936,6 +966,24 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             placeholder="Soluzione applicata *"
                             className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-sm text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
                           />
+
+                          {!editingNote && (
+                            <MenzionePicker
+                              operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+                              selezionati={menzioniNota}
+                              onChange={setMenzioniNota}
+                              onInserisci={(nome) =>
+                                setNoteForm((f) => ({
+                                  ...f,
+                                  soluzione: `${f.soluzione}${
+                                    f.soluzione && !f.soluzione.endsWith(" ") ? " " : ""
+                                  }@${nome} `,
+                                }))
+                              }
+                              escludiId={sessione?.id ?? null}
+                              disabled={saving}
+                            />
+                          )}
 
                           <div className="rounded-control border-2 border-dashed border-stato-malva-bordo bg-white p-3 text-center transition-colors duration-200 hover:border-stato-malva-testo">
                             <input
@@ -1012,6 +1060,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               onClick={() => {
                                 setEditingNote(null);
                                 setNoteForm({ titolo: "", problema: "", soluzione: "" });
+                                setMenzioniNota([]);
                                 setPendingFiles([]);
                                 setFormNotaAperto(false);
                               }}

@@ -17,6 +17,7 @@ import { linkTrackingTicket } from "@/lib/tracking";
 import { logEmail } from "@/lib/email-log";
 import { completaContatti, emailValida, EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { casellaPerTicket } from "@/lib/caselle";
+import { createNotification, listaAdminAttivi } from "@/lib/notifications";
 import { generaRapportinoDaTicket, getRapportinoPerTicket } from "@/lib/rapportini";
 import type { Priorita, StatoTicket, Ticket, TicketUpdate, TechnicalNote } from "@/lib/types";
 
@@ -133,6 +134,40 @@ export async function PATCH(
   });
   if (!ticket) {
     return NextResponse.json({ error: "Ticket non trovato." }, { status: 404 });
+  }
+
+  // Notifica in-app consolidata: una sola riga per salvataggio, con i campi
+  // realmente cambiati. Il target è il nuovo assegnatario; se il ticket non è
+  // assegnato, gli admin. L'autore dell'azione non si auto-notifica.
+  const cambi: string[] = [];
+  if (body.stato && body.stato !== existingTicket.stato) {
+    cambi.push(`Stato: ${body.stato}`);
+  }
+  if (body.priorita && body.priorita !== existingTicket.priorita) {
+    cambi.push(`Priorità: ${body.priorita}`);
+  }
+  if (patch.operatore !== undefined && patch.operatore !== existingTicket.operatore) {
+    cambi.push(patch.operatore ? `Assegnato a ${patch.operatore}` : "Non assegnato");
+  }
+  if (cambi.length > 0) {
+    const destinatari = ticket.operatore_id
+      ? [String(ticket.operatore_id)]
+      : await listaAdminAttivi();
+    const destinatariNotifica: Array<string | null> =
+      destinatari.length > 0 ? destinatari : [null];
+    for (const destinatario of destinatariNotifica) {
+      if (destinatario === auth.operatore.id) continue;
+      await createNotification({
+        titolo: `${ticket.numero} aggiornato`,
+        messaggio: cambi.join(" · "),
+        ticket_id: ticket.id,
+        tipo: "ticket_aggiornato",
+        categoria: "ticket",
+        destinatario_id: destinatario,
+        mittente_id: auth.operatore.id,
+        mittente_nome: auth.operatore.nome,
+      });
+    }
   }
 
   // Rapportino di chiusura: si genera quando il ticket passa a CHIUSO e si

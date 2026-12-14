@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import {
   BarChartIcon,
+  BellIcon,
   BookIcon,
   CalendarIcon,
   EyeIcon,
@@ -69,6 +70,18 @@ export const AREE: NavArea[] = [
     href: "/",
     gruppo: "lavoro",
     children: [{ href: "/", label: "Dashboard", exact: true }],
+  },
+  {
+    // Centro notifiche: aggiornamenti ticket, menzioni e messaggi interni
+    // dell'operatore loggato. Non si chiama "Posta in arrivo" perché /inbox
+    // è già il triage delle email.
+    id: "notifiche",
+    label: "Notifiche",
+    icon: BellIcon,
+    href: "/notifiche",
+    gruppo: "lavoro",
+    children: [{ href: "/notifiche", label: "Notifiche" }],
+    calda: ["/api/notifications?limit=20"],
   },
   {
     id: "calendario",

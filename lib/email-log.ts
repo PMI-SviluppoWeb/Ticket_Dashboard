@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { touchTicket } from "./tickets";
 import type { EmailLog, EmailTipo } from "./types";
 
 export async function logEmail(data: {
@@ -37,6 +38,10 @@ export async function logEmail(data: {
       riferimenti: data.riferimenti ?? null,
       data_creazione: ts,
     });
+
+  // Un'email inviata è attività del ticket: la fa risalire nella dashboard
+  // ordinata per ultima attività. Non blocca il log se il touch fallisce.
+  await touchTicket(data.ticket_id);
 
   return { id, ...data, errore: data.errore ?? null, data_creazione: ts };
 }

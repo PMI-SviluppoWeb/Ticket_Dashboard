@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AllegatoEmail, EmailLog, Ticket } from "@/lib/types";
 import { DownloadIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
+import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
 
 // Conversazione del ticket: richiesta originale, thread (email in ingresso e
 // in uscita, note interne) e composer. E' la sezione che resta sempre aperta:
@@ -14,8 +15,10 @@ interface TicketConversazioneProps {
   // Email inviate dal sistema e dall'operatore (email_log): chiudono il thread
   // dal lato cliente, quindi vanno mostrate qui e non solo nella card Email.
   emailLog: EmailLog[];
+  operatori: OperatoreMenzionabile[];
+  operatoreCorrenteId?: string | null;
   onInviaEmail: (oggetto: string, messaggio: string) => Promise<boolean>;
-  onInviaInterno: (contenuto: string) => Promise<boolean>;
+  onInviaInterno: (contenuto: string, menzioni?: string[]) => Promise<boolean>;
 }
 
 type ModalitaInvio = "email" | "interno";
@@ -138,6 +141,8 @@ export default function TicketConversazione({
   isClosed,
   emailInviabile,
   emailLog,
+  operatori,
+  operatoreCorrenteId,
   onInviaEmail,
   onInviaInterno,
 }: TicketConversazioneProps) {
@@ -146,6 +151,7 @@ export default function TicketConversazione({
   );
   const [oggetto, setOggetto] = useState("");
   const [testo, setTesto] = useState("");
+  const [menzioni, setMenzioni] = useState<string[]>([]);
   const [invio, setInvio] = useState(false);
   const [erroreInvio, setErroreInvio] = useState("");
   const [scaricandoId, setScaricandoId] = useState<string | null>(null);
@@ -159,6 +165,7 @@ export default function TicketConversazione({
     setModalita(emailInviabile ? "email" : "interno");
     setOggetto(ticket.sommario_problema?.trim() || "Aggiornamento ticket");
     setTesto("");
+    setMenzioni([]);
     setErroreInvio("");
     setInvio(false);
   }, [ticket.id, ticket.sommario_problema, emailInviabile]);
@@ -226,10 +233,11 @@ export default function TicketConversazione({
     }
 
     setInvio(true);
-    const ok = await onInviaInterno(contenuto);
+    const ok = await onInviaInterno(contenuto, menzioni);
     setInvio(false);
     if (ok) {
       setTesto("");
+      setMenzioni([]);
     } else {
       setErroreInvio("Salvataggio non riuscito. Controlla l'errore in alto.");
     }
@@ -509,6 +517,21 @@ export default function TicketConversazione({
                 placeholder="Oggetto email"
                 className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
               />
+            )}
+
+            {modalita === "interno" && (
+              <div className="border-b border-crema-bordo/70 px-4 py-2">
+                <MenzionePicker
+                  operatori={operatori}
+                  selezionati={menzioni}
+                  onChange={setMenzioni}
+                  onInserisci={(nome) =>
+                    setTesto((t) => `${t}${t && !t.endsWith(" ") ? " " : ""}@${nome} `)
+                  }
+                  escludiId={operatoreCorrenteId}
+                  disabled={invio}
+                />
+              </div>
             )}
 
             <textarea

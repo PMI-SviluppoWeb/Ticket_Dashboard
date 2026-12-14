@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { insertTechnicalNote } from "@/lib/tickets";
 import { richiediOperatore } from "@/lib/auth";
+import { notificaMenzioni } from "@/lib/notifications";
 import { registra } from "@/lib/registro";
 
 export async function POST(
@@ -18,6 +19,7 @@ export async function POST(
     problema?: string;
     soluzione?: string;
     operatore?: string | null;
+    menzioni?: string[];
   };
 
   const titolo = typeof body.titolo === "string" ? body.titolo.trim() : "";
@@ -33,8 +35,11 @@ export async function POST(
 
   // Esistenza del ticket con una SELECT che non legge nulla: `getTicket`
   // caricava riga, messaggi, note e allegati solo per decidere se rispondere
-  // 404, ed era il viaggio piu' costoso della richiesta.
-  const esiste = await db.prepare(`SELECT 1 AS uno FROM tickets WHERE id = ?`).get(params.id);
+  // 404, ed era il viaggio piu' costoso della richiesta. Il numero serve alle
+  // notifiche di menzione.
+  const esiste = await db
+    .prepare(`SELECT numero FROM tickets WHERE id = ?`)
+    .get(params.id);
   if (!esiste) {
     return NextResponse.json({ error: "Ticket non trovato." }, { status: 404 });
   }
@@ -48,6 +53,17 @@ export async function POST(
     soluzione,
     operatore: body.operatore ?? operatorName ?? null,
   });
+
+  if (Array.isArray(body.menzioni) && body.menzioni.length > 0) {
+    await notificaMenzioni({
+      menzioni: body.menzioni,
+      autoreId: auth.operatore.id,
+      autoreNome: auth.operatore.nome,
+      ticketId: params.id,
+      ticketNumero: String(esiste.numero),
+      testo: [titolo, problema, soluzione].filter(Boolean).join("\n"),
+    });
+  }
 
   await registra({
     operatoreId: auth.operatore.id,

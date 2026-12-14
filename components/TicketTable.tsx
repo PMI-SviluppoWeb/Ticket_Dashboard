@@ -137,6 +137,13 @@ export default function TicketTable({
                       <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
                         {t.numero}
                       </span>
+                      {t.ha_aggiornamento && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                          title="Aggiornamento non letto"
+                          aria-label="Aggiornamento non letto"
+                        />
+                      )}
                     </div>
                     <p className="truncate text-xs text-caldo-testo">{t.sommario_problema}</p>
                   </div>
@@ -178,6 +185,13 @@ export default function TicketTable({
                     <span className="tabular shrink-0 text-xs font-bold text-caldo-testo">
                       {t.numero}
                     </span>
+                    {t.ha_aggiornamento && (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                        title="Aggiornamento non letto"
+                        aria-label="Aggiornamento non letto"
+                      />
+                    )}
                     <span className="truncate text-sm font-semibold text-inchiostro">
                       {t.cliente}
                     </span>

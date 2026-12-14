@@ -9,24 +9,41 @@ export interface Notification {
   letta: boolean;
   data_creazione: string;
   destinatario_id: string | null;
+  categoria: string | null;
+  mittente_id: string | null;
+  mittente_nome: string | null;
+  thread_id: string | null;
 }
 
+type Params = Record<string, string | number | boolean | null>;
+
 // destinatario_id NULL = notifica per tutti gli operatori autenticati.
-// Valorizzato = solo per quell'operatore (es. "ticket assegnato a te").
+// Valorizzato = solo per quell'operatore.
+// categoria: sistema | ticket | menzione | messaggio. Se non indicata si
+// deduce dal ticket (le vecchie chiamate continuano a funzionare).
 export async function createNotification(data: {
   titolo: string;
   messaggio: string;
   ticket_id?: string;
   tipo?: string;
   destinatario_id?: string | null;
+  categoria?: string;
+  mittente_id?: string | null;
+  mittente_nome?: string | null;
+  thread_id?: string | null;
 }): Promise<Notification> {
   const id = crypto.randomUUID();
   const ts = new Date().toISOString();
+  const categoria = data.categoria ?? (data.ticket_id ? "ticket" : "sistema");
 
   await db
     .prepare(
-      `INSERT INTO notifications (id, titolo, messaggio, ticket_id, tipo, letta, data_creazione, destinatario_id)
-       VALUES (@id, @titolo, @messaggio, @ticket_id, @tipo, 0, @data_creazione, @destinatario_id)`
+      `INSERT INTO notifications
+         (id, titolo, messaggio, ticket_id, tipo, letta, data_creazione, destinatario_id,
+          categoria, mittente_id, mittente_nome, thread_id)
+       VALUES
+         (@id, @titolo, @messaggio, @ticket_id, @tipo, 0, @data_creazione, @destinatario_id,
+          @categoria, @mittente_id, @mittente_nome, @thread_id)`
     )
     .run({
       id,
@@ -36,16 +53,25 @@ export async function createNotification(data: {
       tipo: data.tipo ?? "info",
       data_creazione: ts,
       destinatario_id: data.destinatario_id ?? null,
+      categoria,
+      mittente_id: data.mittente_id ?? null,
+      mittente_nome: data.mittente_nome ?? null,
+      thread_id: data.thread_id ?? null,
     });
 
   return {
     id,
-    ...data,
+    titolo: data.titolo,
+    messaggio: data.messaggio,
     ticket_id: data.ticket_id ?? null,
     tipo: data.tipo ?? "info",
     letta: false,
     data_creazione: ts,
     destinatario_id: data.destinatario_id ?? null,
+    categoria,
+    mittente_id: data.mittente_id ?? null,
+    mittente_nome: data.mittente_nome ?? null,
+    thread_id: data.thread_id ?? null,
   };
 }
 
@@ -54,76 +80,138 @@ export async function createNotification(data: {
 // era globale e rendeva la lettura di uno valida per tutti.
 const SELEZIONE = `
   SELECT n.id, n.titolo, n.messaggio, n.ticket_id, n.tipo, n.data_creazione,
-         n.destinatario_id,
+         n.destinatario_id, n.categoria, n.mittente_id, n.mittente_nome, n.thread_id,
          (l.notification_id IS NOT NULL) AS letta
   FROM notifications n
   LEFT JOIN notifications_lette l
     ON l.notification_id = n.id AND l.operatore_id = @operatore_id
 `;
 
-export async function listNotifications(opts: {
+export interface FiltriNotifiche {
   operatoreId: string;
   solo_non_lette?: boolean;
+  categoria?: string;
+  ticket_id?: string;
+  thread_id?: string;
+  // Include i messaggi inviati dall'operatore (usato dalla pagina Notifiche).
+  // La campanella resta sul default: solo ricevuti + broadcast.
+  includi_inviati?: boolean;
   limit?: number;
-}): Promise<Notification[]> {
+  offset?: number;
+}
+
+function condizioniNotifiche(f: FiltriNotifiche): { sql: string; params: Params } {
+  const visibilita = f.includi_inviati
+    ? "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id OR n.mittente_id = @operatore_id)"
+    : "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)";
+  const condizioni = [visibilita];
+  const params: Params = { operatore_id: f.operatoreId };
+
+  if (f.solo_non_lette) condizioni.push("l.notification_id IS NULL");
+  // Nella vista "Non lette" i messaggi scritti da te non devono comparire:
+  // non hanno senso come aggiornamenti da leggere.
+  if (f.solo_non_lette && f.includi_inviati) {
+    condizioni.push("(n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)");
+  }
+  if (f.categoria) {
+    condizioni.push("n.categoria = @categoria");
+    params.categoria = f.categoria;
+  }
+  if (f.ticket_id) {
+    condizioni.push("n.ticket_id = @ticket_id");
+    params.ticket_id = f.ticket_id;
+  }
+  if (f.thread_id) {
+    condizioni.push("n.thread_id = @thread_id");
+    params.thread_id = f.thread_id;
+  }
+
+  return { sql: condizioni.join(" AND "), params };
+}
+
+export async function listNotifications(opts: FiltriNotifiche): Promise<Notification[]> {
   const limit = opts.limit ?? 50;
-  const conditions = ["(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)"];
-  if (opts.solo_non_lette) conditions.push("l.notification_id IS NULL");
+  const offset = opts.offset ?? 0;
+  const { sql, params } = condizioniNotifiche(opts);
   const rows = await db
     .prepare(
       `${SELEZIONE}
-       WHERE ${conditions.join(" AND ")}
+       WHERE ${sql}
        ORDER BY n.data_creazione DESC
-       LIMIT @limit`
+       LIMIT @limit OFFSET @offset`
     )
-    .all({ operatore_id: opts.operatoreId, limit });
-  return rows.map((r) => ({ ...r, letta: !!r.letta })) as unknown as Notification[];
+    .all({ ...params, limit, offset });
+  return rows.map((r) => ({
+    ...r,
+    letta: !!r.letta || (r.mittente_id != null && String(r.mittente_id) === opts.operatoreId),
+  })) as unknown as Notification[];
 }
 
-export async function getUnreadCount(operatoreId: string): Promise<number> {
+// Conteggio delle non lette per l'operatore. I messaggi inviati da lui non
+// contano (altrimenti il badge crescerebbe scrivendo).
+export async function getUnreadCount(
+  operatoreId: string,
+  opts: { categoria?: string } = {}
+): Promise<number> {
+  const condizioni = [
+    "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)",
+    "(n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)",
+    "l.notification_id IS NULL",
+  ];
+  const params: Params = { operatore_id: operatoreId };
+  if (opts.categoria) {
+    condizioni.push("n.categoria = @categoria");
+    params.categoria = opts.categoria;
+  }
   const row = await db
     .prepare(
       `SELECT COUNT(*) AS n
        FROM notifications n
        LEFT JOIN notifications_lette l
          ON l.notification_id = n.id AND l.operatore_id = @operatore_id
-       WHERE (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
-         AND l.notification_id IS NULL`
+       WHERE ${condizioni.join(" AND ")}`
     )
-    .get({ operatore_id: operatoreId });
+    .get(params);
   return (row?.n as number) ?? 0;
 }
 
 // Elenco e conteggio in UNA richiesta al DB. La campanella li chiede sempre
 // insieme, e separatamente erano due viaggi di rete ogni volta.
-export async function listNotificationsConConteggio(opts: {
-  operatoreId: string;
-  solo_non_lette?: boolean;
-  limit?: number;
-}): Promise<{ notifications: Notification[]; count: number }> {
+export async function listNotificationsConConteggio(opts: FiltriNotifiche): Promise<{
+  notifications: Notification[];
+  count: number;
+}> {
   const limit = opts.limit ?? 50;
-  const conditions = ["(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)"];
-  if (opts.solo_non_lette) conditions.push("l.notification_id IS NULL");
+  const offset = opts.offset ?? 0;
+  const elenco = condizioniNotifiche(opts);
+
+  const nonLette = condizioniNotifiche({ ...opts, solo_non_lette: true, includi_inviati: false });
+  // Esclude i messaggi scritti dall'operatore anche dal conteggio.
+  const condCount = `${nonLette.sql} AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)`;
+
   const [rows, conteggio] = await db.batchRead([
     {
       sql: `${SELEZIONE}
-       WHERE ${conditions.join(" AND ")}
+       WHERE ${elenco.sql}
        ORDER BY n.data_creazione DESC
-       LIMIT @limit`,
-      params: { operatore_id: opts.operatoreId, limit },
+       LIMIT @limit OFFSET @offset`,
+      params: { ...elenco.params, limit, offset },
     },
     {
       sql: `SELECT COUNT(*) AS n
        FROM notifications n
        LEFT JOIN notifications_lette l
          ON l.notification_id = n.id AND l.operatore_id = @operatore_id
-       WHERE (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
-         AND l.notification_id IS NULL`,
-      params: { operatore_id: opts.operatoreId },
+       WHERE ${condCount}`,
+      params: { ...nonLette.params, operatore_id: opts.operatoreId },
     },
   ]);
+
   return {
-    notifications: rows.map((r) => ({ ...r, letta: !!r.letta })) as unknown as Notification[],
+    notifications: rows.map((r) => ({
+      ...r,
+      letta: !!r.letta || (r.mittente_id != null && String(r.mittente_id) === opts.operatoreId),
+    })) as unknown as Notification[],
     count: (conteggio[0]?.n as number) ?? 0,
   };
 }
@@ -142,17 +230,108 @@ export async function markAsRead(id: string, operatoreId: string): Promise<void>
     });
 }
 
-export async function markAllAsRead(operatoreId: string): Promise<void> {
+export async function markAllAsRead(
+  operatoreId: string,
+  opts: { categoria?: string; ticket_id?: string } = {}
+): Promise<void> {
+  const condizioni = [
+    "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)",
+  ];
+  const params: Params = { operatore_id: operatoreId, data: new Date().toISOString() };
+  if (opts.categoria) {
+    condizioni.push("n.categoria = @categoria");
+    params.categoria = opts.categoria;
+  }
+  if (opts.ticket_id) {
+    condizioni.push("n.ticket_id = @ticket_id");
+    params.ticket_id = opts.ticket_id;
+  }
+
   await db
     .prepare(
       `INSERT INTO notifications_lette (notification_id, operatore_id, data)
        SELECT n.id, @operatore_id, @data
        FROM notifications n
-       WHERE (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
+       WHERE ${condizioni.join(" AND ")}
          AND NOT EXISTS (
            SELECT 1 FROM notifications_lette l
            WHERE l.notification_id = n.id AND l.operatore_id = @operatore_id
          )`
     )
-    .run({ operatore_id: operatoreId, data: new Date().toISOString() });
+    .run(params);
+}
+
+export async function markThreadAsRead(threadId: string, operatoreId: string): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO notifications_lette (notification_id, operatore_id, data)
+       SELECT n.id, @operatore_id, @data
+       FROM notifications n
+       WHERE n.thread_id = @thread_id
+         AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id OR n.mittente_id = @operatore_id)
+         AND NOT EXISTS (
+           SELECT 1 FROM notifications_lette l
+           WHERE l.notification_id = n.id AND l.operatore_id = @operatore_id
+         )`
+    )
+    .run({ thread_id: threadId, operatore_id: operatoreId, data: new Date().toISOString() });
+}
+
+// Thread completo in ordine cronologico (messaggi tra operatori).
+export async function getThread(threadId: string, operatoreId: string): Promise<Notification[]> {
+  const rows = await db
+    .prepare(
+      `${SELEZIONE}
+       WHERE n.thread_id = @thread_id
+         AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id OR n.mittente_id = @operatore_id)
+       ORDER BY n.data_creazione ASC`
+    )
+    .all({ thread_id: threadId, operatore_id: operatoreId });
+  return rows.map((r) => ({
+    ...r,
+    letta: !!r.letta || (r.mittente_id != null && String(r.mittente_id) === operatoreId),
+  })) as unknown as Notification[];
+}
+
+export async function listaAdminAttivi(): Promise<string[]> {
+  const rows = await db
+    .prepare(`SELECT id FROM operatori WHERE ruolo = 'admin' AND attivo = 1`)
+    .all();
+  return rows.map((r) => String(r.id));
+}
+
+export async function operatoriAttivi(ids: string[]): Promise<string[]> {
+  const unici = Array.from(new Set(ids)).filter(Boolean);
+  if (unici.length === 0) return [];
+  const segnaposto = unici.map((_, i) => `@id${i}`).join(", ");
+  const params = Object.fromEntries(unici.map((id, i) => [`id${i}`, id]));
+  const rows = await db
+    .prepare(`SELECT id FROM operatori WHERE id IN (${segnaposto}) AND attivo = 1`)
+    .all(params);
+  return rows.map((r) => String(r.id));
+}
+
+// Notifica le menzioni di una nota/messaggio. Gli id arrivano dal picker
+// (affidabili); si esclude l'autore e si valida che l'operatore sia attivo.
+export async function notificaMenzioni(opts: {
+  menzioni: string[];
+  autoreId: string;
+  autoreNome: string;
+  ticketId: string;
+  ticketNumero: string;
+  testo: string;
+}): Promise<void> {
+  const ids = (await operatoriAttivi(opts.menzioni)).filter((id) => id !== opts.autoreId);
+  for (const id of ids) {
+    await createNotification({
+      titolo: `Ti hanno menzionato in ${opts.ticketNumero}`,
+      messaggio: opts.testo.slice(0, 500),
+      ticket_id: opts.ticketId,
+      tipo: "menzione",
+      categoria: "menzione",
+      destinatario_id: id,
+      mittente_id: opts.autoreId,
+      mittente_nome: opts.autoreNome,
+    });
+  }
 }

@@ -57,6 +57,23 @@ function now(): string {
   });
 }
 
+// Segna il ticket come "mosso" senza cambiare stato/campi: è ciò che fa
+// risalire il ticket nella dashboard ordinata per ultima attività. Non deve
+// mai far fallire l'operazione principale (una mail o una nota): l'errore
+// resta nel log.
+export async function touchTicket(ticketId: string): Promise<void> {
+  try {
+    const ts = now();
+    await db
+      .prepare(
+        `UPDATE tickets SET data_aggiornamento = @ts, aggiornato_il = @iso WHERE id = @id`
+      )
+      .run({ id: ticketId, ts, iso: new Date().toISOString() });
+  } catch (err) {
+    console.error("touchTicket fallito:", ticketId, err);
+  }
+}
+
 export async function createTicket(input: TicketInput): Promise<TicketRow> {
   const id = input.id ?? crypto.randomUUID();
   const ts = now();
@@ -190,6 +207,7 @@ export async function insertMessage(
       data_creazione: m.data_creazione ?? now(),
       email_message_id: m.email_message_id ?? null,
     });
+  await touchTicket(ticketId);
   return id;
 }
 
@@ -206,6 +224,9 @@ export async function listTickets(opts: {
   q?: string;
   modulo?: string;
   operatore?: string;
+  // Operatore che guarda la lista: serve al badge "aggiornato" (notifiche
+  // non lette del ticket). È opzionale per i chiamanti interni.
+  operatoreId?: string;
   pagina?: number;
   paginaSize?: number;
   ordina?: string;
@@ -256,26 +277,58 @@ export async function listTickets(opts: {
 
   const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
 
-  const dataOrd = dataIsoSql("data_creazione");
+  const dataCreazione = dataIsoSql("data_creazione");
+  const dataAttivita = `COALESCE(${dataIsoSql("aggiornato_il")}, ${dataIsoSql("data_creazione")})`;
   const order =
     opts.ordina === "data_asc"
-      ? `${dataOrd} ASC, rowid ASC`
+      ? `${dataCreazione} ASC, rowid ASC`
       : opts.ordina === "priorita"
-        ? `CASE priorita WHEN 'ALTA' THEN 0 WHEN 'MEDIA' THEN 1 ELSE 2 END, ${dataOrd} DESC, rowid DESC`
-        : `${dataOrd} DESC, rowid DESC`;
+        ? `CASE priorita WHEN 'ALTA' THEN 0 WHEN 'MEDIA' THEN 1 ELSE 2 END, ${dataCreazione} DESC, rowid DESC`
+        : opts.ordina === "data_desc"
+          ? `${dataCreazione} DESC, rowid DESC`
+          : // Default: ultima attività (email/nota/stato più recente in cima).
+            `${dataAttivita} DESC, rowid DESC`;
+
+  // Badge "aggiornato": esiste una notifica non letta dell'operatore su quel
+  // ticket. La subquery è correlata a `tickets.id`; l'indice su
+  // notifications(ticket_id) la tiene economica.
+  const selectList = opts.operatoreId
+    ? `${ROW_FIELDS_LIST},
+       EXISTS (
+         SELECT 1 FROM notifications n
+         LEFT JOIN notifications_lette l
+           ON l.notification_id = n.id AND l.operatore_id = @operatore_id
+         WHERE n.ticket_id = tickets.id
+           AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
+           AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
+           AND l.notification_id IS NULL
+       ) AS ha_aggiornamento`
+    : ROW_FIELDS_LIST;
+
+  const paramsLista: Record<string, string | number> = {
+    ...params,
+    limit: paginaSize,
+    offset: (pagina - 1) * paginaSize,
+  };
+  if (opts.operatoreId) paramsLista.operatore_id = opts.operatoreId;
 
   // Conteggio e pagina nella STESSA richiesta al DB: con un DB remoto due
   // `Promise.all` sono ancora due viaggi di rete, solo sovrapposti.
   const [countRows, rows] = await db.batchRead([
     { sql: `SELECT COUNT(*) AS n FROM tickets ${whereSql}`, params },
     {
-      sql: `SELECT ${ROW_FIELDS_LIST} FROM tickets ${whereSql}
+      sql: `SELECT ${selectList} FROM tickets ${whereSql}
          ORDER BY ${order} LIMIT @limit OFFSET @offset`,
-      params: { ...params, limit: paginaSize, offset: (pagina - 1) * paginaSize },
+      params: paramsLista,
     },
   ]);
   const totale = (countRows[0]?.n as number) ?? 0;
-  const tickets = rows as unknown as TicketListRow[];
+  const tickets = (rows as unknown as Array<TicketListRow & { ha_aggiornamento?: unknown }>).map(
+    (r) =>
+      opts.operatoreId
+        ? { ...r, ha_aggiornamento: Boolean(r.ha_aggiornamento) }
+        : r
+  );
 
   // Evidenza SLA calcolata lato server: la tabella non deve conoscere
   // orario d'ufficio e festivi. La configurazione e' memoizzata 60s.
@@ -426,6 +479,9 @@ export async function updateTicket(
     aggiornato_il: tsIso,
     creato_il: tsIso,
   };
+  // Risolto solo se l'operatore viene toccato: serve al chiamante per sapere
+  // a chi notificare l'assegnazione (il ticket restituito lo include).
+  let nuovoOperatoreId: string | null | undefined;
 
   if (next.stato !== undefined) {
     fields.push("stato = @stato");
@@ -453,6 +509,7 @@ export async function updateTicket(
     }
     fields.push("operatore_id = @operatore_id");
     params.operatore_id = operatoreId;
+    nuovoOperatoreId = operatoreId;
   }
   if (next.cliente !== undefined) {
     fields.push("cliente = @cliente");
@@ -581,6 +638,7 @@ export async function updateTicket(
   return {
     ...corrente,
     ...next,
+    ...(nuovoOperatoreId !== undefined ? { operatore_id: nuovoOperatoreId } : {}),
     data_aggiornamento: ts,
     aggiornato_il: tsIso,
     data_chiusura: dataChiusura,
@@ -756,6 +814,7 @@ export async function insertTechnicalNote(
       operatore,
       data_creazione,
     });
+  await touchTicket(ticketId);
   // La riga si ricostruisce da cio' che abbiamo appena scritto: rileggerla
   // costava un altro viaggio verso il DB remoto per riportare gli stessi valori.
   // `allegati` e' vuoto per costruzione (nessun upload puo' precedere la nota).

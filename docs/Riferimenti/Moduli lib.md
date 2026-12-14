@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-14
-commit: bec1eaa
+commit: 5660aae
 ---
 
 
@@ -58,7 +58,7 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/email-headers.ts` | Funzioni pure per gli header di threading (niente DB): testabili da sole. |
 | `lib/email-interni-config.ts` | Regole effettive:  - tutte le caselle ABILITATE (assistenza@..., svilupoweb@...) sono sempre    interne;  - piu' gli indirizzi/domini extra configurati dall'admin. |
 | `lib/email-interni.ts` | Riconoscimento dei mittenti interni: le email inviate dalle nostre caselle non devono creare ticket.  Modulo puro (niente DB) cosi' e' testabile: la configurazione arriva da lib/email-interni-config.ts. |
-| `lib/email-log.ts` | — |
+| `lib/email-log.ts` | Un'email inviata è attività del ticket: la fa risalire nella dashboard ordinata per ultima attività. Non blocca il log se il touch fallisce. |
 | `lib/email-templates.ts` | Ogni valore che arriva dal DB o dall'input utente passa da qui. Senza, un ticket con "<script>" nel sommario (o un allegato chiamato "<img onerror=...>") verrebbe eseguito nel client di posta del cliente. |
 | `lib/email.ts` | Timeout comuni: senza, un SMTP che non risponde lascia appesa la richiesta HTTP che sta aspettando l'invio (es. il cambio di stato di un ticket): il default di sistema di nodemailer e' di 2 minuti, troppo per una richiesta utente. |
 | `lib/escalation.ts` | =========================================================================== Escalation dei ticket prioritari assegnati.  Un ticket preso in carico con priorità alta non deve restare fermo oltre il tempo di risoluzione SLA. Un loop (nel worker) controlla i… |
@@ -80,7 +80,7 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/knowledge-links.ts` | — |
 | `lib/knowledge.ts` | — |
 | `lib/nav.ts` | =========================================================================== Navigazione ad AREE, non a singole pagine.  Prima la rail aveva una voce per ogni schermata (11 da admin): due icone Mail identiche, due "dashboard", due icone tempo e un overflow… |
-| `lib/notifications.ts` | destinatario_id NULL = notifica per tutti gli operatori autenticati. Valorizzato = solo per quell'operatore (es. "ticket assegnato a te"). |
+| `lib/notifications.ts` | destinatario_id NULL = notifica per tutti gli operatori autenticati. Valorizzato = solo per quell'operatore. categoria: sistema \| ticket \| menzione \| messaggio. Se non indicata si deduce dal ticket (le vecchie chiamate continuano a funzionare). |
 | `lib/operatore-client.ts` | =========================================================================== L'operatore della sessione, chiesto una volta sola.  Prima ogni pagina lo chiedeva due volte (la Sidebar nel layout e la pagina stessa), e alcune anche di piu': due richieste HTTP… |
 | `lib/persone.ts` | =========================================================================== Le persone che condividono un progetto o una task.  Modulo PURO: lo importa il server (lib/attivita.ts, lib/progetti.ts) e lo importano i Client Component (card del progetto,… |
 | `lib/progetti.ts` | Coercizione esplicita: la barra di avanzamento fa aritmetica su questo valore, e un NULL (nessuna attivita' completata) deve valere 0, non NaN. |

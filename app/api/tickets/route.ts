@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   let operatore = url.searchParams.get("operatore") ?? "";
   const pagina = parseInt(url.searchParams.get("pagina") ?? "1", 10);
   const paginaSize = parseInt(url.searchParams.get("paginaSize") ?? "25", 10);
-  const ordina = url.searchParams.get("ordina") ?? "data_desc";
+  const ordina = url.searchParams.get("ordina") ?? "attivita";
 
   if (operatore === "TUTTI") {
     operatore = "";
@@ -45,6 +45,7 @@ export async function GET(request: Request) {
     q,
     modulo,
     operatore,
+    operatoreId: operatorId,
     pagina,
     paginaSize,
     ordina,

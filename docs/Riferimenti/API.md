@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-14
-commit: bec1eaa
+commit: 5660aae
 ---
 
 
@@ -14,7 +14,7 @@ commit: bec1eaa
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (106). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (108). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -93,6 +93,8 @@ Route HTTP dell'app (106). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/knowledge/[id] | GET, PATCH, DELETE | `app/api/knowledge/[id]/route.ts` |
 | /api/knowledge/links | GET, POST | `app/api/knowledge/links/route.ts` |
 | /api/knowledge/links/[id] | GET, PATCH, DELETE | `app/api/knowledge/links/[id]/route.ts` |
+| /api/messaggi | POST | `app/api/messaggi/route.ts` |
+| /api/messaggi/[threadId] | GET | `app/api/messaggi/[threadId]/route.ts` |
 | /api/notifications | GET, POST, PATCH | `app/api/notifications/route.ts` |
 | /api/notifications/[id] | PATCH | `app/api/notifications/[id]/route.ts` |
 | /api/operatori | GET | `app/api/operatori/route.ts` |

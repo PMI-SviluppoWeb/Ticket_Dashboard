@@ -25,6 +25,7 @@ agenti AI.
 | Area | A cosa serve | Note |
 | --- | --- | --- |
 | Dashboard | Vista operativa di oggi: ticket, calendario, inbox, task | [[Aree/Dashboard e Direzione\|Dashboard e Direzione]] |
+| Notifiche | Aggiornamenti ticket, menzioni e messaggi dell'operatore | [[Flussi/Notifiche e comunicazioni\|Notifiche e comunicazioni]] |
 | Direzione | Vista "oggi" per admin: squadra, SLA, carichi | [[Aree/Dashboard e Direzione\|Dashboard e Direzione]] |
 | Ticket | Presa in carico, conversazione, note, SLA, chiusura | [[Aree/Ticket\|Ticket]] |
 | Progetti | Lavori extra-assistenza, kanban per stato, task | [[Aree/Progetti\|Progetti]] |
@@ -49,6 +50,7 @@ agenti AI.
 ## Flussi end-to-end
 
 - [[Flussi/Email a ticket|Email a ticket]] — worker → webhook → triage → ticket
+- [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]] — aggiornamenti ticket, menzioni, messaggi interni
 - [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] — email automatiche + pagina pubblica `/traccia/<token>`
 - [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] — sollecito all'operatore per ticket vicini/oltre SLA
 - [[Flussi/Chiusura e rapportino|Chiusura e rapportino]] — ore + note → documento

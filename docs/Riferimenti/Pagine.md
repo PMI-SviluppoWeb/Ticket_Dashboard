@@ -6,7 +6,7 @@ tags:
   - riferimento
   - pagine
 aggiornato: 2026-12-14
-commit: bec1eaa
+commit: 5660aae
 ---
 
 
@@ -14,7 +14,7 @@ commit: bec1eaa
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Elenco delle pagine App Router (27). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
+Elenco delle pagine App Router (28). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
 
 | Route | File |
 | --- | --- |
@@ -36,6 +36,7 @@ Elenco delle pagine App Router (27). Ogni pagina e' protetta dal middleware di s
 | /inbox | `app/inbox/page.tsx` |
 | /knowledge | `app/knowledge/page.tsx` |
 | /login | `app/login/page.tsx` |
+| /notifiche | `app/notifiche/page.tsx` |
 | /operatore | `app/operatore/page.tsx` |
 | /progetti | `app/progetti/page.tsx` |
 | /progetti/[id] | `app/progetti/[id]/page.tsx` |

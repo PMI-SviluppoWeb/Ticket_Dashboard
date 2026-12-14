@@ -18,7 +18,7 @@ export const DEFAULT_FILTERS: Filters = {
   q: "",
   modulo: "",
   operatore: "TUTTI",
-  ordina: "data_desc",
+  ordina: "attivita",
 };
 
 interface FiltersBarProps {
@@ -92,8 +92,9 @@ export function OrdinaPill({
       value={value}
       onChange={onChange}
     >
-      <option value="data_desc">Più recenti</option>
-      <option value="data_asc">Più vecchi</option>
+      <option value="attivita">Ultima attività</option>
+      <option value="data_desc">Creazione: più recenti</option>
+      <option value="data_asc">Creazione: più vecchi</option>
       <option value="priorita">Priorità (alta → bassa)</option>
     </PillSelect>
   );

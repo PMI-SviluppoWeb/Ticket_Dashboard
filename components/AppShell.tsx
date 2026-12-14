@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import MobileTabBar from "@/components/MobileTabBar";
+import { NotificheProvider } from "@/components/NotificheProvider";
 import { TempiProvider } from "@/components/TempiContext";
 import { CopilotProvider } from "@/components/copilot/CopilotContext";
 import CopilotDrawer from "@/components/copilot/CopilotDrawer";
@@ -27,24 +28,26 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex h-full print:block print:h-auto">
-      <Sidebar />
-      {/* Copilot: stato globale dell'APPLICAZIONE (agente scelto, thread,
-          contesto) come il cronometro. Vive sopra le rotte, quindi la
-          conversazione continua mentre si naviga. */}
-      <CopilotProvider>
-        {/* Il cronometro e' uno stato dell'APPLICAZIONE, non della pagina:
-            sta sopra le rotte cosi' il conteggio continua a scorrere mentre
-            si naviga e l'header di ogni pagina lo legge dallo stesso posto. */}
-        <TempiProvider>
-          {/* pb solo sotto i 768px: la bottom tab bar e' fixed e coprirebbe
-              l'ultima riga del contenuto. */}
-          <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">{children}</div>
-        </TempiProvider>
-        <CopilotTrigger />
-        <CopilotDrawer />
-        <MobileTabBar />
-      </CopilotProvider>
-    </div>
+    <NotificheProvider>
+      <div className="flex h-full print:block print:h-auto">
+        <Sidebar />
+        {/* Copilot: stato globale dell'APPLICAZIONE (agente scelto, thread,
+            contesto) come il cronometro. Vive sopra le rotte, quindi la
+            conversazione continua mentre si naviga. */}
+        <CopilotProvider>
+          {/* Il cronometro e' uno stato dell'APPLICAZIONE, non della pagina:
+              sta sopra le rotte cosi' il conteggio continua a scorrere mentre
+              si naviga e l'header di ogni pagina lo legge dallo stesso posto. */}
+          <TempiProvider>
+            {/* pb solo sotto i 768px: la bottom tab bar e' fixed e coprirebbe
+                l'ultima riga del contenuto. */}
+            <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">{children}</div>
+          </TempiProvider>
+          <CopilotTrigger />
+          <CopilotDrawer />
+          <MobileTabBar />
+        </CopilotProvider>
+      </div>
+    </NotificheProvider>
   );
 }

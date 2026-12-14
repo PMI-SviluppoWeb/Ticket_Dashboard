@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: bec1eaa
+verificato_al_commit: 5660aae
 created: 2026-11-25
 ---
 
@@ -49,8 +49,9 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
   email inviate (`email_log`) e note interne. Per le email ricevute mostra
   oggetto, mittente, data reale e allegati (scaricabili dal ticket). Il composer
   ha due modalità: **Email al cliente** (default, invio reale via SMTP/Gmail API,
-  richiede un'email valida sul ticket) e **Nota interna** (solo operatori). Dopo
-  l'invio la conversazione si aggiorna e la mail compare in timeline.
+  richiede un'email valida sul ticket) e **Nota interna** (solo operatori, con
+  **menzioni** degli operatori). Dopo l'invio la conversazione si aggiorna e la
+  mail compare in timeline. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 - **Rail**: **Tempo** (timer e date), **Cliente** (contatti + `Dati ERP`
   richiudibile), **Email** (form rapido + registro invii, chiusa di default e
   aperta da `Rispondi`).
@@ -81,7 +82,7 @@ stava guardando.
 | --- | --- | --- |
 | `/api/tickets` | GET, POST | lista filtrabile; creazione |
 | `/api/tickets/[id]` | GET, PATCH, DELETE | dettaglio+SLA; cambio stato; delete definitivo |
-| `/api/tickets/[id]/messages` | POST | messaggio in conversazione |
+| `/api/tickets/[id]/messages` | POST | messaggio interno, menzioni opzionali |
 | `/api/tickets/[id]/notes` | POST | nota tecnica |
 | `/api/tickets/[id]/notes/[noteId]` | PATCH, DELETE | modifica; delete admin |
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
@@ -213,6 +214,9 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 > - Il rapportino si genera solo per `CHIUSO`, non per `RISOLTO`.
 > - La conversazione mostra la timeline unificata; nella rail resta anche la
 >   card **Email** come registro rapido degli invii.
+> - Gli aggiornamenti generano notifiche in **`/notifiche`**; la riga in
+>   dashboard mostra il pallino "Aggiornato" finché il ticket non viene aperto
+>   (o la notifica non viene segnata letta).
 
 ## Collegamenti
 

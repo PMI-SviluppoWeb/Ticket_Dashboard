@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 4b08328
+verificato_al_commit: 5660aae
 created: 2026-11-25
 ---
 
@@ -132,7 +132,10 @@ rimuove `UNREAD`.
 5. Una risposta con thread non riconosciuto **non** crea un ticket nuovo e non
    passa dall'AI: va in "Da verificare" con `ticket_suggerito_id`, che la UI
    propone per l'aggancio in un click.
-6. Se trova un ticket chiuso/risolto, lo riapre a `IN_CORSO` e notifica.
+6. Risposta su ticket esistente: aggiorna l'ultima attività (`touchTicket`) e
+   crea una notifica in-app per l'assegnatario (o per gli admin se non
+   assegnato). Una risposta su ticket chiuso/risolto lo riapre a `IN_CORSO` con
+   la notifica di riapertura. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 7. Triage: regole sugli header, poi AI su OpenRouter con JSON validato e
    fallback prudente; decisione `ticket | da_verificare | ignora` in base alla
    soglia della casella.
