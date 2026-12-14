@@ -7,7 +7,7 @@ aliases:
 tags:
   - operativita
   - desktop
-verificato_al_commit: 781056d
+verificato_al_commit: 4b08328
 created: 2026-12-07
 ---
 
@@ -64,6 +64,29 @@ In alternativa, l'installer si scarica dall'artefatto del workflow
 - Una sola istanza: un secondo avvio riporta in primo piano la finestra aperta.
 - Nessuna modalità offline e nessuna cache dei dati.
 
+## Prestazioni (CPU in background)
+
+Il client deve restare leggero anche mentre lo si usa per altro. Regole attuali:
+
+- `backgroundThrottling` è **attivo** (default Chromium): a finestra minimizzata
+  animazioni e paint si fermano, la CPU scende a ~0 e la Page Visibility API
+  torna a dire la verità, così `usePolling` ferma i poll non necessari.
+  In precedenza era disattivato e teneva vivo il ciclo di disegno in background
+  (misurati ~12% di CPU a finestra minimizzata).
+- I timer delle notifiche restano puntuali grazie allo switch Chromium
+  `disable-background-timer-throttling` (disattiva **solo** il throttling dei
+  timer, non il rendering): il poll da 30 s continua a finestra minimizzata.
+- Le animazioni ambientali (i blob dell'aurora) si mettono in pausa quando la
+  pagina è nascosta o la finestra non è a fuoco (`app-motion-paused`), e i
+  keyframe animano solo `transform` senza `scale`: niente rigenerazione della
+  sfocatura a ogni frame, che con le card in `backdrop-filter` sarebbe costosa.
+- Lo spellchecker di Chromium è disabilitato: il client non ha campi di testo
+  di sistema e i dizionari sono peso inutile.
+
+Queste correzioni sono nella shell **1.0.3+** (prima `backgroundThrottling` era
+disattivato). I client con la 1.0.2 ricevono la 1.0.3 dall'auto-update, oppure
+reinstallano l'installer.
+
 ## Aggiornamenti automatici
 
 Dalla versione **1.0.2** il client controlla e installa da solo le nuove
@@ -111,7 +134,8 @@ Con l'app aperta (anche minimizzata):
   torna sull'app; il tooltip riporta il numero di notifiche non lette;
 - click sul toast → apre direttamente il ticket;
 - la campanella interroga il server ogni **30 s** e continua anche a finestra
-  minimizzata (`backgroundThrottling: false` e polling desktop dedicato).
+  minimizzata: il rendering è sospeso (`backgroundThrottling` attivo), ma i
+  timer restano puntuali grazie a `disable-background-timer-throttling`.
 
 > [!warning] Solo ad app aperta
 > Ad app **chiusa** non arriva nulla: non c'è un processo in background. Per

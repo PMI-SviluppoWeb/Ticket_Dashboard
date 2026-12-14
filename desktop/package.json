@@ -1,7 +1,7 @@
 {
   "name": "ticket-dashboard-desktop",
   "productName": "Ticket Dashboard",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Client desktop Windows per Ticket Dashboard",
   "main": "main.js",

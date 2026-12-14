@@ -13,6 +13,15 @@ const fs = require("fs");
 const path = require("path");
 const { autoUpdater } = require("electron-updater");
 
+// I timer della pagina (poll delle notifiche ogni 30 s) devono restare puntuali
+// anche a finestra minimizzata, altrimenti badge e toast arriverebbero in
+// ritardo. Questo switch disattiva SOLO il throttling dei timer: rendering,
+// paint e animazioni restano sospesi quando la finestra non si vede (è
+// `backgroundThrottling` sotto a farlo). Prima era quest'ultimo a essere
+// disattivato, e teneva vivo il ciclo di disegno in background: era la causa
+// del ~12% di CPU con l'app minimizzata.
+app.commandLine.appendSwitch("disable-background-timer-throttling");
+
 // URL di produzione. L'utente puo' cambiarlo da File > Cambia server… (o dalla
 // pagina di errore) senza ricompilare: la configurazione vive in userData.
 const DEFAULT_SERVER_URL = "http://192.168.0.29:3001";
@@ -184,9 +193,14 @@ function createMainWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
-      // Le notifiche devono continuare ad arrivare a finestra minimizzata:
-      // senza questo Chromium rallenta i timer in background.
-      backgroundThrottling: false,
+      // Il client non ha campi di testo di sistema: lo spellchecker è peso
+      // inutile (dizionari in memoria + lavoro a ogni parola).
+      spellcheck: false,
+      // Default di Chromium: a finestra minimizzata/occulta animazioni e paint
+      // si fermano (CPU ~0) e la Page Visibility API torna a dire la verità,
+      // così `usePolling` ferma i poll che non sono da background. I timer
+      // delle notifiche restano puntuali grazie allo switch impostato sopra.
+      backgroundThrottling: true,
     },
   });
 
@@ -509,6 +523,7 @@ if (!app.requestSingleInstanceLock()) {
       .replace(/\sTicket Dashboard\/[^\s]+/g, "");
     session.defaultSession.setUserAgent(userAgent);
     app.userAgentFallback = userAgent;
+    session.defaultSession.setSpellCheckerEnabled(false);
 
     if (!fs.existsSync(configPath())) {
       scriviConfig(leggiConfig());

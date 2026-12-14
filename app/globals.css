@@ -197,17 +197,29 @@ main .rounded-panel.bg-white {
   background: radial-gradient(circle at 50% 50%, rgba(246, 220, 190, 0.42), transparent 66%);
   animation: aurora-c 48s ease-in-out infinite alternate;
 }
+/* I blob hanno un `filter: blur()`, che è rasterizzato una volta. Animare
+   anche `scale` costringerebbe Chromium a rigenerare quella sfocatura (grande e
+   costosa) a ogni frame; il solo `translate3d` invece è composto su GPU e non
+   ridisegna nulla. Per questo i keyframe spostano e basta. */
 @keyframes aurora-a {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(7vw, 5vw, 0) scale(1.14); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(7vw, 5vw, 0); }
 }
 @keyframes aurora-b {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(-6vw, 8vw, 0) scale(1.1); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-6vw, 8vw, 0); }
 }
 @keyframes aurora-c {
-  from { transform: translate3d(0, 0, 0) scale(1); }
-  to { transform: translate3d(-9vw, -4vw, 0) scale(1.16); }
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-9vw, -4vw, 0); }
+}
+
+/* App in secondo piano (finestra non a fuoco o nascosta): l'atmosfera si ferma.
+   Sulle card c'è `backdrop-filter`, che ricalcolerebbe la sfocatura del fondo
+   a ogni frame proprio perché i blob si muovono; fermarli quando nessuno guarda
+   evita quel lavoro continuo. */
+.app-motion-paused .aurora-blob {
+  animation-play-state: paused;
 }
 
 .app-grain {

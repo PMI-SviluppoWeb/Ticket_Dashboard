@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import AppShell from "@/components/AppShell";
+import AnimazioniPausa from "@/components/effects/AnimazioniPausa";
 import CardSpotlight from "@/components/effects/CardSpotlight";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({
           <AppShell>{children}</AppShell>
         </div>
         <CardSpotlight />
+        <AnimazioniPausa />
       </body>
     </html>
   );
