@@ -375,8 +375,11 @@ export async function DELETE(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  // Eliminazione definitiva (ticket + figli + file su disco): solo admin.
-  const auth = await richiediOperatore(request, { ruolo: "admin" });
+  // Eliminazione definitiva (ticket + figli + file su disco).
+  // In fase di test è consentita a qualsiasi operatore autenticato; il vincolo
+  // Arca sotto resta obbligatorio per non perdere il legame con un documento
+  // realmente inviato all'ERP.
+  const auth = await richiediOperatore(request);
   if (!auth.ok) return auth.risposta;
 
   // Il legame ticket <-> documento Arca vive solo nell'app (CreateDocEng non

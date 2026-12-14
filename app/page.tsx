@@ -269,6 +269,31 @@ export default function Dashboard() {
     [loadList, loadDashboard]
   );
 
+  // Eliminazione dalla card della dashboard: conferma esplicita e refresh.
+  // L'API fa comunque i suoi controlli (sessione e vincolo Arca).
+  const eliminaTicket = useCallback(
+    async (id: string) => {
+      const conferma = window.confirm(
+        "Eliminare definitivamente questo ticket? L'operazione non può essere annullata."
+      );
+      if (!conferma) return;
+      setError("");
+      try {
+        const res = await fetch(`/api/tickets/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error((data as { error?: string }).error ?? "Errore di eliminazione.");
+        }
+        setTickets((prev) => prev.filter((t) => t.id !== id));
+        loadList(true);
+        loadDashboard(true);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Errore di eliminazione.");
+      }
+    },
+    [loadList, loadDashboard]
+  );
+
   // `null` finche' il primo dato non arriva: la fascia mostra le sagome. Dopo
   // un errore non si resta in scheletro per sempre: mostra il vuoto, e il
   // banner sopra dice perche'.
@@ -356,6 +381,8 @@ export default function Dashboard() {
             onAzzera={azzeraFiltri}
             onTakeTicket={(id) => void aggiornaStatoTicket(id, "IN_CORSO")}
             onReleaseTicket={(id) => void aggiornaStatoTicket(id, "NUOVO")}
+            onDeleteTicket={eliminaTicket}
+            canDelete
             currentOperator={currentOperator}
           />
 

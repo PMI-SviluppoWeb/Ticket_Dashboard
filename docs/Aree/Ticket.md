@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 4b08328
+verificato_al_commit: bec1eaa
 created: 2026-11-25
 ---
 
@@ -34,8 +34,9 @@ alla chiusura con rapportino.
 Il dettaglio è diviso in **header sticky + colonna principale + rail**:
 
 - **Header**: numero, titolo, stato, priorità, SLA, azioni (`Rispondi`,
-  `Chiudi ticket`, `Riapri ticket`, menu `⋯` con dettagli sistema ed Elimina).
-  La modifica di **stato / priorità / operatore** sta qui, con un solo `Salva`.
+  `Chiudi ticket`, `Riapri ticket`, **Elimina** con conferma, menu `⋯` con
+  dettagli sistema). La modifica di **stato / priorità / operatore** sta qui,
+  con un solo `Salva`.
 - **Command bar sticky**: compare quando l'header esce dallo schermo; sub-nav
   (Conversazione, Note e allegati, Attività, Email, Cliente) e azioni rapide
   (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`).
@@ -79,7 +80,7 @@ stava guardando.
 | Route | Metodi | Note |
 | --- | --- | --- |
 | `/api/tickets` | GET, POST | lista filtrabile; creazione |
-| `/api/tickets/[id]` | GET, PATCH, DELETE | dettaglio+SLA; cambio stato; delete admin |
+| `/api/tickets/[id]` | GET, PATCH, DELETE | dettaglio+SLA; cambio stato; delete definitivo |
 | `/api/tickets/[id]/messages` | POST | messaggio in conversazione |
 | `/api/tickets/[id]/notes` | POST | nota tecnica |
 | `/api/tickets/[id]/notes/[noteId]` | PATCH, DELETE | modifica; delete admin |
@@ -186,7 +187,8 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 - Lettura e modifica: qualsiasi operatore autenticato (nessun filtro di
   ownership sul dettaglio).
 - Lista default non-admin: propri ticket + `NUOVO` non assegnati.
-- `DELETE` ticket/nota/allegato e configurazione SLA: solo admin.
+- `DELETE` ticket: qualsiasi operatore autenticato (fase di test), con vincolo
+  Arca; `DELETE` nota/allegato e configurazione SLA: solo admin.
 - Creazione broadcast notification: solo admin.
 
 ## Punti d'attenzione

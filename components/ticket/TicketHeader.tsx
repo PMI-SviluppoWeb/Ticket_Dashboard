@@ -17,6 +17,7 @@ import {
   MailIcon,
   MoreHorizontalIcon,
   TicketIcon,
+  TrashIcon,
   UserIcon,
   UserPlusIcon,
 } from "@/components/icons";
@@ -288,6 +289,22 @@ export default function TicketHeader({
             ))}
           {isClosed && <Bottone onClick={onRiapri}>Riapri ticket</Bottone>}
 
+          {/* Eliminazione definitiva: azione distruttiva, sempre in evidenza
+              con conferma in due passi. Prima era nascosta nel menu "⋯". */}
+          {confirmElimina ? (
+            <span className="flex items-center gap-1.5">
+              <Bottone tono="pericolo" onClick={onConfermaElimina} disabled={saving}>
+                {saving ? "Eliminazione…" : "Conferma elimina"}
+              </Bottone>
+              <Bottone onClick={onAnnullaElimina}>Annulla</Bottone>
+            </span>
+          ) : (
+            <Bottone tono="pericolo" onClick={onRichiediElimina} disabled={saving}>
+              <TrashIcon className="h-3.5 w-3.5" />
+              Elimina
+            </Bottone>
+          )}
+
           {/* Menu azioni rare / distruttive */}
           <details className="group relative">
             <summary
@@ -320,34 +337,6 @@ export default function TicketHeader({
                   <dd className="tabular font-semibold text-inchiostro">{emailLogCount}</dd>
                 </div>
               </dl>
-              <div className="my-1 border-t border-crema-bordo" />
-              {confirmElimina ? (
-                <div className="flex items-center gap-1.5 p-1">
-                  <button
-                    type="button"
-                    onClick={onConfermaElimina}
-                    disabled={saving}
-                    className="flex-1 cursor-pointer rounded-full bg-pericolo px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-pericolo-scuro disabled:opacity-50"
-                  >
-                    {saving ? "Eliminazione…" : "Conferma elimina"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onAnnullaElimina}
-                    className="cursor-pointer rounded-full px-2 py-1.5 text-[11px] font-medium text-caldo-testo hover:bg-crema-scuro"
-                  >
-                    Annulla
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={onRichiediElimina}
-                  className="w-full cursor-pointer rounded-full px-2 py-1.5 text-left text-[11px] font-semibold text-pericolo hover:bg-pericolo/10"
-                >
-                  Elimina ticket
-                </button>
-              )}
             </div>
           </details>
         </div>

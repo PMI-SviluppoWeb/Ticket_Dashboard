@@ -20,6 +20,8 @@ interface PannelloTicketProps {
   onAzzera: () => void;
   onTakeTicket?: (id: string) => void;
   onReleaseTicket?: (id: string) => void;
+  onDeleteTicket?: (id: string) => void;
+  canDelete?: boolean;
   currentOperator?: string;
   className?: string;
 }
@@ -42,6 +44,8 @@ export default function PannelloTicket({
   onAzzera,
   onTakeTicket,
   onReleaseTicket,
+  onDeleteTicket,
+  canDelete = false,
   currentOperator = "",
   className = "",
 }: PannelloTicketProps) {
@@ -88,6 +92,8 @@ export default function PannelloTicket({
           onPageChange={onPageChange}
           onTakeTicket={onTakeTicket}
           onReleaseTicket={onReleaseTicket}
+          onDeleteTicket={onDeleteTicket}
+          canDelete={canDelete}
           currentOperator={currentOperator}
           variante="compatto"
         />

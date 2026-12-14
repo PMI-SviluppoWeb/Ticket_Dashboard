@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: c5fe416
+verificato_al_commit: bec1eaa
 created: 2026-11-25
 ---
 
@@ -30,6 +30,9 @@ Tre viste diverse, spesso confuse tra loro:
 - Hero con saluto e KPI animati (`components/dashboard/HeroSintesi.tsx`,
   `Contatore.tsx`), poi i quattro pannelli in griglia: ticket, calendario,
   inbox, task.
+- **Pannello ticket** (`components/dashboard/PannelloTicket.tsx`): ogni riga
+  porta a `/tickets/[id]` e, oltre a prendi/rilascia, ha l'eliminazione
+  definitiva con conferma (`onDeleteTicket` → `DELETE /api/tickets/[id]`).
 - **Pannello critico** (`components/dashboard/PannelloCritico.tsx`) sopra la
   griglia: elenca i ticket prioritari assegnati all'operatore che sono in
   scadenza o oltre la scadenza di risoluzione SLA, con link diretto. Vedi

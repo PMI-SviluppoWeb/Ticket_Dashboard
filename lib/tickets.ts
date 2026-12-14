@@ -662,12 +662,16 @@ export async function deleteTicket(
   const ticket = await getTicket(id);
   if (!ticket) return false;
 
-  const allegati = await db
-    .prepare(`SELECT nome_file FROM allegati WHERE ticket_id = ?`)
-    .all(id);
+  // File su disco da rimuovere: allegati delle note tecniche E allegati
+  // arrivati per email. Senza i secondi resterebbero orfani in uploads/.
+  const [allegati, allegatiEmail] = await Promise.all([
+    db.prepare(`SELECT nome_file FROM allegati WHERE ticket_id = ?`).all(id),
+    db.prepare(`SELECT nome_file FROM allegati_messaggi WHERE ticket_id = ?`).all(id),
+  ]);
 
   const risultati = await db.batch([
     { sql: `DELETE FROM allegati WHERE ticket_id = @id`, params: { id } },
+    { sql: `DELETE FROM allegati_messaggi WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM technical_notes WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM messages WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM email_log WHERE ticket_id = @id`, params: { id } },
@@ -688,10 +692,11 @@ export async function deleteTicket(
   if (!ok) return false;
 
   const uploadsDir = join(process.cwd(), "uploads");
+  const nomiFile = [...allegati, ...allegatiEmail]
+    .map((a) => (a.nome_file ? String(a.nome_file) : ""))
+    .filter(Boolean);
   await Promise.all(
-    allegati.map(async (a) => {
-      const nome = a.nome_file as string;
-      if (!nome) return;
+    nomiFile.map(async (nome) => {
       try {
         await unlink(join(uploadsDir, nome));
       } catch {
@@ -706,7 +711,11 @@ export async function deleteTicket(
     azione: "ticket.eliminato",
     entita: "ticket",
     entitaId: id,
-    dettagli: { numero: ticket.numero, cliente: ticket.cliente, allegati: allegati.length },
+    dettagli: {
+      numero: ticket.numero,
+      cliente: ticket.cliente,
+      allegati: allegati.length + allegatiEmail.length,
+    },
   });
 
   return true;

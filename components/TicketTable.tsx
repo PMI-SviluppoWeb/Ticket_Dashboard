@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { TicketListRow } from "@/lib/types";
 import { PriorityBadge, StatusBadge } from "@/components/badges";
-import { TicketIcon, UserPlusIcon, UserMinusIcon, UserIcon } from "@/components/icons";
+import { TicketIcon, TrashIcon, UserPlusIcon, UserMinusIcon, UserIcon } from "@/components/icons";
 
 interface TicketTableProps {
   tickets: TicketListRow[];
@@ -11,6 +11,10 @@ interface TicketTableProps {
   onPageChange: (p: number) => void;
   onTakeTicket?: (id: string) => void;
   onReleaseTicket?: (id: string) => void;
+  // Eliminazione definitiva dalla card della dashboard. La conferma e il
+  // controllo permessi restano al chiamante; qui e' solo l'azione visiva.
+  onDeleteTicket?: (id: string) => void;
+  canDelete?: boolean;
   currentOperator?: string;
   // "tabella" e' la vista larga con colonne a larghezza fissa, per pagine con
   // spazio orizzontale; "compatto" e' la riga a due livelli usata nei pannelli
@@ -26,6 +30,8 @@ export default function TicketTable({
   onPageChange,
   onTakeTicket,
   onReleaseTicket,
+  onDeleteTicket,
+  canDelete = false,
   currentOperator = "",
   variante = "tabella",
 }: TicketTableProps) {
@@ -37,7 +43,8 @@ export default function TicketTable({
   const azioniTicket = (t: TicketListRow) => {
     const puoPrendere = isUnassigned(t) && Boolean(onTakeTicket);
     const puoRilasciare = isAssignedToMe(t) && Boolean(onReleaseTicket);
-    if (!puoPrendere && !puoRilasciare) return null;
+    const puoEliminare = canDelete && Boolean(onDeleteTicket);
+    if (!puoPrendere && !puoRilasciare && !puoEliminare) return null;
     return (
       <div className="flex shrink-0 items-center gap-1">
         {puoPrendere && onTakeTicket && (
@@ -68,6 +75,21 @@ export default function TicketTable({
             aria-label="Rilascia questo ticket"
           >
             <UserMinusIcon className="h-3.5 w-3.5" />
+          </button>
+        )}
+        {puoEliminare && onDeleteTicket && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onDeleteTicket(t.id);
+            }}
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo transition-colors duration-200 hover:bg-stato-urgenza-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+            title="Elimina ticket"
+            aria-label="Elimina definitivamente questo ticket"
+          >
+            <TrashIcon className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
