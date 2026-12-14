@@ -1,19 +1,50 @@
 "use client";
 
-import type { Ticket } from "@/lib/types";
-import { MailIcon, MessageIcon } from "@/components/icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { AllegatoEmail, EmailLog, Ticket } from "@/lib/types";
+import { DownloadIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
 
-// Conversazione del ticket: richiesta originale, thread e composer.
-// E' la sezione che resta sempre aperta: e' il lavoro principale.
+// Conversazione del ticket: richiesta originale, thread (email in ingresso e
+// in uscita, note interne) e composer. E' la sezione che resta sempre aperta:
+// e' il lavoro principale.
 interface TicketConversazioneProps {
   ticket: Ticket;
   isClosed: boolean;
   emailInviabile: boolean;
-  nuovoMessaggio: string;
-  onNuovoMessaggio: (v: string) => void;
-  sendingMessage: boolean;
-  onInvia: () => void;
+  // Email inviate dal sistema e dall'operatore (email_log): chiudono il thread
+  // dal lato cliente, quindi vanno mostrate qui e non solo nella card Email.
+  emailLog: EmailLog[];
+  onInviaEmail: (oggetto: string, messaggio: string) => Promise<boolean>;
+  onInviaInterno: (contenuto: string) => Promise<boolean>;
 }
+
+type ModalitaInvio = "email" | "interno";
+
+interface EmailInArrivo {
+  da: string;
+  oggetto: string;
+  corpo: string;
+}
+
+type VoceTimeline =
+  | {
+      tipo: "messaggio";
+      key: string;
+      ms: number;
+      data: string;
+      ruolo: "user" | "assistant";
+      contenuto: string;
+      email: EmailInArrivo | null;
+      interna: boolean;
+      allegati: AllegatoEmail[];
+    }
+  | {
+      tipo: "email-uscita";
+      key: string;
+      ms: number;
+      data: string;
+      log: EmailLog;
+    };
 
 function iniziali(nome: string): string {
   return nome
@@ -24,15 +55,212 @@ function iniziali(nome: string): string {
     .slice(0, 2);
 }
 
+// Le date del dominio convivono in due formati: ISO (colonne nuove) e
+// "gg/mm/aaaa, hh:mm" (colonne storiche). Il formato italiano va riconosciuto
+// PRIMA di Date.parse: "01/12/2026" verrebbe letto come 12 gennaio (US).
+const RE_DATA_IT = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/;
+
+function aMs(valore: string): number {
+  const it = RE_DATA_IT.exec(valore);
+  if (it) {
+    const [, giorno, mese, anno, ora = "0", minuto = "0"] = it;
+    return new Date(
+      Number(anno),
+      Number(mese) - 1,
+      Number(giorno),
+      Number(ora),
+      Number(minuto)
+    ).getTime();
+  }
+  const iso = Date.parse(valore);
+  return Number.isFinite(iso) ? iso : 0;
+}
+
+function mostraData(valore: string): string {
+  if (RE_DATA_IT.test(valore)) return valore;
+  const iso = Date.parse(valore);
+  if (!Number.isFinite(iso)) return valore;
+  return new Date(iso).toLocaleString("it-IT", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+// Le email in ingresso vengono salvate nel thread come testo con un'intestazione
+// fissa. Qui si separano mittente/oggetto/corpo per una lettura decente; se il
+// formato non torna, il messaggio viene mostrato cosi' com'e'.
+function parseEmailInArrivo(contenuto: string): EmailInArrivo | null {
+  const testo = contenuto.replace(/\r\n/g, "\n");
+  const m =
+    /^Email ricevuta da (.+?):\n\nOggetto: ([\s\S]*?)\n\n([\s\S]*)$/.exec(testo) ??
+    /^Risposta inviata da (.+?):\n\nOggetto: ([\s\S]*?)\n\n([\s\S]*)$/.exec(testo);
+  if (!m) return null;
+  return { da: m[1], oggetto: m[2], corpo: m[3] };
+}
+
+// Il corpo delle email inviate è HTML: nella timeline se ne mostra una
+// anteprima testuale, senza iniettare HTML non fidato nella pagina.
+function testoSemplice(html: string): string {
+  return String(html ?? "")
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function dimensioneLeggibile(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+const ETICHETTA_TIPO: Record<string, string> = {
+  nuovo_ticket: "Autorisposta",
+  assegnazione: "Presa in carico",
+  riapertura: "Riapertura",
+  risoluzione: "Risoluzione",
+  chiusura: "Chiusura",
+  manuale: "Email",
+  nota: "Aggiornamento",
+};
+
 export default function TicketConversazione({
   ticket,
   isClosed,
   emailInviabile,
-  nuovoMessaggio,
-  onNuovoMessaggio,
-  sendingMessage,
-  onInvia,
+  emailLog,
+  onInviaEmail,
+  onInviaInterno,
 }: TicketConversazioneProps) {
+  const [modalita, setModalita] = useState<ModalitaInvio>(
+    emailInviabile ? "email" : "interno"
+  );
+  const [oggetto, setOggetto] = useState("");
+  const [testo, setTesto] = useState("");
+  const [invio, setInvio] = useState(false);
+  const [erroreInvio, setErroreInvio] = useState("");
+  const [scaricandoId, setScaricandoId] = useState<string | null>(null);
+  // Si azzera il composer solo quando cambia ticket: gli aggiornamenti dello
+  // stesso ticket (nuova email, nota, stato) non devono cancellare una bozza.
+  const ticketIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (ticketIdRef.current === ticket.id) return;
+    ticketIdRef.current = ticket.id;
+    setModalita(emailInviabile ? "email" : "interno");
+    setOggetto(ticket.sommario_problema?.trim() || "Aggiornamento ticket");
+    setTesto("");
+    setErroreInvio("");
+    setInvio(false);
+  }, [ticket.id, ticket.sommario_problema, emailInviabile]);
+
+  const voci = useMemo<VoceTimeline[]>(() => {
+    const out: VoceTimeline[] = [];
+
+    for (const m of ticket.messaggi) {
+      const parsed = parseEmailInArrivo(m.contenuto);
+      // Metadata dal join su email_inbox (email nuove); il parse del testo
+      // resta come fallback per i messaggi storici.
+      const da = m.email_da
+        ? m.email_da_nome
+          ? `${m.email_da_nome} <${m.email_da}>`
+          : m.email_da
+        : parsed?.da;
+      const oggetto = m.email_oggetto ?? parsed?.oggetto;
+      const email =
+        da && oggetto
+          ? { da, oggetto, corpo: parsed?.corpo ?? m.contenuto }
+          : parsed;
+
+      out.push({
+        tipo: "messaggio",
+        key: `m-${m.id}`,
+        ms: aMs(m.email_data ?? m.data_creazione),
+        data: m.email_data ?? m.data_creazione,
+        ruolo: m.ruolo,
+        contenuto: m.contenuto,
+        email,
+        interna: m.ruolo === "assistant" && !email,
+        allegati: m.allegati_email ?? [],
+      });
+    }
+
+    for (const log of emailLog) {
+      out.push({
+        tipo: "email-uscita",
+        key: `e-${log.id}`,
+        ms: aMs(log.data_creazione),
+        data: log.data_creazione,
+        log,
+      });
+    }
+
+    return out.sort((a, b) => a.ms - b.ms);
+  }, [ticket.messaggi, emailLog]);
+
+  async function invia() {
+    const contenuto = testo.trim();
+    if (!contenuto || invio) return;
+    setErroreInvio("");
+
+    if (modalita === "email") {
+      if (!emailInviabile) return;
+      setInvio(true);
+      const ok = await onInviaEmail(oggetto.trim() || "Aggiornamento ticket", contenuto);
+      setInvio(false);
+      if (ok) {
+        setTesto("");
+      } else {
+        setErroreInvio("Invio non riuscito. Controlla l'errore in alto.");
+      }
+      return;
+    }
+
+    setInvio(true);
+    const ok = await onInviaInterno(contenuto);
+    setInvio(false);
+    if (ok) {
+      setTesto("");
+    } else {
+      setErroreInvio("Salvataggio non riuscito. Controlla l'errore in alto.");
+    }
+  }
+
+  // Download via fetch + blob: evita che un link apra il file nell'app
+  // desktop (dove la finestra principale navigherebbe alla route) e funziona
+  // con la sessione corrente anche in Electron.
+  async function scaricaAllegato(a: AllegatoEmail) {
+    if (scaricandoId) return;
+    setScaricandoId(a.id);
+    try {
+      const res = await fetch(`/api/tickets/${ticket.id}/allegati-email/${a.id}`);
+      if (!res.ok) throw new Error(`Errore ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = a.nome_originale;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      // Il download non deve bloccare la conversazione; l'errore reale resta
+      // nei log del server (file mancante o permessi).
+    } finally {
+      setScaricandoId(null);
+    }
+  }
+
   return (
     <section className="overflow-hidden rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/30 px-5 py-3.5">
@@ -46,11 +274,12 @@ export default function TicketConversazione({
             </h2>
             <p className="tabular text-xs text-caldo-testo">
               {ticket.messaggi.length}{" "}
-              {ticket.messaggi.length === 1 ? "messaggio" : "messaggi"}
+              {ticket.messaggi.length === 1 ? "messaggio" : "messaggi"} ·{" "}
+              {emailLog.length} email inviate
             </p>
           </div>
         </div>
-        <span className="text-[11px] text-caldo-testo">Richiesta originale e risposte</span>
+        <span className="text-[11px] text-caldo-testo">Email e note in ordine cronologico</span>
       </div>
 
       {/* Richiesta originale */}
@@ -90,7 +319,7 @@ export default function TicketConversazione({
 
       {/* Thread */}
       <div className="space-y-4 p-5">
-        {ticket.messaggi.length === 0 ? (
+        {voci.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-crema-contorno bg-white/40 p-5 text-center">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime/25 text-lime-testo">
               <MessageIcon className="h-5 w-5" />
@@ -98,14 +327,52 @@ export default function TicketConversazione({
             <p className="text-sm text-caldo-testo">Nessun messaggio nella conversazione.</p>
           </div>
         ) : (
-          <div className="max-h-[26rem] space-y-3 overflow-y-auto pr-1">
-            {ticket.messaggi.map((m) => {
-              const operatore = m.ruolo === "assistant";
+          <div className="max-h-[30rem] space-y-3 overflow-y-auto pr-1">
+            {voci.map((v) => {
+              if (v.tipo === "email-uscita") {
+                const log = v.log;
+                const errore = log.stato === "errore";
+                const automatica =
+                  log.tipo === "nuovo_ticket" ||
+                  log.tipo === "assegnazione" ||
+                  log.tipo === "riapertura" ||
+                  log.tipo === "risoluzione" ||
+                  log.tipo === "chiusura";
+                const anteprima = automatica ? "" : testoSemplice(log.corpo);
+                return (
+                  <div key={v.key} className="flex justify-end">
+                    <div
+                      className={`max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm leading-relaxed ${
+                        errore
+                          ? "border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+                          : automatica
+                            ? "border border-crema-contorno bg-white/70 text-inchiostro"
+                            : "bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
+                      }`}
+                    >
+                      <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
+                        <MailIcon className="h-3 w-3" />
+                        Email inviata · {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
+                      </p>
+                      <p className="font-medium">{log.oggetto}</p>
+                      <p className="mt-0.5 text-[11px] opacity-75">A: {log.destinatario}</p>
+                      {anteprima && (
+                        <p className="mt-1 line-clamp-3 text-[12px] opacity-85">{anteprima}</p>
+                      )}
+                      {errore && log.errore && (
+                        <p className="mt-1 text-[11px] font-medium">{log.errore}</p>
+                      )}
+                      <p className="tabular mt-1.5 text-[10px] opacity-60">
+                        {mostraData(log.data_creazione)}
+                      </p>
+                    </div>
+                  </div>
+                );
+              }
+
+              const operatore = v.ruolo === "assistant";
               return (
-                <div
-                  key={m.id}
-                  className={`flex ${operatore ? "justify-end" : "justify-start"}`}
-                >
+                <div key={v.key} className={`flex ${operatore ? "justify-end" : "justify-start"}`}>
                   <div
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       operatore
@@ -113,13 +380,65 @@ export default function TicketConversazione({
                         : "rounded-bl-md border border-white/70 bg-white/80 text-inchiostro shadow-sm"
                     }`}
                   >
-                    <p className="whitespace-pre-wrap">{m.contenuto}</p>
+                    {v.email ? (
+                      <>
+                        <p
+                          className={`mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${
+                            operatore ? "text-white/70" : "text-caldo-testo"
+                          }`}
+                        >
+                          <MailIcon className="h-3 w-3" />
+                          {operatore ? "Risposta inviata" : "Email ricevuta"} · {v.email.da}
+                        </p>
+                        <p className="font-medium">{v.email.oggetto}</p>
+                        <p className="mt-1 whitespace-pre-wrap opacity-90">{v.email.corpo}</p>
+                      </>
+                    ) : (
+                      <>
+                        {v.interna && (
+                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-white/60">
+                            Nota interna
+                          </p>
+                        )}
+                        <p className="whitespace-pre-wrap">{v.contenuto}</p>
+                      </>
+                    )}
+                    {v.allegati.length > 0 && (
+                      <ul
+                        className={`mt-2 space-y-1 border-t pt-2 ${
+                          operatore ? "border-white/20" : "border-crema-bordo"
+                        }`}
+                      >
+                        {v.allegati.map((a) => (
+                          <li key={a.id}>
+                            <button
+                              type="button"
+                              onClick={() => void scaricaAllegato(a)}
+                              disabled={scaricandoId === a.id}
+                              className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-inherit underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
+                              title={`Scarica ${a.nome_originale}`}
+                            >
+                              {scaricandoId === a.id ? (
+                                <LoaderIcon className="h-3 w-3 shrink-0 animate-spin" />
+                              ) : (
+                                <DownloadIcon className="h-3 w-3 shrink-0" />
+                              )}
+                              {a.nome_originale}
+                              <span className="opacity-60">
+                                {dimensioneLeggibile(a.dimensione)}
+                              </span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                     <p
                       className={`tabular mt-1.5 text-[10px] ${
                         operatore ? "text-white/55" : "text-caldo-testo"
                       }`}
                     >
-                      {operatore ? "Operatore" : "Cliente"} · {m.data_creazione}
+                      {operatore ? "Operatore" : "Cliente"} ·{" "}
+                      {mostraData(v.data)}
                     </p>
                   </div>
                 </div>
@@ -130,24 +449,106 @@ export default function TicketConversazione({
 
         {!isClosed && (
           <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm transition-colors duration-200 focus-within:border-inchiostro focus-within:ring-2 focus-within:ring-inchiostro/15">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
+              <div
+                role="group"
+                aria-label="Tipo di invio"
+                className="flex rounded-full bg-white/80 p-1 shadow-sm"
+              >
+                <button
+                  type="button"
+                  aria-pressed={modalita === "email"}
+                  onClick={() => {
+                    setModalita("email");
+                    setErroreInvio("");
+                    if (!oggetto.trim()) {
+                      setOggetto(ticket.sommario_problema?.trim() || "Aggiornamento ticket");
+                    }
+                  }}
+                  disabled={!emailInviabile}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    modalita === "email"
+                      ? "bg-inchiostro text-white"
+                      : "text-caldo-testo hover:text-inchiostro"
+                  }`}
+                >
+                  <MailIcon className="h-3.5 w-3.5" />
+                  Email al cliente
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={modalita === "interno"}
+                  onClick={() => {
+                    setModalita("interno");
+                    setErroreInvio("");
+                  }}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                    modalita === "interno"
+                      ? "bg-inchiostro text-white"
+                      : "text-caldo-testo hover:text-inchiostro"
+                  }`}
+                >
+                  <MessageIcon className="h-3.5 w-3.5" />
+                  Nota interna
+                </button>
+              </div>
+              <span className="text-[10px] text-caldo-testo">
+                {modalita === "email"
+                  ? emailInviabile
+                    ? `A: ${ticket.email}`
+                    : "Email non disponibile"
+                  : "Visibile solo agli operatori"}
+              </span>
+            </div>
+
+            {modalita === "email" && (
+              <input
+                type="text"
+                value={oggetto}
+                onChange={(e) => setOggetto(e.target.value)}
+                placeholder="Oggetto email"
+                className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
+              />
+            )}
+
             <textarea
-              value={nuovoMessaggio}
-              onChange={(e) => onNuovoMessaggio(e.target.value)}
+              value={testo}
+              onChange={(e) => setTesto(e.target.value)}
               rows={3}
-              placeholder="Aggiungi un messaggio alla conversazione..."
+              placeholder={
+                modalita === "email"
+                  ? "Scrivi la risposta al cliente..."
+                  : "Scrivi una nota interna..."
+              }
               className="min-h-[72px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
             />
+
             <div className="flex items-center justify-between gap-3 border-t border-crema-bordo/70 bg-white/40 px-4 py-2.5">
               <span className="text-[10px] text-caldo-testo">
-                Il messaggio resta interno alla conversazione del ticket.
+                {erroreInvio ||
+                  (modalita === "email"
+                    ? "Verrà inviata un'email al cliente."
+                    : "Il messaggio resta interno alla conversazione del ticket.")}
               </span>
               <button
                 type="button"
-                onClick={onInvia}
-                disabled={sendingMessage || !nuovoMessaggio.trim()}
+                onClick={() => void invia()}
+                disabled={
+                  invio || !testo.trim() || (modalita === "email" && !emailInviabile)
+                }
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {sendingMessage ? "Invio..." : "Invia messaggio"}
+                {invio ? (
+                  <>
+                    <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                    Invio...
+                  </>
+                ) : (
+                  <>
+                    <SendIcon className="h-3.5 w-3.5" />
+                    {modalita === "email" ? "Invia email" : "Salva nota"}
+                  </>
+                )}
               </button>
             </div>
           </div>

@@ -14,7 +14,9 @@ export interface EmailInboxRiga {
   subject: string;
   body_preview: string | null;
   ticket_id: string | null;
+  ticket_suggerito_id: string | null;
   numero_ticket: string | null;
+  numero_ticket_suggerito: string | null;
   casella_id: string | null;
   casella_etichetta: string | null;
   casella_indirizzo: string | null;
@@ -80,12 +82,14 @@ export async function GET(request: Request) {
     const rows = await db
       .prepare(
         `SELECT i.id, i.message_id, i.from_email, i.from_nome, i.subject, i.body_preview,
-                i.ticket_id, t.numero AS numero_ticket, i.casella_id,
+                i.ticket_id, i.ticket_suggerito_id, t.numero AS numero_ticket,
+                ts.numero AS numero_ticket_suggerito, i.casella_id,
                 c.etichetta AS casella_etichetta, c.indirizzo AS casella_indirizzo,
                 i.stato, i.stato_triage, i.esito_ai, i.confidenza, i.motivo,
                 i.correzione_umana, i.data_creazione
          FROM email_inbox i
          LEFT JOIN tickets t ON t.id = i.ticket_id
+         LEFT JOIN tickets ts ON ts.id = i.ticket_suggerito_id
          LEFT JOIN caselle_email c ON c.id = i.casella_id
          ${condizioni.length ? `WHERE ${condizioni.join(" AND ")}` : ""}
          ORDER BY i.data_creazione DESC

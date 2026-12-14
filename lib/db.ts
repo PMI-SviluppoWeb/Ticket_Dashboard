@@ -933,6 +933,9 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE email_inbox ADD COLUMN motivo TEXT",
     "ALTER TABLE email_inbox ADD COLUMN in_reply_to TEXT",
     "ALTER TABLE email_inbox ADD COLUMN riferimenti TEXT",
+    // Ticket candidato per una risposta ambigua: la UI lo propone con
+    // "Aggancia", senza agganciare d'ufficio (lib/threading.ts).
+    "ALTER TABLE email_inbox ADD COLUMN ticket_suggerito_id TEXT",
     // Corpo testuale completo: serve a creare/agganciare il ticket dalla coda
     // "Da verificare" senza riprocessare l'email.
     "ALTER TABLE email_inbox ADD COLUMN body_text TEXT",
@@ -947,6 +950,9 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE email_log ADD COLUMN message_id TEXT",
     "ALTER TABLE email_log ADD COLUMN in_reply_to TEXT",
     "ALTER TABLE email_log ADD COLUMN riferimenti TEXT",
+    // Message-ID dell'email in ingresso da cui nasce il messaggio: permette
+    // alla conversazione di mostrare oggetto/mittente/data reali e allegati.
+    "ALTER TABLE messages ADD COLUMN email_message_id TEXT",
     // Impostazioni di triage per casella e cursore UID persistente.
     "ALTER TABLE caselle_email ADD COLUMN triage_attivo INTEGER NOT NULL DEFAULT 1",
     "ALTER TABLE caselle_email ADD COLUMN triage_soglia REAL NOT NULL DEFAULT 0.7",
@@ -1001,6 +1007,9 @@ async function initSchema(): Promise<void> {
     // per la vecchia `stato`: senza indice era una scansione a ogni apertura
     // della dashboard e a ogni poll del pannello.
     "CREATE INDEX IF NOT EXISTS idx_email_inbox_triage ON email_inbox (stato_triage, data_creazione DESC)",
+    // Threading delle risposte: lookup per In-Reply-To e per Message-ID inviato.
+    "CREATE INDEX IF NOT EXISTS idx_email_inbox_in_reply_to ON email_inbox (in_reply_to)",
+    "CREATE INDEX IF NOT EXISTS idx_email_log_message_id ON email_log (message_id)",
     // Task personali/team: filtro per assegnatario e stato, ordine per data.
     "CREATE INDEX IF NOT EXISTS idx_attivita_assegnatario ON attivita (assegnatario, stato, data_scadenza)",
     "CREATE INDEX IF NOT EXISTS idx_attivita_stato_scadenza ON attivita (stato, data_scadenza)",

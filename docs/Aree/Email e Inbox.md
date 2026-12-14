@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: c6b092c
+verificato_al_commit: 4b08328
 created: 2026-11-25
 ---
 
@@ -48,7 +48,11 @@ le email delle caselle che gli sono assegnate; l'admin vede tutto.
 - `lib/gmail-oauth.ts` — OAuth PKCE, refresh token, Gmail API, invio MIME.
 - `lib/caselle.ts` — CRUD caselle, credenziali cifrate, visibilità.
 - `lib/email-classifier.ts` — regole deterministiche + triage AI + fallback.
-- `lib/threading.ts`, `lib/email-headers.ts` — aggancio risposte.
+- `lib/threading.ts`, `lib/email-headers.ts` — aggancio risposte (header,
+  catena del thread, token, fallback oggetto).
+- I messaggi creati da email salvano `messages.email_message_id`: la
+  conversazione del ticket usa il join su `email_inbox` per mostrare oggetto,
+  mittente, data reale e allegati.
 - `lib/email-interni*.ts` — mittenti interni.
 - Tabelle: `email_inbox`, `caselle_email`, `caselle_operatori`, `tickets`,
   `messages`, `allegati_messaggi`, `email_log`, `impostazioni`.
@@ -122,15 +126,19 @@ rimuove `UNREAD`.
 2. Deduplica su `email_inbox.message_id`; una riga `errore` può essere ritentata.
 3. Mittenti interni: se nel thread di un ticket aggiungono un messaggio
    `assistant`, altrimenti vengono ignorati e registrati.
-4. Threading: cerca `Message-ID` in `email_log`/`email_inbox`, poi il token
-   `[TICK-xxxx]` solo se il mittente coincide col ticket (o se interno).
-5. Se trova un ticket chiuso/risolto, lo riapre a `IN_CORSO` e notifica.
-6. Triage: regole sugli header, poi AI su OpenRouter con JSON validato e
+4. Threading (`risolviThread`): `Message-ID` in `email_log`/`email_inbox`, poi
+   la catena del thread, poi il token `[TICK-xxxx]` se il mittente è del ticket;
+   infine il fallback per oggetto normalizzato, solo se il candidato è unico.
+5. Una risposta con thread non riconosciuto **non** crea un ticket nuovo e non
+   passa dall'AI: va in "Da verificare" con `ticket_suggerito_id`, che la UI
+   propone per l'aggancio in un click.
+6. Se trova un ticket chiuso/risolto, lo riapre a `IN_CORSO` e notifica.
+7. Triage: regole sugli header, poi AI su OpenRouter con JSON validato e
    fallback prudente; decisione `ticket | da_verificare | ignora` in base alla
    soglia della casella.
-7. Un cliente in anagrafica non viene mai scartato in silenzio: da "ignora"
+8. Un cliente in anagrafica non viene mai scartato in silenzio: da "ignora"
    passa a "da_verificare".
-8. Creazione ticket `canale=email` con primo messaggio = corpo email, allegati
+9. Creazione ticket `canale=email` con primo messaggio = corpo email, allegati
    in `allegati_messaggi`, notifica e autorisposta nello stesso thread.
 
 ### Azioni umane
@@ -163,8 +171,10 @@ sempre un refresh token.
 >   decisione**: l'esito AI vale sempre.
 > - Esistono due colonne di stato: `email_inbox.stato` (vincolo storico) e
 >   `stato_triage` (usato dalla UI con fallback).
-> - Gli allegati email sono salvati in `allegati_messaggi` ma **non c'è un
->   endpoint di download**.
+> - Gli allegati email sono salvati in `allegati_messaggi` e si scaricano dal
+>   ticket (`/api/tickets/[id]/allegati-email/[allegatoId]`). Le email ferme in
+>   "Da verificare" non hanno ancora gli allegati su disco: vengono salvati
+>   quando la mail viene agganciata/creata come ticket.
 > - L'IMAP cerca tutti gli UID > cursore, non solo i non letti: così non perde
 >   mail lette da altri client.
 > - Un cliente noto viene riconosciuto anche per **dominio** (es.
@@ -172,6 +182,9 @@ sempre un refresh token.
 >   dominio è univoco e non è un provider personale.
 > - Il rate limit di questionario/API macchina è in memoria; solo il login è su DB.
 > - CORS: il middleware consente `localhost:3000`, l'app gira su `3001`.
+> - Le risposte non riconosciute restano in "Da verificare" con
+>   `ticket_suggerito_id`: non c'è recupero retroattivo delle email già orfane.
+> - Indici di threading: `email_inbox(in_reply_to)` e `email_log(message_id)`.
 
 ## Cursore IMAP
 

@@ -15,7 +15,9 @@ export interface RigaInboxDettaglio {
   subject: string;
   body_preview: string | null;
   ticket_id: string | null;
+  ticket_suggerito_id: string | null;
   numero_ticket: string | null;
+  numero_ticket_suggerito: string | null;
   stato: string;
   stato_triage: string | null;
   esito_ai: string | null;
@@ -247,6 +249,18 @@ export default function InboxDettaglio({
               >
                 Apri ticket {dettaglio.numero_ticket}
               </Link>
+            )}
+
+            {puoCreare && riga.ticket_suggerito_id && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void esegui("aggancia", riga.ticket_suggerito_id!)}
+                className="cursor-pointer rounded-control bg-lime/30 px-2.5 py-1.5 text-xs font-semibold text-inchiostro ring-1 ring-lime/50 transition-colors duration-200 hover:bg-lime/50 disabled:cursor-not-allowed disabled:opacity-60"
+                title="Risposta a un thread esistente: aggancia al ticket suggerito"
+              >
+                Aggancia a {riga.numero_ticket_suggerito ?? "ticket suggerito"}
+              </button>
             )}
 
             {puoCreare && (

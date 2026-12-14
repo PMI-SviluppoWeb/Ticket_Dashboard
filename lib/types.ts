@@ -1,10 +1,29 @@
 export type RuoloMessaggio = "user" | "assistant";
 
+// Allegato arrivato per email, legato al messaggio del ticket. Il file vive in
+// uploads/ e si scarica dalla route del ticket, non da /api/uploads (che serve
+// gli allegati delle note tecniche).
+export interface AllegatoEmail {
+  id: string;
+  messaggio_id: string;
+  nome_originale: string;
+  dimensione: number;
+  tipo_mime: string;
+}
+
 export interface Message {
   id: string;
   ruolo: RuoloMessaggio;
   contenuto: string;
   data_creazione: string;
+  // Collegamento all'email in ingresso (email_inbox.message_id): quando c'e',
+  // la conversazione mostra oggetto, mittente, data reale e allegati.
+  email_message_id?: string | null;
+  email_oggetto?: string | null;
+  email_da?: string | null;
+  email_da_nome?: string | null;
+  email_data?: string | null;
+  allegati_email?: AllegatoEmail[];
 }
 
 export type Priorita = "BASSA" | "MEDIA" | "ALTA";
@@ -116,7 +135,12 @@ export interface TicketInput {
   note?: string;
   // Messaggi iniziali: l'id e' opzionale (lo genera il server se assente).
   messaggi?: Array<
-    Pick<Message, "ruolo" | "contenuto"> & { id?: string; data_creazione?: string }
+    Pick<Message, "ruolo" | "contenuto"> & {
+      id?: string;
+      data_creazione?: string;
+      // Per i ticket nati da email: Message-ID del messaggio in ingresso.
+      email_message_id?: string | null;
+    }
   >;
   // Fase 1: canale di origine e collegamenti strutturati.
   canale?: "manuale" | "email" | "whatsapp" | "telefono";

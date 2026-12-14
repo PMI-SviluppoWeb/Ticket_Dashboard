@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-10
-commit: 842ec94
+aggiornato: 2026-12-14
+commit: 4b08328
 ---
 
 
@@ -104,11 +104,11 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/sync/sync-clienti.ts` | Fornitori restituiti da Arca ma esclusi dall'import (solo clienti). |
 | `lib/task-local.ts` | =========================================================================== Stato LOCALE della board delle task: sezioni, sottoattivita' e commenti.  Questi dati non hanno ancora una tabella sul database: vivono nello stato del componente e si perdono al… |
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
-| `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox);   2. token [TICK-xxxx] nell'oggetto, ma SOLO se il… |
+| `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox). Se l'id diretto non ha un ticket,      si risale la… |
 | `lib/tickets.ts` | Senza i due testi lunghi (descrizione, note): le liste non li mostrano, e trasportarli costa quanto il resto della riga moltiplicato. Il dettaglio usa ROW_FIELDS. |
 | `lib/tracking.ts` | Tracciamento pubblico del ticket.  Ogni ticket ha un token casuale (tracking_token) che diventa il link inviato al cliente nelle email: /traccia/<token>. Il token e' una capability: chi lo possiede vede la scheda pubblica del ticket, quindi trattarlo come… |
 | `lib/turso-client.ts` | Client Turso condiviso tra l'app Next (lib/db.ts) e l'IMAP worker.  Questo modulo NON importa "server-only": il worker e' un processo Node separato (tsx) dove l'import lancerebbe un errore a runtime. La riga "server-only" vive solo in lib/db.ts, che e' la… |
-| `lib/types.ts` | Colonne strutturate (Fase 1): affiancano i campi testuali storici. |
+| `lib/types.ts` | Allegato arrivato per email, legato al messaggio del ticket. Il file vive in uploads/ e si scarica dalla route del ticket, non da /api/uploads (che serve gli allegati delle note tecniche). |
 | `lib/useDebounce.ts` | =========================================================================== Debounce di un valore.  Si usa sulla ricerca: senza, ogni carattere digitato e' una richiesta HTTP e quindi una scansione `LIKE '%...%'` sul database remoto. 250 ms e' lo stesso… |
 | `lib/usePolling.ts` | =========================================================================== Polling che sa quando smettere.  Un `setInterval` che continua a scheda nascosta chiede al database anche mentre nessuno guarda: con un DB remoto e' traffico (e CPU) buttato. Qui… |
 | `lib/worker-heartbeat.ts` | Scrittura del battito del worker. Questo modulo NON importa "server-only": gira sia nel processo Next sia nel worker tsx, come lib/turso-client.ts.  La tabella viene creata qui al primo battito: il worker parte prima che il web abbia inizializzato lo… |

@@ -16,7 +16,9 @@ interface InboxRiga {
   subject: string;
   body_preview: string | null;
   ticket_id: string | null;
+  ticket_suggerito_id: string | null;
   numero_ticket: string | null;
+  numero_ticket_suggerito: string | null;
   casella_id: string | null;
   casella_etichetta: string | null;
   casella_indirizzo: string | null;
@@ -364,6 +366,19 @@ export default function InboxPage() {
 
                     {tab === "da_verificare" && (
                       <>
+                        {r.ticket_suggerito_id && (
+                          <button
+                            type="button"
+                            disabled={occupato}
+                            onClick={() =>
+                              eseguiAzione(r.id, "aggancia", r.ticket_suggerito_id!)
+                            }
+                            className="cursor-pointer rounded-control bg-lime/30 px-2.5 py-1 font-semibold text-inchiostro ring-1 ring-lime/50 transition-colors duration-200 hover:bg-lime/50 disabled:cursor-not-allowed disabled:opacity-60"
+                            title="Risposta a un thread esistente: aggancia al ticket suggerito"
+                          >
+                            Aggancia a {r.numero_ticket_suggerito ?? "ticket suggerito"}
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={occupato}

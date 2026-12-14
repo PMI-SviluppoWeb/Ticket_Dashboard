@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 842ec94
+verificato_al_commit: 4b08328
 created: 2026-11-25
 ---
 
@@ -44,9 +44,15 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
   con due segmenti: *Interne* (nota libera) e *Tecniche* (form + elenco +
   allegati), e **Attività** con la timeline della cronologia. Il form della
   nota si apre solo su richiesta.
+- **Conversazione**: timeline unica in ordine cronologico con email ricevute,
+  email inviate (`email_log`) e note interne. Per le email ricevute mostra
+  oggetto, mittente, data reale e allegati (scaricabili dal ticket). Il composer
+  ha due modalità: **Email al cliente** (default, invio reale via SMTP/Gmail API,
+  richiede un'email valida sul ticket) e **Nota interna** (solo operatori). Dopo
+  l'invio la conversazione si aggiorna e la mail compare in timeline.
 - **Rail**: **Tempo** (timer e date), **Cliente** (contatti + `Dati ERP`
-  richiudibile), **Email** (form + log, chiusa di default e aperta da
-  `Rispondi`).
+  richiudibile), **Email** (form rapido + registro invii, chiusa di default e
+  aperta da `Rispondi`).
 
 **Ticket chiuso**: header in sola lettura con `Riapri ticket`; il rail mostra
 la card **Chiusura** (data, tempo effettivo, rapportino e stato invio Arca) al
@@ -79,6 +85,7 @@ stava guardando.
 | `/api/tickets/[id]/notes/[noteId]` | PATCH, DELETE | modifica; delete admin |
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
 | `/api/tickets/[id]/email` | GET, POST | log email; invio manuale |
+| `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato arrivato per email |
 | `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
 | `/api/uploads`, `/api/uploads/[id]` | POST, GET, DELETE | allegati |
@@ -195,13 +202,15 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   non mostra il canale.
 > - `tickets_storico_stati` è scritto ma non esposto in UI/API: serve al tasso
 >   di riapertura del cruscotto.
-> - Gli allegati ricevuti via email (`allegati_messaggi`) non hanno download.
+> - Gli allegati delle email (`allegati_messaggi`) si scaricano da
+>   `/api/tickets/[id]/allegati-email/[allegatoId]`; non c'è upload di allegati
+>   nelle email in uscita.
 > - Alla chiusura `tempo_stimato_minuti` è calcolato da `data_inizio_lavoro` e
 >   adesso, non dalle voci del cronometro; il rapportino privilegia
 >   `tempo_effettivo`, poi le voci, poi lo stimato.
 > - Il rapportino si genera solo per `CHIUSO`, non per `RISOLTO`.
-> - La cronologia email e il rapportino stanno nella rail: su schermi stretti
->   vanno raggiunti scorrendo, non c'è un tab separato.
+> - La conversazione mostra la timeline unificata; nella rail resta anche la
+>   card **Email** come registro rapido degli invii.
 
 ## Collegamenti
 

@@ -22,15 +22,17 @@ export async function GET(
     const row = await db
       .prepare(
         `SELECT i.id, i.message_id, i.from_email, i.from_nome, i.subject,
-                i.body_preview, i.body_text, i.body_html, i.ticket_id, i.casella_id,
+                i.body_preview, i.body_text, i.body_html, i.ticket_id, i.ticket_suggerito_id, i.casella_id,
                 i.stato, i.stato_triage, i.esito_ai, i.confidenza, i.motivo,
                 i.in_reply_to, i.riferimenti, i.correzione_umana, i.corretto_da,
                 i.data_creazione,
                 t.numero AS numero_ticket,
+                ts.numero AS numero_ticket_suggerito,
                 c.etichetta AS casella_etichetta,
                 c.indirizzo AS casella_indirizzo
          FROM email_inbox i
          LEFT JOIN tickets t ON t.id = i.ticket_id
+         LEFT JOIN tickets ts ON ts.id = i.ticket_suggerito_id
          LEFT JOIN caselle_email c ON c.id = i.casella_id
          WHERE i.id = ?`
       )
@@ -68,6 +70,10 @@ export async function GET(
         html_convertito: !bodyText && Boolean(bodyHtml),
         ticket_id: row.ticket_id ? String(row.ticket_id) : null,
         numero_ticket: row.numero_ticket ? String(row.numero_ticket) : null,
+        ticket_suggerito_id: row.ticket_suggerito_id ? String(row.ticket_suggerito_id) : null,
+        numero_ticket_suggerito: row.numero_ticket_suggerito
+          ? String(row.numero_ticket_suggerito)
+          : null,
         casella_id: row.casella_id ? String(row.casella_id) : null,
         casella_etichetta: row.casella_etichetta ? String(row.casella_etichetta) : null,
         casella_indirizzo: row.casella_indirizzo ? String(row.casella_indirizzo) : null,

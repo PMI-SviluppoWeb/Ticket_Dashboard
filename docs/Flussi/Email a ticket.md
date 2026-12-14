@@ -5,7 +5,7 @@ aliases:
   - Triage email
 tags:
   - flusso
-verificato_al_commit: 81b3f92
+verificato_al_commit: 4b08328
 created: 2026-11-25
 ---
 
@@ -21,11 +21,13 @@ flowchart LR
   B --> C[POST /api/hooks/email]
   C --> D{Mittente interno?}
   D -- sì --> E[Thread ticket? messaggio assistant]
-  D -- no --> F[Threading per Message-ID / TICK]
-  F --> G[Triage: regole + AI]
+  D -- no --> F[Threading: header, catena, token, oggetto]
+  F -- ticket trovato --> I[Crea ticket + allegati + autorisposta]
+  F -- risposta non riconosciuta --> J[Coda inbox]
+  F -- email nuova --> G[Triage: regole + AI]
   G --> H{Decisione}
-  H -- ticket --> I[Crea ticket + allegati + autorisposta]
-  H -- da_verificare --> J[Coda inbox]
+  H -- ticket --> I
+  H -- da_verificare --> J
   H -- ignora --> K[Ignorata]
   J --> L[Azione umana: crea/aggancia/ignora]
 ```
@@ -40,20 +42,30 @@ flowchart LR
    essere ritentate.
 4. **Mittenti interni**: se interni e nel thread di un ticket, aggiungono un
    messaggio `assistant`; altrimenti ignorati e registrati.
-5. **Threading** (`lib/threading.ts`): prima `Message-ID` in
-   `email_log`/`email_inbox`, poi il token `[TICK-xxxx]` solo se il mittente
-   coincide col ticket (o se interno).
+5. **Threading** (`lib/threading.ts`, resolver `risolviThread`):
+   1. `In-Reply-To`/`References` su `email_log` e `email_inbox`;
+   2. se l'id diretto non ha un ticket, si risale la catena del thread
+      (fino a 6 livelli) cercando un messaggio gia' agganciato;
+   3. token `[TICK-xxxx]` solo se il mittente e' del ticket (email del ticket,
+      partecipante del thread o destinatario di una nostra email);
+   4. fallback per oggetto normalizzato + stesso mittente, **solo** per email
+      che sembrano risposte e **solo** con un unico ticket candidato.
+   Se la mail e' una risposta ma il thread non e' riconoscibile: non si crea un
+   ticket nuovo e non si chiama l'AI; va in `da_verificare` con l'eventuale
+   **ticket suggerito** (`email_inbox.ticket_suggerito_id`).
 6. **Triage** (`lib/email-classifier.ts`): regole sugli header
    (`Auto-Submitted`, `Precedence`, `List-Unsubscribe`, no-reply, oggetti
    automatici/promozionali), poi AI su OpenRouter con JSON validato e fallback.
+   Si applica solo alle email nuove, non alle risposte gia' instradate.
 7. **Decisione**:
    - `ticket`: crea il ticket `canale=email`;
    - `da_verificare`: coda umana con notifica;
    - `ignora`: scartata. Un cliente in anagrafica non viene mai scartato in
      silenzio: passa a `da_verificare`.
 8. **Creazione ticket**: cliente risolto per email (fallback nome/mittente),
-   modulo/priorità dal triage, primo messaggio = corpo email, allegati in
-   `allegati_messaggi`, notifica, autorisposta con `In-Reply-To`.
+   modulo/priorità dal triage, primo messaggio = corpo email con
+   `email_message_id`, allegati in `allegati_messaggi` (scaricabili dal ticket),
+   notifica, autorisposta con `In-Reply-To`.
 9. **Riapertura**: se il thread punta a un ticket chiuso/risolto, il ticket
    torna `IN_CORSO` e l'operatore assegnato riceve una notifica.
 
@@ -83,3 +95,5 @@ flowchart LR
 > - Il triage può sbagliare: la coda "Da verificare" è la valvola di sicurezza,
 >   non un dettaglio.
 > - Un'email con `message_id` già visto non viene riprocessata.
+> - Le email già orfane in "Da verificare" **non** vengono recuperate
+>   retroattivamente: il routing migliorato vale dalle nuove email in avanti.

@@ -14,6 +14,7 @@ type Azione = "crea_ticket" | "aggancia" | "ignora" | "recupera";
 
 interface RigaInbox {
   id: string;
+  message_id: string;
   from_email: string;
   from_nome: string | null;
   subject: string;
@@ -48,7 +49,7 @@ export async function POST(
 
   const riga = (await db
     .prepare(
-      `SELECT id, from_email, from_nome, subject, body_preview, body_text, body_html,
+      `SELECT id, message_id, from_email, from_nome, subject, body_preview, body_text, body_html,
               ticket_id, casella_id, esito_ai, confidenza, motivo
        FROM email_inbox WHERE id = ?`
     )
@@ -105,6 +106,7 @@ export async function POST(
             ruolo: "user",
             contenuto: `Email ricevuta da ${riga.from_email}:\n\nOggetto: ${riga.subject}\n\n${descrizione}`,
             data_creazione: new Date().toISOString(),
+            email_message_id: riga.message_id,
           },
         ],
       });
@@ -113,6 +115,7 @@ export async function POST(
         .prepare(
           `UPDATE email_inbox
            SET ticket_id = @ticket_id, stato = 'processata', stato_triage = 'ticket',
+               ticket_suggerito_id = NULL,
                correzione_umana = 'crea_ticket', corretto_da = @corretto_da
            WHERE id = @id`
         )
@@ -161,6 +164,7 @@ export async function POST(
         ruolo: "user",
         contenuto: `Email ricevuta da ${riga.from_email}:\n\nOggetto: ${riga.subject}\n\n${descrizione}`,
         data_creazione: new Date().toISOString(),
+        email_message_id: riga.message_id,
       });
 
       let riaperto = false;
@@ -183,6 +187,7 @@ export async function POST(
         .prepare(
           `UPDATE email_inbox
            SET ticket_id = @ticket_id, stato = 'processata', stato_triage = 'ticket',
+               ticket_suggerito_id = NULL,
                correzione_umana = 'aggancia', corretto_da = @corretto_da
            WHERE id = @id`
         )
@@ -204,6 +209,7 @@ export async function POST(
         .prepare(
           `UPDATE email_inbox
            SET stato = 'ignorata', stato_triage = 'ignora',
+               ticket_suggerito_id = NULL,
                correzione_umana = 'ignora', corretto_da = @corretto_da
            WHERE id = @id`
         )

@@ -122,9 +122,6 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [emailMessaggio, setEmailMessaggio] = useState("");
   const [sendingEmail, setSendingEmail] = useState(false);
 
-  const [nuovoMessaggio, setNuovoMessaggio] = useState("");
-  const [sendingMessage, setSendingMessage] = useState(false);
-
   // Scheda cliente dall'anagrafica ERP: sola lettura. Il ticket porta il
   // nome come testo libero, quindi prima si cerca l'id a mano e poi la
   // scheda completa.
@@ -276,29 +273,45 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     };
   }, [ticket?.cliente]);
 
-  const sendManualEmail = useCallback(async () => {
-    if (!emailOggetto.trim() || !emailMessaggio.trim()) return;
-    setSendingEmail(true);
-    try {
-      const res = await fetch(`/api/tickets/${id}/email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ oggetto: emailOggetto, messaggio: emailMessaggio }),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Errore invio email.");
+  // Invio email al cliente: usato dal composer della conversazione (default)
+  // e dalla card "Email". Torna true solo se l'invio e' riuscito, cosi' il
+  // chiamante puo' svuotare il campo senza perdere testo in caso di errore.
+  const inviaEmailCliente = useCallback(
+    async (oggetto: string, messaggio: string): Promise<boolean> => {
+      const o = oggetto.trim();
+      const m = messaggio.trim();
+      if (!o || !m) return false;
+      setSendingEmail(true);
+      setError("");
+      try {
+        const res = await fetch(`/api/tickets/${id}/email`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ oggetto: o, messaggio: m }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error((data as { error?: string }).error || "Errore invio email.");
+        }
+        await loadEmailLog();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Errore invio email.");
+        return false;
+      } finally {
+        setSendingEmail(false);
       }
-      setEmailOggetto("");
-      setEmailMessaggio("");
-      setShowEmailForm(true);
-      await loadEmailLog();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore invio email.");
-    } finally {
-      setSendingEmail(false);
-    }
-  }, [id, emailOggetto, emailMessaggio, loadEmailLog]);
+    },
+    [id, loadEmailLog]
+  );
+
+  const sendManualEmail = useCallback(async () => {
+    const ok = await inviaEmailCliente(emailOggetto, emailMessaggio);
+    if (!ok) return;
+    setEmailOggetto("");
+    setEmailMessaggio("");
+    setShowEmailForm(true);
+  }, [inviaEmailCliente, emailOggetto, emailMessaggio]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -315,7 +328,6 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setSaved(false);
     setEditingNote(null);
     setNoteForm({ titolo: "", problema: "", soluzione: "" });
-    setNuovoMessaggio("");
     setFormNotaAperto(false);
     setNoteSegmento("tecniche");
     setAiAperta(false);
@@ -567,30 +579,33 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     }
   }, [id, invioNota, notaClienteTesto, loadEmailLog]);
 
-  // Nuovo messaggio nel thread: l'endpoint restituisce il ticket completo,
+  // Nota interna nel thread: l'endpoint restituisce il ticket completo,
   // quindi basta rimpiazzare lo stato senza un secondo caricamento.
-  const inviaMessaggio = useCallback(async () => {
-    if (!nuovoMessaggio.trim()) return;
-    setSendingMessage(true);
-    try {
-      const res = await fetch(`/api/tickets/${id}/messages`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ruolo: "assistant", contenuto: nuovoMessaggio }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error((data as { error?: string }).error ?? "Errore invio messaggio.");
+  const inviaMessaggioInterno = useCallback(
+    async (contenuto: string): Promise<boolean> => {
+      const testo = contenuto.trim();
+      if (!testo) return false;
+      setError("");
+      try {
+        const res = await fetch(`/api/tickets/${id}/messages`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ruolo: "assistant", contenuto: testo }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error((data as { error?: string }).error ?? "Errore invio messaggio.");
+        }
+        const aggiornato = (await res.json()) as Ticket;
+        setTicket(aggiornato);
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Errore invio messaggio.");
+        return false;
       }
-      const aggiornato = (await res.json()) as Ticket;
-      setTicket(aggiornato);
-      setNuovoMessaggio("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Errore invio messaggio.");
-    } finally {
-      setSendingMessage(false);
-    }
-  }, [id, nuovoMessaggio]);
+    },
+    [id]
+  );
 
   const startEditNote = useCallback((n: TechnicalNote) => {
     setEditingNote(n);
@@ -790,10 +805,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   ticket={ticket}
                   isClosed={isClosed}
                   emailInviabile={emailInviabile}
-                  nuovoMessaggio={nuovoMessaggio}
-                  onNuovoMessaggio={setNuovoMessaggio}
-                  sendingMessage={sendingMessage}
-                  onInvia={inviaMessaggio}
+                  emailLog={emailLog}
+                  onInviaEmail={inviaEmailCliente}
+                  onInviaInterno={inviaMessaggioInterno}
                 />
               </div>
 

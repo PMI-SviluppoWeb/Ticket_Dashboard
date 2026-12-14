@@ -9,6 +9,7 @@ import { join } from "path";
 import { unlink } from "fs/promises";
 import type {
   Allegato,
+  AllegatoEmail,
   Message,
   Priorita,
   StatoTicket,
@@ -124,14 +125,15 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
       },
     },
     ...(input.messaggi ?? []).map((m) => ({
-      sql: `INSERT INTO messages (id, ticket_id, ruolo, contenuto, data_creazione)
-            VALUES (@id, @ticketId, @ruolo, @contenuto, @data_creazione)`,
+      sql: `INSERT INTO messages (id, ticket_id, ruolo, contenuto, data_creazione, email_message_id)
+            VALUES (@id, @ticketId, @ruolo, @contenuto, @data_creazione, @email_message_id)`,
       params: {
         id: m.id ?? crypto.randomUUID(),
         ticketId: id,
         ruolo: m.ruolo,
         contenuto: m.contenuto,
         data_creazione: m.data_creazione ?? ts,
+        email_message_id: m.email_message_id ?? null,
       },
     })),
     // Storico: il ticket nasce in NUOVO. Una riga anche per la creazione
@@ -167,13 +169,18 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
 
 export async function insertMessage(
   ticketId: string,
-  m: Pick<Message, "ruolo" | "contenuto"> & { id?: string; data_creazione?: string }
+  m: Pick<Message, "ruolo" | "contenuto"> & {
+    id?: string;
+    data_creazione?: string;
+    // Message-ID dell'email in ingresso a cui il messaggio corrisponde.
+    email_message_id?: string | null;
+  }
 ): Promise<string> {
   const id = m.id ?? crypto.randomUUID();
   await db
     .prepare(
-      `INSERT INTO messages (id, ticket_id, ruolo, contenuto, data_creazione)
-       VALUES (@id, @ticketId, @ruolo, @contenuto, @data_creazione)`
+      `INSERT INTO messages (id, ticket_id, ruolo, contenuto, data_creazione, email_message_id)
+       VALUES (@id, @ticketId, @ruolo, @contenuto, @data_creazione, @email_message_id)`
     )
     .run({
       id,
@@ -181,6 +188,7 @@ export async function insertMessage(
       ruolo: m.ruolo,
       contenuto: m.contenuto,
       data_creazione: m.data_creazione ?? now(),
+      email_message_id: m.email_message_id ?? null,
     });
   return id;
 }
@@ -305,11 +313,20 @@ export async function getTicket(id: string): Promise<Ticket | null> {
   // sottoquery su `note_tecnica_id`, cosi' anche loro stanno nello stesso
   // batch: non serve sapere gli id delle note prima (era il motivo per cui
   // erano una quarta richiesta).
-  const [righe, messaggi, noteTecniche, allegati] = await db.batchRead([
+  const [righe, messaggi, noteTecniche, allegati, allegatiEmail] = await db.batchRead([
     { sql: `SELECT ${ROW_FIELDS} FROM tickets WHERE id = ?`, params: [id] },
     {
-      sql: `SELECT id, ruolo, contenuto, data_creazione FROM messages
-       WHERE ticket_id = ? ORDER BY ${dataIsoSql("data_creazione")} ASC, rowid ASC`,
+      // Il LEFT JOIN su email_inbox porta oggetto/mittente/data reale per le
+      // email ricevute, senza duplicare il contenuto in messages.
+      sql: `SELECT m.id, m.ruolo, m.contenuto, m.data_creazione, m.email_message_id,
+                   i.subject AS email_oggetto,
+                   i.from_email AS email_da,
+                   i.from_nome AS email_da_nome,
+                   i.data_creazione AS email_data
+       FROM messages m
+       LEFT JOIN email_inbox i ON i.message_id = m.email_message_id
+       WHERE m.ticket_id = ?
+       ORDER BY ${dataIsoSql("m.data_creazione")} ASC, m.rowid ASC`,
       params: [id],
     },
     {
@@ -322,6 +339,11 @@ export async function getTicket(id: string): Promise<Ticket | null> {
        FROM allegati
        WHERE note_tecnica_id IN (SELECT id FROM technical_notes WHERE ticket_id = ?)
        ORDER BY ${dataIsoSql("data_creazione")} ASC, rowid ASC`,
+      params: [id],
+    },
+    {
+      sql: `SELECT id, messaggio_id, nome_originale, dimensione, tipo_mime
+       FROM allegati_messaggi WHERE ticket_id = ? ORDER BY data_creazione ASC`,
       params: [id],
     },
   ]);
@@ -339,9 +361,20 @@ export async function getTicket(id: string): Promise<Ticket | null> {
     note.allegati = perNota.get(note.id) ?? [];
   }
 
+  const perMessaggio = new Map<string, AllegatoEmail[]>();
+  for (const a of allegatiEmail as unknown as AllegatoEmail[]) {
+    const lista = perMessaggio.get(a.messaggio_id);
+    if (lista) lista.push(a);
+    else perMessaggio.set(a.messaggio_id, [a]);
+  }
+  const messaggiArricchiti = (messaggi as unknown as Message[]).map((m) => ({
+    ...m,
+    allegati_email: perMessaggio.get(m.id) ?? [],
+  }));
+
   return {
     ...row,
-    messaggi: messaggi as unknown as Message[],
+    messaggi: messaggiArricchiti,
     note_tecniche: noteTecniche as unknown as TechnicalNote[],
   } as unknown as Ticket;
 }

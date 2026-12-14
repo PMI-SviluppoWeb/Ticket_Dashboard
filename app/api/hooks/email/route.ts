@@ -16,7 +16,7 @@ import { mittenteInterno } from "@/lib/email-interni-config";
 import {
   estraiRiferimenti,
   normalizzaMessageId,
-  trovaTicketPerThread,
+  risolviThread,
 } from "@/lib/threading";
 import { estensione, mimeDaNome, nomeOriginaleSicuro } from "@/lib/allegati";
 import { registra } from "@/lib/registro";
@@ -187,6 +187,8 @@ async function salvaInbox(data: {
   bodyText: string | null;
   bodyHtml: string | null;
   ticketId: string | null;
+  // Candidato unico ma ambiguo: la UI lo mostra come "ticket suggerito".
+  ticketSuggeritoId?: string | null;
   casellaId: string | null;
   // Valori ammessi dal CHECK storico della colonna.
   stato: "processata" | "errore" | "ignorata";
@@ -203,11 +205,11 @@ async function salvaInbox(data: {
     .prepare(
       `INSERT INTO email_inbox
          (id, message_id, from_email, from_nome, subject, body_preview, body_text, body_html,
-          ticket_id, casella_id, stato, stato_triage, esito_ai, confidenza, motivo, in_reply_to, riferimenti,
+          ticket_id, ticket_suggerito_id, casella_id, stato, stato_triage, esito_ai, confidenza, motivo, in_reply_to, riferimenti,
           correzione_umana, data_creazione)
        VALUES
          (@id, @message_id, @from_email, @from_nome, @subject, @body_preview, @body_text, @body_html,
-          @ticket_id, @casella_id, @stato, @stato_triage, @esito_ai, @confidenza, @motivo, @in_reply_to, @riferimenti,
+          @ticket_id, @ticket_suggerito_id, @casella_id, @stato, @stato_triage, @esito_ai, @confidenza, @motivo, @in_reply_to, @riferimenti,
           @correzione_umana, @data_creazione)
        ON CONFLICT (message_id) DO UPDATE SET
          from_email = excluded.from_email,
@@ -217,6 +219,7 @@ async function salvaInbox(data: {
          body_text = excluded.body_text,
          body_html = excluded.body_html,
          ticket_id = excluded.ticket_id,
+         ticket_suggerito_id = excluded.ticket_suggerito_id,
          casella_id = excluded.casella_id,
          stato = excluded.stato,
          stato_triage = excluded.stato_triage,
@@ -237,6 +240,7 @@ async function salvaInbox(data: {
       body_text: data.bodyText,
       body_html: data.bodyHtml,
       ticket_id: data.ticketId,
+      ticket_suggerito_id: data.ticketSuggeritoId ?? null,
       casella_id: data.casellaId,
       stato: data.stato,
       stato_triage: data.statoTriage,
@@ -297,13 +301,14 @@ export async function POST(request: Request) {
     // autorisposte. Se non ha un thread, viene ignorata e registrata.
     // -------------------------------------------------------------------
     if (await mittenteInterno(email.from)) {
-      const ticketThread = await trovaTicketPerThread({
+      const threadingInterno = await risolviThread({
         inReplyTo,
         riferimenti,
         subject: email.subject,
         fromEmail: email.from,
         consentiTokenSenzaMittente: true,
       });
+      const ticketThread = threadingInterno.ticketId;
 
       if (ticketThread) {
         const ticket = await getTicket(ticketThread);
@@ -323,6 +328,7 @@ export async function POST(request: Request) {
               ruolo: "assistant",
               contenuto,
               data_creazione: new Date().toISOString(),
+              email_message_id: email.messageId,
             });
             allegati = await salvaAllegatiInArrivo(
               email.attachments,
@@ -406,12 +412,13 @@ export async function POST(request: Request) {
     // -------------------------------------------------------------------
     // 1. Risposta a un ticket esistente (threading)
     // -------------------------------------------------------------------
-    const ticketId = await trovaTicketPerThread({
+    const threading = await risolviThread({
       inReplyTo,
       riferimenti,
       subject: email.subject,
       fromEmail: email.from,
     });
+    const ticketId = threading.ticketId;
 
     if (ticketId) {
       const ticket = await getTicket(ticketId);
@@ -421,6 +428,7 @@ export async function POST(request: Request) {
           ruolo: "user",
           contenuto,
           data_creazione: new Date().toISOString(),
+          email_message_id: email.messageId,
         });
         const allegati = await salvaAllegatiInArrivo(
           email.attachments,
@@ -480,6 +488,65 @@ export async function POST(request: Request) {
           riaperto,
         });
       }
+    }
+
+    // -------------------------------------------------------------------
+    // 1b. E' una risposta, ma il thread non e' riconoscibile.
+    // Non si crea un ticket nuovo (sarebbe un doppione della conversazione) e
+    // non si spreca una chiamata AI: la mail va in "Da verificare" con
+    // l'eventuale ticket suggerito. L'umano conferma con "Aggancia a ticket".
+    // -------------------------------------------------------------------
+    const sembraRispostaAlThread =
+      Boolean(inReplyTo) || estraiRiferimenti(riferimenti).length > 0;
+    if (sembraRispostaAlThread) {
+      const motivo = threading.suggeritoTicketId
+        ? "Risposta a un thread non riconosciuto: c'e' un ticket suggerito."
+        : "Risposta a un thread non riconosciuto.";
+
+      await salvaInbox({
+        messageId: email.messageId,
+        fromEmail: email.from,
+        fromNome: email.fromName ?? null,
+        subject: email.subject,
+        bodyPreview: (email.body || email.subject).slice(0, 500),
+        bodyText: email.body || null,
+        bodyHtml: email.bodyHtml ?? null,
+        ticketId: null,
+        ticketSuggeritoId: threading.suggeritoTicketId,
+        casellaId,
+        stato: "processata",
+        statoTriage: "da_verificare",
+        esitoAi: "da_verificare",
+        confidenza: null,
+        motivo,
+        inReplyTo,
+        riferimenti,
+      });
+
+      await createNotification({
+        titolo: "Email da verificare",
+        messaggio: `${email.subject} — ${email.from}`,
+        tipo: "triage",
+      });
+
+      await registra({
+        origine: "sistema",
+        azione: "email.risposta_non_riconosciuta",
+        entita: "email_inbox",
+        entitaId: email.messageId,
+        dettagli: {
+          from: email.from,
+          subject: email.subject,
+          motivo_threading: threading.motivo,
+          suggerito: threading.suggeritoTicketId,
+        },
+      });
+
+      return NextResponse.json({
+        ok: true,
+        skipped: "da_verificare",
+        suggerito: threading.suggeritoTicketId,
+      });
     }
 
     // -------------------------------------------------------------------
@@ -625,6 +692,7 @@ export async function POST(request: Request) {
           ruolo: "user",
           contenuto: `Email ricevuta da ${email.from}:\n\nOggetto: ${email.subject}\n\n${email.body || "(nessun corpo testuale)"}`,
           data_creazione: new Date().toISOString(),
+          email_message_id: email.messageId,
         },
       ],
     });
