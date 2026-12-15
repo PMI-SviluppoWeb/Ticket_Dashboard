@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 1f8f323
+verificato_al_commit: e2a08cf
 created: 2026-11-25
 ---
 
@@ -88,6 +88,7 @@ stava guardando.
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
 | `/api/tickets/[id]/email` | GET, POST | log email; invio manuale con casella e allegati |
 | `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato di un messaggio (email o nota interna) |
+| `/api/tickets/[id]/ignora-mittente` | POST | aggiunge il mittente del ticket alla lista da ignorare (qualsiasi operatore) |
 | `/api/allegati`, `/api/allegati/[id]` | GET, POST, DELETE | allegati generici: bozze, progetti, attivit` |
 | `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
@@ -171,6 +172,16 @@ priorità): abbassarla fa partire prima l'escalation. Dettagli in
 
 Il `PATCH` che porta a `CHIUSO` (o che corregge le ore di un ticket già chiuso)
 chiama `generaRapportinoDaTicket`. Vedi [[Flussi/Chiusura e rapportino|Chiusura e rapportino]].
+
+### Mittente da ignorare
+
+Nell'header del ticket, accanto a **Rispondi**, c'è **Ignora mittente** (con
+conferma in due passi): qualsiasi operatore può aggiungere l'indirizzo del
+ticket a `email_mittenti_ignorati` chiamando `POST
+/api/tickets/[id]/ignora-mittente`. L'operazione è idempotente (se il mittente o
+il suo dominio sono già ignorati lo segnala) e registra
+`email.mittente_ignorato_da_ticket`. Le email successive di quel mittente non
+creeranno nuovi ticket; il ticket corrente non viene toccato.
 
 ### Allegati
 

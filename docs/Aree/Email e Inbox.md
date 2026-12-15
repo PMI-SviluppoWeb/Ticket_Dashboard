@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 1f8f323
+verificato_al_commit: e2a08cf
 created: 2026-11-25
 ---
 
@@ -201,6 +201,11 @@ ticket, ad esempio report automatici del server. Il webhook
 senza autorisposta né notifica. Le email restano visibili in **Posta in arrivo →
 Ignorate**. La verifica è fail-open: se la configurazione non è leggibile, il
 triage normale prosegue.
+
+Oltre che da **Admin → Email**, l'elenco si aggiorna dal ticket: il pulsante
+**Ignora mittente** nell'header chiama `POST /api/tickets/[id]/ignora-mittente`
+(disponibile a qualsiasi operatore) e aggiunge l'indirizzo del ticket alla
+stessa impostazione, in modo idempotente.
 
 ## Punti d'attenzione
 

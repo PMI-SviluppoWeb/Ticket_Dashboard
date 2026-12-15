@@ -24,6 +24,7 @@ import MenzionePicker from "@/components/MenzionePicker";
 import {
   ArrowRightIcon,
   AlertCircleIcon,
+  CheckCircleIcon,
   ChevronDownIcon,
   TrashIcon,
   EditIcon,
@@ -151,6 +152,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [invioNota, setInvioNota] = useState<{ noteId: string; titolo: string } | null>(null);
   const [notaClienteTesto, setNotaClienteTesto] = useState("");
   const [sendingNota, setSendingNota] = useState(false);
+  const [ignorandoMittente, setIgnorandoMittente] = useState(false);
+  const [mittenteIgnoratoMsg, setMittenteIgnoratoMsg] = useState("");
 
   const [tempoEffettivo, setTempoEffettivo] = useState("");
 
@@ -424,6 +427,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setTempoAperto(true);
     setClienteAperto(true);
     setShowEmailForm(false);
+    setIgnorandoMittente(false);
+    setMittenteIgnoratoMsg("");
     svuotaAllegatiEmailCard();
   }, [ticket?.id, svuotaAllegatiEmailCard]);
 
@@ -519,6 +524,36 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       emailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 60);
   }, []);
+
+  const ignoraMittenteTicket = useCallback(async () => {
+    if (!ticket || !emailInvocabile(ticket.email)) return;
+    setIgnorandoMittente(true);
+    setError("");
+    setMittenteIgnoratoMsg("");
+    try {
+      const res = await fetch(`/api/tickets/${ticket.id}/ignora-mittente`, {
+        method: "POST",
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        indirizzo?: string;
+        giaPresente?: boolean;
+      };
+      if (!res.ok) {
+        throw new Error(data.error ?? "Operazione non riuscita.");
+      }
+      const indirizzo = data.indirizzo ?? ticket.email ?? "";
+      setMittenteIgnoratoMsg(
+        data.giaPresente
+          ? `Il mittente ${indirizzo} era già nell'elenco da ignorare.`
+          : `Mittente ${indirizzo} aggiunto agli ignorati: non verranno più creati nuovi ticket dalle sue email.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Operazione non riuscita.");
+    } finally {
+      setIgnorandoMittente(false);
+    }
+  }, [ticket]);
 
   // Solo i recapiti: si salva anche su un ticket chiuso, perche' un'email
   // mancante va corretta anche a lavoro finito.
@@ -861,6 +896,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             </div>
           )}
 
+          {mittenteIgnoratoMsg && (
+            <div
+              role="status"
+              className="flex items-center gap-2.5 rounded-panel border border-stato-ok-bordo bg-stato-ok-bg px-4 py-3 text-sm font-medium text-stato-ok-testo"
+            >
+              <CheckCircleIcon className="h-4 w-4 shrink-0" />
+              {mittenteIgnoratoMsg}
+            </div>
+          )}
+
           <div ref={headerWrapRef}>
           <TicketHeader
             ticket={ticket}
@@ -891,6 +936,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             onConfermaElimina={elimina}
             onAnnullaElimina={() => setConfirmDelete(false)}
             onRiapri={handleRiapri}
+            onIgnoraMittente={() => void ignoraMittenteTicket()}
+            ignorandoMittente={ignorandoMittente}
+            mittenteIgnorato={Boolean(mittenteIgnoratoMsg)}
           />
           </div>
 

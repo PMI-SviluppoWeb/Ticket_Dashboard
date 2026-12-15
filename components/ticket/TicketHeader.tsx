@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Priorita, StatoTicket, Ticket } from "@/lib/types";
 import {
@@ -11,6 +11,7 @@ import {
 } from "@/components/badges";
 import {
   AlertCircleIcon,
+  BanIcon,
   CalendarIcon,
   CheckCircleIcon,
   ChevronRightIcon,
@@ -79,6 +80,9 @@ interface TicketHeaderProps {
   onConfermaElimina: () => void;
   onAnnullaElimina: () => void;
   onRiapri: () => void;
+  onIgnoraMittente: () => void;
+  ignorandoMittente?: boolean;
+  mittenteIgnorato?: boolean;
 }
 
 function Bottone({
@@ -139,10 +143,18 @@ export default function TicketHeader({
   onConfermaElimina,
   onAnnullaElimina,
   onRiapri,
+  onIgnoraMittente,
+  ignorandoMittente = false,
+  mittenteIgnorato = false,
 }: TicketHeaderProps) {
   const assegnatoATe =
     !!ticket.operatore && ticket.operatore === currentUser?.nome;
   const [copiato, setCopiato] = useState(false);
+  const [confirmIgnora, setConfirmIgnora] = useState(false);
+
+  useEffect(() => {
+    setConfirmIgnora(false);
+  }, [ticket.id]);
 
   const copiaNumero = () => {
     try {
@@ -263,6 +275,35 @@ export default function TicketHeader({
               Rispondi
             </Bottone>
           )}
+          {emailInviabile &&
+            (mittenteIgnorato ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-stato-neutro-bordo bg-stato-neutro-bg px-3.5 py-2 text-xs font-semibold text-stato-neutro-testo">
+                <CheckCircleIcon className="h-3.5 w-3.5" />
+                Mittente ignorato
+              </span>
+            ) : confirmIgnora ? (
+              <span className="flex items-center gap-1.5">
+                <Bottone
+                  tono="pericolo"
+                  onClick={() => {
+                    setConfirmIgnora(false);
+                    onIgnoraMittente();
+                  }}
+                  disabled={ignorandoMittente}
+                >
+                  {ignorandoMittente ? "Ignoro…" : "Conferma ignora"}
+                </Bottone>
+                <Bottone onClick={() => setConfirmIgnora(false)}>Annulla</Bottone>
+              </span>
+            ) : (
+              <Bottone
+                onClick={() => setConfirmIgnora(true)}
+                disabled={ignorandoMittente}
+              >
+                <BanIcon className="h-3.5 w-3.5" />
+                Ignora mittente
+              </Bottone>
+            ))}
           {!isClosed &&
             (confirmChiudi ? (
               <span className="flex items-center gap-1.5">
