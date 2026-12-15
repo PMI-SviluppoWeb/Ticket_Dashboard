@@ -5,7 +5,7 @@ import { emailManuale } from "@/lib/email-templates";
 import { logEmail, getEmailLog } from "@/lib/email-log";
 import { linkTrackingTicket } from "@/lib/tracking";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
-import { casellaPerTicket } from "@/lib/caselle";
+import { scegliCasellaInvio } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
 
 export async function GET(
@@ -53,6 +53,7 @@ export async function POST(
     const body = (await request.json()) as {
       oggetto?: string;
       messaggio?: string;
+      casellaId?: string;
     };
 
     const oggetto = body.oggetto?.trim();
@@ -62,6 +63,17 @@ export async function POST(
       return NextResponse.json(
         { error: "Oggetto e messaggio sono obbligatori." },
         { status: 400 }
+      );
+    }
+
+    const sceltaCasella = await scegliCasellaInvio(auth.operatore, {
+      ticketId: ticket.id,
+      casellaId: body.casellaId,
+    });
+    if (!sceltaCasella.ok) {
+      return NextResponse.json(
+        { error: sceltaCasella.error },
+        { status: sceltaCasella.status }
       );
     }
 
@@ -77,8 +89,7 @@ export async function POST(
       to: ticket.email,
       subject: `[Support Desk] ${oggetto} - ${ticket.numero}`,
       html,
-      // Risponde dalla casella che ha ricevuto la mail del ticket.
-      casellaId: (await casellaPerTicket(ticket.id)) ?? undefined,
+      casellaId: sceltaCasella.casellaId ?? undefined,
       ticketId: ticket.id,
     });
 

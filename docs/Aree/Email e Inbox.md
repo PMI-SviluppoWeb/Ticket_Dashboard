@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 5660aae
+verificato_al_commit: 4d6be3c
 created: 2026-11-25
 ---
 
@@ -61,18 +61,36 @@ legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
 
 ## Da quale indirizzo partono le email al cliente
 
-La risoluzione del mittente (`risolviMittente` in `lib/email.ts`) segue questo
-ordine:
+Per gli **invii manuali dal ticket** (composer della conversazione, card
+Email, dialog "Invia aggiornamento al cliente") l'operatore sceglie il mittente
+dal selettore **Da:**. Le opzioni sono le caselle abilitate che l'operatore può
+vedere (`caselle_operatori`, configurate in **Admin → Email → Accessi**); gli
+admin vedono tutte le caselle.
 
-1. **Casella che ha ricevuto la mail del ticket** (`casella_id` in
-   `email_inbox`): la risposta parte dallo stesso account, così il thread
-   resta coerente e le risposte del cliente tornano lì.
-2. **Casella predefinita** configurata in **Admin → Caselle Email**
+La scelta iniziale e il fallback lato server (`scegliCasellaInvio` in
+`lib/caselle.ts`) seguono questo ordine:
+
+1. **Casella scelta dall'operatore** nel ticket (deve essere abilitata e
+   visibile all'operatore).
+2. **Casella personale dell'operatore**: una casella visibile il cui indirizzo
+   coincide con l'email dell'account (es. `sviluppoweb@pmisoftware.it` per
+   l'operatore Mirko Pandolfi). È la scelta predefinita del selettore.
+3. **Casella che ha ricevuto la mail del ticket** (`casella_id` in
+   `email_inbox`): usata se l'operatore non ha una casella personale visibile.
+4. **Casella predefinita** configurata in **Admin → Caselle Email**
    (`caselle_email.predefinita`): usata per i ticket creati a mano (UI,
    telefono, WhatsApp).
-3. **SMTP globale dell'env** (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/
+5. **SMTP globale dell'env** (`SMTP_HOST`/`SMTP_PORT`/`SMTP_USER`/
    `SMTP_PASS`): fallback retrocompatibile se nessuna casella del DB è
    applicabile. Il mittente mostrato è `EMAIL_FROM` (o `SMTP_USER` se manca).
+
+Le email automatiche (autoriposte, conferme, notifiche di stato) continuano a
+usare la casella che ha ricevuto la mail del ticket o la predefinita.
+
+Per le caselle **IMAP**, dopo l'invio SMTP l'app salva una copia del messaggio
+nella cartella **Inviati** via `IMAP APPEND` (`salvaCopiaInInviati` in
+`lib/email.ts`): così l'email compare anche nella webmail dell'operatore. Se
+l'APPEND fallisce, l'invio resta valido e l'errore viene solo loggato.
 
 Se la casella risolta è di tipo **Gmail OAuth**, l'invio non usa SMTP ma la
 Gmail API con il refresh token di quell'account.
@@ -82,9 +100,10 @@ Gmail API con il refresh token di quell'account.
 > `EMAIL_FROM`: molti provider rifiutano o riscrivono un `From` diverso.
 > Nell'env attuale coincidono (`sviluppoweb@pmisoftware.it`).
 
-Per vedere da quale indirizzo è partita davvero una mail: il log in
-**dettaglio ticket → Email** e la tabella `email_log` riportano destinatario e
-oggetto; la casella di invio è quella risolta al momento dell'invio.
+Per vedere da quale indirizzo è partita davvero una mail: il selettore **Da:**
+mostra la casella scelta prima dell'invio; il log in **dettaglio ticket → Email**
+e la tabella `email_log` riportano destinatario e oggetto, mentre la copia nella
+cartella **Inviati** della casella mittente conferma l'avvenuto invio.
 
 ## Intervalli di polling
 

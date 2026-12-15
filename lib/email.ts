@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import type { Transporter } from "nodemailer";
-import { credenzialiCasella, credenzialiGmail, getCasellaDefault } from "./caselle";
+import { ImapFlow } from "imapflow";
+import { credenzialiCasella, credenzialiGmail, getCasella, getCasellaDefault } from "./caselle";
 import { inviaEmailGmail, ottieniAccessToken } from "./gmail-oauth";
 import { contestoThreading, oggettoConToken } from "./threading";
 
@@ -96,12 +97,13 @@ const CASELLA_ENV_ID = "env";
 //  3. SMTP globale di env (fallback retrocompatibile).
 async function risolviMittente(
   casellaId?: string
-): Promise<{ transporter: Transporter; from: string } | null> {
+): Promise<{ transporter: Transporter; from: string; casellaId: string | null } | null> {
   if (casellaId === CASELLA_ENV_ID) {
     if (!process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
     return {
       transporter: transporterEnv,
       from: process.env.EMAIL_FROM ?? process.env.SMTP_USER,
+      casellaId: null,
     };
   }
 
@@ -118,7 +120,7 @@ async function risolviMittente(
         t = transporterPerConfig({ ...cred.smtp, tlsNonVerificato: cred.tlsNonVerificato });
         transporterCache.set(id, t);
       }
-      return { transporter: t, from: cred.indirizzo };
+      return { transporter: t, from: cred.indirizzo, casellaId: id };
     }
     // Casella indicata ma non risolvibile (eliminata o password non
     // decifrabile): si scende al mittente successivo invece di bloccare
@@ -137,7 +139,7 @@ async function risolviMittente(
         t = transporterPerConfig({ ...cred.smtp, tlsNonVerificato: cred.tlsNonVerificato });
         transporterCache.set(predefinita.id, t);
       }
-      return { transporter: t, from: cred.indirizzo };
+      return { transporter: t, from: cred.indirizzo, casellaId: predefinita.id };
     }
   }
 
@@ -145,7 +147,62 @@ async function risolviMittente(
   return {
     transporter: transporterEnv,
     from: process.env.EMAIL_FROM ?? process.env.SMTP_USER,
+    casellaId: null,
   };
+}
+
+function cartellaInviati(boxes: { path: string; specialUse?: string }[]): string | null {
+  const speciale = boxes.find((b) => b.specialUse?.toLowerCase() === "\\sent");
+  if (speciale) return speciale.path;
+  const noto = boxes.find(
+    (b) =>
+      /^(inbox\.)?sent( items)?$/i.test(b.path) ||
+      /inviate|inviati/i.test(b.path)
+  );
+  return noto?.path ?? null;
+}
+
+// SMTP non salva automaticamente una copia nella cartella Inviati del
+// provider: la si aggiunge via IMAP dopo l'invio, così l'email compare anche
+// nella webmail dell'operatore. Un errore qui non deve invalidare l'invio.
+async function salvaCopiaInInviati(casellaId: string, raw: Buffer): Promise<void> {
+  try {
+    const casella = await getCasella(casellaId);
+    if (!casella || casella.tipo !== "imap") return;
+    const cred = await credenzialiCasella(casellaId);
+    if (!cred) return;
+
+    const client = new ImapFlow({
+      host: casella.imap_host,
+      port: casella.imap_port,
+      secure: casella.imap_secure,
+      auth: { user: casella.utente, pass: cred.smtp.pass },
+      logger: false,
+      tls: { rejectUnauthorized: !casella.tls_non_verificato },
+      greetingTimeout: 10_000,
+      socketTimeout: 15_000,
+    });
+    try {
+      await client.connect();
+      const cartella = cartellaInviati(await client.list());
+      if (!cartella) {
+        console.warn(`[email] Cartella Inviati non trovata per ${casella.indirizzo}`);
+        return;
+      }
+      const appeso = await client.append(cartella, raw, ["\\Seen"]);
+      if (!appeso) {
+        console.warn(`[email] APPEND rifiutato da ${casella.indirizzo} (${cartella})`);
+      }
+    } finally {
+      try {
+        await client.logout();
+      } catch {
+        /* connessione già chiusa */
+      }
+    }
+  } catch (err) {
+    console.error(`[email] Copia in Inviati non salvata (${casellaId}):`, err);
+  }
 }
 
 function dominioMessageId(from: string): string {
@@ -235,7 +292,7 @@ export async function sendEmail(opts: {
     }
 
     const messageId = `<${crypto.randomUUID()}@${dominioMessageId(mittente.from)}>`;
-    await mittente.transporter.sendMail({
+    const messaggio = {
       from: mittente.from,
       to: opts.to,
       subject: oggetto,
@@ -253,7 +310,36 @@ export async function sendEmail(opts: {
             }
           : {}),
       },
-    });
+    };
+
+    if (mittente.casellaId) {
+      // Costruisce il MIME una volta sola: lo stesso messaggio viene inviato
+      // via SMTP e copiato nella cartella Inviati via IMAP.
+      const compositore = nodemailer.createTransport({
+        streamTransport: true,
+        buffer: true,
+        newline: "unix",
+      });
+      const composto = await compositore.sendMail(messaggio);
+      const contenuto = composto.message;
+      const raw = Buffer.isBuffer(contenuto)
+        ? contenuto
+        : await new Promise<Buffer>((resolve, reject) => {
+            const chunks: Buffer[] = [];
+            contenuto.on("data", (chunk: Buffer | string) => {
+              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            });
+            contenuto.on("end", () => resolve(Buffer.concat(chunks)));
+            contenuto.on("error", reject);
+          });
+      await mittente.transporter.sendMail({
+        envelope: { from: mittente.from, to: opts.to },
+        raw,
+      });
+      await salvaCopiaInInviati(mittente.casellaId, raw);
+    } else {
+      await mittente.transporter.sendMail(messaggio);
+    }
     return { ok: true, messageId };
   } catch (err) {
     console.error("Errore invio email:", err);

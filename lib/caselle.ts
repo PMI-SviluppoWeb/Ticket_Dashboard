@@ -562,6 +562,51 @@ export async function puoVedereCasella(
   return Boolean(row);
 }
 
+export type EsitoSceltaCasellaInvio =
+  | { ok: true; casellaId: string | null }
+  | { ok: false; status: number; error: string };
+
+// Sceglie la casella mittente per un invio manuale dal ticket:
+//  1. se l'operatore ne sceglie una, deve essere abilitata e visibile;
+//  2. altrimenti si preferisce la casella personale (stesso indirizzo
+//     dell'account), cosi' chi ha la propria casella non scrive da quella
+//     condivisa;
+//  3. altrimenti resta il comportamento storico (casella del ticket/default).
+export async function scegliCasellaInvio(
+  operatore: { id: string; ruolo: string; email?: string },
+  opts: { ticketId: string; casellaId?: string | null }
+): Promise<EsitoSceltaCasellaInvio> {
+  const richiesta = opts.casellaId?.trim();
+  if (richiesta) {
+    const casella = await getCasella(richiesta);
+    if (!casella || !casella.abilitata) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Casella email non disponibile per l'invio.",
+      };
+    }
+    if (!(await puoVedereCasella(operatore, casella.id))) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Non hai accesso a questa casella email.",
+      };
+    }
+    return { ok: true, casellaId: casella.id };
+  }
+
+  const email = operatore.email?.toLowerCase();
+  if (email) {
+    const proprie = (await caselleVisibili(operatore)).filter(
+      (c) => c.abilitata && c.indirizzo.toLowerCase() === email
+    );
+    if (proprie.length > 0) return { ok: true, casellaId: proprie[0].id };
+  }
+
+  return { ok: true, casellaId: await casellaPerTicket(opts.ticketId) };
+}
+
 // Pannello admin di una casella: tutti gli operatori con il flag di accesso.
 export async function operatoriConAccesso(
   casellaId: string

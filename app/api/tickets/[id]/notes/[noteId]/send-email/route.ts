@@ -8,7 +8,7 @@ import { emailAggiornamentoCliente } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
 import { linkTrackingTicket } from "@/lib/tracking";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
-import { casellaPerTicket } from "@/lib/caselle";
+import { scegliCasellaInvio } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
 import type { TechnicalNote, Allegato } from "@/lib/types";
 
@@ -77,12 +77,24 @@ export async function POST(
   const body = (await request.json().catch(() => ({}))) as {
     titolo?: string;
     messaggio?: string;
+    casellaId?: string;
   };
   const messaggio = body.messaggio?.trim();
   if (!messaggio) {
     return NextResponse.json(
       { error: "Messaggio per il cliente obbligatorio." },
       { status: 400 }
+    );
+  }
+
+  const sceltaCasella = await scegliCasellaInvio(auth.operatore, {
+    ticketId: ticket.id,
+    casellaId: body.casellaId,
+  });
+  if (!sceltaCasella.ok) {
+    return NextResponse.json(
+      { error: sceltaCasella.error },
+      { status: sceltaCasella.status }
     );
   }
 
@@ -100,8 +112,7 @@ export async function POST(
     subject: `[Support Desk] Aggiornamento ticket ${ticket.numero}`,
     html,
     attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
-    // Stesso account che ha ricevuto la mail del ticket.
-    casellaId: (await casellaPerTicket(ticket.id)) ?? undefined,
+    casellaId: sceltaCasella.casellaId ?? undefined,
     ticketId: ticket.id,
   });
 

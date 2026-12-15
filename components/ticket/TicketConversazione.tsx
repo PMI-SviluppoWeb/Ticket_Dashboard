@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { AllegatoEmail, EmailLog, Ticket } from "@/lib/types";
+import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
 import { DownloadIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
 import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
 
@@ -17,7 +17,10 @@ interface TicketConversazioneProps {
   emailLog: EmailLog[];
   operatori: OperatoreMenzionabile[];
   operatoreCorrenteId?: string | null;
-  onInviaEmail: (oggetto: string, messaggio: string) => Promise<boolean>;
+  caselleInvio: CasellaVisibile[];
+  casellaInvioId: string;
+  onCambiaCasellaInvio: (casellaId: string) => void;
+  onInviaEmail: (oggetto: string, messaggio: string, casellaId?: string) => Promise<boolean>;
   onInviaInterno: (contenuto: string, menzioni?: string[]) => Promise<boolean>;
 }
 
@@ -143,6 +146,9 @@ export default function TicketConversazione({
   emailLog,
   operatori,
   operatoreCorrenteId,
+  caselleInvio,
+  casellaInvioId,
+  onCambiaCasellaInvio,
   onInviaEmail,
   onInviaInterno,
 }: TicketConversazioneProps) {
@@ -222,7 +228,11 @@ export default function TicketConversazione({
     if (modalita === "email") {
       if (!emailInviabile) return;
       setInvio(true);
-      const ok = await onInviaEmail(oggetto.trim() || "Aggiornamento ticket", contenuto);
+      const ok = await onInviaEmail(
+        oggetto.trim() || "Aggiornamento ticket",
+        contenuto,
+        casellaInvioId || undefined
+      );
       setInvio(false);
       if (ok) {
         setTesto("");
@@ -500,13 +510,36 @@ export default function TicketConversazione({
                   Nota interna
                 </button>
               </div>
-              <span className="text-[10px] text-caldo-testo">
-                {modalita === "email"
-                  ? emailInviabile
-                    ? `A: ${ticket.email}`
-                    : "Email non disponibile"
-                  : "Visibile solo agli operatori"}
-              </span>
+              <div className="flex flex-wrap items-center gap-2 text-[10px] text-caldo-testo">
+                {modalita === "email" && caselleInvio.length > 0 && (
+                  <label className="flex items-center gap-1">
+                    <span>Da:</span>
+                    <select
+                      value={casellaInvioId}
+                      onChange={(e) => onCambiaCasellaInvio(e.target.value)}
+                      disabled={invio}
+                      aria-label="Casella mittente"
+                      className="max-w-[220px] cursor-pointer rounded-full border border-crema-bordo bg-white/80 px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {caselleInvio.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.indirizzo}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {modalita === "email" && caselleInvio.length === 0 && emailInviabile && (
+                  <span>Da: casella automatica</span>
+                )}
+                <span>
+                  {modalita === "email"
+                    ? emailInviabile
+                      ? `A: ${ticket.email}`
+                      : "Email non disponibile"
+                    : "Visibile solo agli operatori"}
+                </span>
+              </div>
             </div>
 
             {modalita === "email" && (

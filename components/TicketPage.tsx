@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type {
+  CasellaVisibile,
   Cliente,
   EmailLog,
   Priorita,
@@ -124,6 +125,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [emailOggetto, setEmailOggetto] = useState("");
   const [emailMessaggio, setEmailMessaggio] = useState("");
   const [sendingEmail, setSendingEmail] = useState(false);
+  const [caselleInvio, setCaselleInvio] = useState<CasellaVisibile[]>([]);
+  const [casellaInvioId, setCasellaInvioId] = useState("");
+  const [casellaNotaId, setCasellaNotaId] = useState("");
 
   // Scheda cliente dall'anagrafica ERP: sola lettura. Il ticket porta il
   // nome come testo libero, quindi prima si cerca l'id a mano e poi la
@@ -207,6 +211,35 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // richiesta a /api/auth/me per la stessa pagina.
   const { operatore: sessione } = useOperatore();
   const { refresh: refreshNotifiche } = useNotifiche();
+
+  // Caselle utilizzabili come mittente dall'operatore corrente. La casella
+  // personale (stesso indirizzo dell'account) e' la scelta iniziale; se non
+  // c'e' si parte dalla prima casella abilitata assegnata.
+  useEffect(() => {
+    if (!sessione) return;
+    let annullato = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/caselle/visibili", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { caselle?: CasellaVisibile[] };
+        if (annullato) return;
+        const abilitate = (data.caselle ?? []).filter((c) => c.abilitata);
+        setCaselleInvio(abilitate);
+        const propria = abilitate.find(
+          (c) => c.indirizzo.toLowerCase() === sessione.email.toLowerCase()
+        );
+        const predefinita = propria?.id ?? abilitate[0]?.id ?? "";
+        setCasellaInvioId(predefinita);
+        setCasellaNotaId(predefinita);
+      } catch {
+        /* senza elenco caselle resta l'invio automatico del backend */
+      }
+    })();
+    return () => {
+      annullato = true;
+    };
+  }, [sessione]);
 
   // Aprire il ticket segna lette le notifiche collegate: il badge "Aggiornato"
   // sparisce e il conteggio in sidebar/campanella si riallinea.
@@ -299,7 +332,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // e dalla card "Email". Torna true solo se l'invio e' riuscito, cosi' il
   // chiamante puo' svuotare il campo senza perdere testo in caso di errore.
   const inviaEmailCliente = useCallback(
-    async (oggetto: string, messaggio: string): Promise<boolean> => {
+    async (oggetto: string, messaggio: string, casellaId?: string): Promise<boolean> => {
       const o = oggetto.trim();
       const m = messaggio.trim();
       if (!o || !m) return false;
@@ -309,7 +342,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         const res = await fetch(`/api/tickets/${id}/email`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ oggetto: o, messaggio: m }),
+          body: JSON.stringify({
+            oggetto: o,
+            messaggio: m,
+            casellaId: casellaId || undefined,
+          }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -328,12 +365,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   );
 
   const sendManualEmail = useCallback(async () => {
-    const ok = await inviaEmailCliente(emailOggetto, emailMessaggio);
+    const ok = await inviaEmailCliente(
+      emailOggetto,
+      emailMessaggio,
+      casellaInvioId || undefined
+    );
     if (!ok) return;
     setEmailOggetto("");
     setEmailMessaggio("");
     setShowEmailForm(true);
-  }, [inviaEmailCliente, emailOggetto, emailMessaggio]);
+  }, [inviaEmailCliente, emailOggetto, emailMessaggio, casellaInvioId]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -590,7 +631,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       const res = await fetch(`/api/tickets/${id}/notes/${invioNota.noteId}/send-email`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ titolo: invioNota.titolo, messaggio: notaClienteTesto }),
+        body: JSON.stringify({
+          titolo: invioNota.titolo,
+          messaggio: notaClienteTesto,
+          casellaId: casellaNotaId || undefined,
+        }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
@@ -603,7 +648,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       setSendingNota(false);
       setInvioNota(null);
     }
-  }, [id, invioNota, notaClienteTesto, loadEmailLog]);
+  }, [id, invioNota, notaClienteTesto, casellaNotaId, loadEmailLog]);
 
   // Nota interna nel thread: l'endpoint restituisce il ticket completo,
   // quindi basta rimpiazzare lo stato senza un secondo caricamento.
@@ -835,6 +880,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   emailLog={emailLog}
                   operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
                   operatoreCorrenteId={sessione?.id ?? null}
+                  caselleInvio={caselleInvio}
+                  casellaInvioId={casellaInvioId}
+                  onCambiaCasellaInvio={setCasellaInvioId}
                   onInviaEmail={inviaEmailCliente}
                   onInviaInterno={inviaMessaggioInterno}
                 />
@@ -1499,6 +1547,24 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   <div className="space-y-3 text-xs">
                     {emailInviabile ? (
                       <div className="space-y-2">
+                        {caselleInvio.length > 0 && (
+                          <label className="flex items-center gap-2 text-xs text-caldo-testo">
+                            <span className="shrink-0">Da:</span>
+                            <select
+                              value={casellaInvioId}
+                              onChange={(e) => setCasellaInvioId(e.target.value)}
+                              disabled={sendingEmail}
+                              aria-label="Casella mittente"
+                              className="min-w-0 flex-1 cursor-pointer rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro focus:border-inchiostro focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                              {caselleInvio.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.indirizzo}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                         <input
                           type="text"
                           value={emailOggetto}
@@ -1610,6 +1676,24 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       >
         {invioNota && ticket && (
           <div className="space-y-3">
+            {caselleInvio.length > 0 && (
+              <label className="flex items-center gap-2 text-xs text-caldo-testo">
+                <span className="shrink-0">Da:</span>
+                <select
+                  value={casellaNotaId}
+                  onChange={(e) => setCasellaNotaId(e.target.value)}
+                  disabled={sendingNota}
+                  aria-label="Casella mittente"
+                  className="min-w-0 flex-1 cursor-pointer rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro focus:border-inchiostro focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {caselleInvio.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.indirizzo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <p className="text-xs text-caldo-testo">
               A: <span className="font-medium text-inchiostro">{ticket.email}</span> · Ticket{" "}
               {ticket.numero}
