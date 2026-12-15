@@ -25,6 +25,10 @@ interface Props {
   canDelete?: boolean;
   onRefresh?: () => void;
   className?: string;
+  // Toggle della coda "Ticket in arrivo": non assegnati vs presi in carico
+  // da tutto il team.
+  vistaTicket?: "arrivo" | "team";
+  onCambiaVistaTicket?: (vista: "arrivo" | "team") => void;
 }
 
 // Pannello ticket riusabile della nuova dashboard: a sinistra la coda non
@@ -51,11 +55,47 @@ export default function PannelloListaTicket({
   canDelete,
   onRefresh,
   className = "",
+  vistaTicket,
+  onCambiaVistaTicket,
 }: Props) {
   return (
     <section id={id} className="scroll-mt-28">
       <Pannello ariaLabel={titolo} className={className}>
         <SectionBar titolo={titolo} icona={icona} conteggio={loading ? undefined : totale}>
+          {vistaTicket && onCambiaVistaTicket && (
+            <div
+              role="group"
+              aria-label="Filtra i ticket in arrivo"
+              className="flex rounded-full bg-crema-scuro p-0.5"
+            >
+              <button
+                type="button"
+                aria-pressed={vistaTicket === "arrivo"}
+                onClick={() => onCambiaVistaTicket("arrivo")}
+                title="Ticket non ancora assegnati"
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 ${
+                  vistaTicket === "arrivo"
+                    ? "bg-inchiostro text-white"
+                    : "text-caldo-testo hover:text-inchiostro"
+                }`}
+              >
+                In arrivo
+              </button>
+              <button
+                type="button"
+                aria-pressed={vistaTicket === "team"}
+                onClick={() => onCambiaVistaTicket("team")}
+                title="Ticket già presi in carico da tutto il team"
+                className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 ${
+                  vistaTicket === "team"
+                    ? "bg-inchiostro text-white"
+                    : "text-caldo-testo hover:text-inchiostro"
+                }`}
+              >
+                Del team
+              </button>
+            </div>
+          )}
           {onRefresh && (
             <button
               type="button"

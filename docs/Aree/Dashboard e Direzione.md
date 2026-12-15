@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: ef218c5
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -27,9 +27,14 @@ Tre viste diverse, spesso confuse tra loro:
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
   `GET /api/tickets`.
 - Layout: **strip compatta** in alto, **barra filtri condivisa**, poi due
-  colonne. Sinistra (4/12): **Ticket in arrivo** (solo non assegnati) e sotto il
-  **calendario**. Destra (8/12): **I miei ticket** (aperti assegnati a me) e
-  sotto le **task**.
+  colonne. Sinistra (4/12): **Ticket in arrivo** e sotto il **calendario**.
+  Destra (8/12): **I miei ticket** (aperti assegnati a me) e sotto le **task**.
+- **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
+  i ticket non assegnati (`operatore=__UNASSIGNED__`), `Del team` mostra i
+  ticket già presi in carico da qualsiasi operatore (`operatore=__ASSEGNATI__`,
+  `TRIM(COALESCE(operatore,'')) <> ''`). Così anche gli altri operatori possono
+  aprire un ticket assegnato e partecipare senza essere invitati dal primo
+  assegnatario.
 - **Strip** (`components/dashboard/HeroSintesi.tsx`): niente saluto/data (sono
   nell'`AppHeader`); chip I miei ticket, Da prendere, Task in ritardo, chip
   **Critici** con popover, bottoni email. Il conteggio email viene da

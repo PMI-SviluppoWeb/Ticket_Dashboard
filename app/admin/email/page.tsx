@@ -113,6 +113,11 @@ function CaselleEmailPageContent() {
   const [interniMsg, setInterniMsg] = useState<string | null>(null);
   const [salvandoInterni, setSalvandoInterni] = useState(false);
 
+  // Mittenti da ignorare: non creano ticket (es. report automatici del server).
+  const [ignoratiExtra, setIgnoratiExtra] = useState("");
+  const [ignoratiMsg, setIgnoratiMsg] = useState<string | null>(null);
+  const [salvandoIgnorati, setSalvandoIgnorati] = useState(false);
+
   // Intervalli del worker (secondi/minuti gestiti in UI, salvati in ms).
   const [pollingMinuti, setPollingMinuti] = useState<PollingMinuti>(
     POLLING_MINUTI_DEFAULT
@@ -196,6 +201,45 @@ function CaselleEmailPageContent() {
       setSalvandoInterni(false);
     }
   }, [interniExtra]);
+
+  const caricaIgnorati = useCallback(async () => {
+    try {
+      const res = await fetch("/api/impostazioni/email-ignorati", { cache: "no-store" });
+      if (!res.ok) return;
+      const data = (await res.json()) as { extra?: string[] };
+      setIgnoratiExtra((data.extra ?? []).join("\n"));
+    } catch {
+      /* la sezione resta vuota; non blocca la pagina */
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin) void caricaIgnorati();
+  }, [isAdmin, caricaIgnorati]);
+
+  const salvaIgnorati = useCallback(async () => {
+    setSalvandoIgnorati(true);
+    setIgnoratiMsg(null);
+    try {
+      const indirizzi = ignoratiExtra
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const res = await fetch("/api/impostazioni/email-ignorati", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ indirizzi }),
+      });
+      const data = (await res.json()) as { error?: string; extra?: string[] };
+      if (!res.ok) throw new Error(data.error ?? "Salvataggio non riuscito.");
+      setIgnoratiExtra((data.extra ?? indirizzi).join("\n"));
+      setIgnoratiMsg("Mittenti ignorati salvati.");
+    } catch (err) {
+      setIgnoratiMsg(err instanceof Error ? err.message : "Salvataggio non riuscito.");
+    } finally {
+      setSalvandoIgnorati(false);
+    }
+  }, [ignoratiExtra]);
 
   const caricaPolling = useCallback(async () => {
     try {
@@ -780,6 +824,47 @@ function CaselleEmailPageContent() {
           <p className="mt-1 text-[11px] text-caldo-testo">
             Le caselle configurate sono incluse automaticamente. Qui puoi aggiungere altri
             indirizzi o un dominio (es. @pmisoftware.it).
+          </p>
+        </section>
+
+        <section className="mb-4 rounded-card border border-crema-contorno bg-white p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-caldo-testo">
+            Mittenti da ignorare
+          </p>
+          <p className="mt-1 text-sm text-caldo-testo">
+            Le email inviate da questi indirizzi o domini non creano ticket e restano in
+            Posta in arrivo → Ignorate. Utile per notifiche automatiche del server o report
+            che non sono richieste dei clienti.
+          </p>
+          <label
+            htmlFor="ignorati-extra"
+            className="mt-3 block text-xs font-semibold text-caldo-testo"
+          >
+            Indirizzi o domini da ignorare (uno per riga)
+          </label>
+          <textarea
+            id="ignorati-extra"
+            rows={3}
+            value={ignoratiExtra}
+            onChange={(e) => setIgnoratiExtra(e.target.value)}
+            placeholder={"root@pve.localdomain\n@notifiche.server.local"}
+            className="mt-1 w-full rounded-control border border-crema-contorno px-3 py-2 text-sm text-inchiostro placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={salvaIgnorati}
+              disabled={salvandoIgnorati}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-control bg-inchiostro px-3 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {salvandoIgnorati && <LoaderIcon className="h-3.5 w-3.5 animate-spin" />}
+              Salva mittenti ignorati
+            </button>
+            {ignoratiMsg && <span className="text-xs text-caldo-testo">{ignoratiMsg}</span>}
+          </div>
+          <p className="mt-1 text-[11px] text-caldo-testo">
+            Puoi inserire un indirizzo completo (es. report@server.local) oppure un dominio
+            con la chiocciola davanti (es. @server.local).
           </p>
         </section>
 

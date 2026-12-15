@@ -43,6 +43,7 @@ export default function Dashboard() {
   const [filtri, setFiltri] = useState<FiltriDashboardState>(FILTRI_DASHBOARD_DEFAULT);
   const qDebounce = useDebounce(filtri.q, 250);
 
+  const [vistaInArrivo, setVistaInArrivo] = useState<"arrivo" | "team">("arrivo");
   const [inArrivo, setInArrivo] = useState<TicketListRow[]>([]);
   const [totaleInArrivo, setTotaleInArrivo] = useState(0);
   const [paginaInArrivo, setPaginaInArrivo] = useState(1);
@@ -102,7 +103,7 @@ export default function Dashboard() {
         priorita: filtri.priorita,
         q: qDebounce,
         ordina: filtri.ordina,
-        operatore: "__UNASSIGNED__",
+        operatore: vistaInArrivo === "team" ? "__ASSEGNATI__" : "__UNASSIGNED__",
         pagina: String(paginaInArrivo),
         paginaSize: String(PAGE_SIZE_IN_ARRIVO),
       });
@@ -135,7 +136,7 @@ export default function Dashboard() {
         if (seq === seqInArrivo.current) setLoadingInArrivo(false);
       }
     },
-    [filtri.stato, filtri.priorita, filtri.ordina, qDebounce, paginaInArrivo]
+    [filtri.stato, filtri.priorita, filtri.ordina, qDebounce, paginaInArrivo, vistaInArrivo]
   );
 
   const loadMiei = useCallback(
@@ -418,12 +419,25 @@ export default function Dashboard() {
               loading={loadingInArrivo}
               error={erroreInArrivo}
               variante="mini"
-              vuotoTitolo="Nessun ticket in arrivo"
-              vuotoTesto="La coda dei ticket non assegnati è vuota."
+              vuotoTitolo={
+                vistaInArrivo === "team"
+                  ? "Nessun ticket preso in carico"
+                  : "Nessun ticket in arrivo"
+              }
+              vuotoTesto={
+                vistaInArrivo === "team"
+                  ? "Nessun ticket assegnato al team con questi filtri."
+                  : "La coda dei ticket non assegnati è vuota."
+              }
               currentOperator={currentOperator}
               onTakeTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "IN_CORSO")}
               onDeleteTicket={eliminaTicket}
               canDelete
+              vistaTicket={vistaInArrivo}
+              onCambiaVistaTicket={(vista) => {
+                setVistaInArrivo(vista);
+                setPaginaInArrivo(1);
+              }}
               onRefresh={() => void loadInArrivo(true)}
               className="max-h-[70vh] lg:h-[calc(100dvh-17rem)] lg:max-h-none lg:min-h-[420px]"
             />

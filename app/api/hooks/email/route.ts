@@ -13,6 +13,7 @@ import { classifyEmail, regoleTriage } from "@/lib/email-classifier";
 import { completaContatti } from "@/lib/contatti";
 import { configTriageCasella } from "@/lib/caselle";
 import { mittenteInterno } from "@/lib/email-interni-config";
+import { mittenteIgnorato } from "@/lib/email-ignorati-config";
 import {
   estraiRiferimenti,
   normalizzaMessageId,
@@ -405,6 +406,40 @@ export async function POST(request: Request) {
       });
 
       return NextResponse.json({ ok: true, skipped: "interno" });
+    }
+
+    // -------------------------------------------------------------------
+    // 0b. Mittenti nell'elenco da ignorare: non creano ticket (es. report
+    // automatici del server). Restano visibili in Posta in arrivo -> Ignorate.
+    // -------------------------------------------------------------------
+    if (await mittenteIgnorato(email.from)) {
+      await salvaInbox({
+        messageId: email.messageId,
+        fromEmail: email.from,
+        fromNome: email.fromName ?? null,
+        subject: email.subject,
+        bodyPreview: (email.body || email.subject).slice(0, 500),
+        bodyText: email.body || null,
+        bodyHtml: email.bodyHtml ?? null,
+        ticketId: null,
+        casellaId,
+        stato: "ignorata",
+        statoTriage: "ignora",
+        esitoAi: null,
+        confidenza: null,
+        motivo: "Mittente nell'elenco da ignorare per la creazione dei ticket.",
+        inReplyTo,
+        riferimenti,
+        correzioneUmana: "ignorato",
+      });
+      await registra({
+        origine: "sistema",
+        azione: "email.mittente_ignorato",
+        entita: "email_inbox",
+        entitaId: email.messageId,
+        dettagli: { from: email.from, subject: email.subject },
+      });
+      return NextResponse.json({ ok: true, skipped: "mittente_ignorato" });
     }
 
     const cliente = await trovaCliente(email.from);

@@ -257,6 +257,11 @@ export async function listTickets(opts: {
   // Shows tickets assigned to operator OR unassigned (NUOVO) tickets
   if (opts.operatore === "__UNASSIGNED__") {
     where.push("operatore IS NULL");
+  } else if (opts.operatore === "__ASSEGNATI__") {
+    // Ticket presi in carico da chiunque nel team: la dashboard li mostra
+    // con il toggle "Del team" per permettere ad altri operatori di aprire
+    // il ticket e partecipare senza aspettare un invito.
+    where.push("TRIM(COALESCE(operatore, '')) <> ''");
   } else if (opts.operatore?.startsWith("__MY_AND_UNASSIGNED__:")) {
     const operatorName = opts.operatore.replace("__MY_AND_UNASSIGNED__:", "");
     where.push("(operatore = @operatore OR (operatore IS NULL AND stato = 'NUOVO'))");

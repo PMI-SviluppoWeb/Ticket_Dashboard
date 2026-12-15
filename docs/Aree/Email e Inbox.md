@@ -42,6 +42,7 @@ legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
 | `/api/caselle/visibili`, `/scopri` | visibili: tutti; scopri: admin |
 | `/api/gmail/connect`, `/api/gmail/callback` | OAuth |
 | `/api/impostazioni/email-interni` | admin |
+| `/api/impostazioni/email-ignorati` | admin; elenco mittenti che non creano ticket |
 
 ## Dati e logica
 
@@ -187,6 +188,19 @@ sempre un refresh token.
   risponde `404`.
 - CRUD caselle, test, poll, accessi, mittenti interni: **solo admin**.
 - `/api/caselle/visibili`: tutti, senza host/credenziali.
+
+## Mittenti da ignorare
+
+In **Admin → Email → Mittenti da ignorare** (chiave `impostazioni`
+`email_mittenti_ignorati`, API `/api/impostazioni/email-ignorati`) si
+configurano indirizzi o domini (`@dominio`) le cui email non devono creare
+ticket, ad esempio report automatici del server. Il webhook
+`/api/hooks/email` li intercetta prima di threading e triage: salva la riga in
+`email_inbox` come `ignorata` / `stato_triage='ignora'` con motivo
+"Mittente nell'elenco da ignorare..." e registra `email.mittente_ignorato`,
+senza autorisposta né notifica. Le email restano visibili in **Posta in arrivo →
+Ignorate**. La verifica è fail-open: se la configurazione non è leggibile, il
+triage normale prosegue.
 
 ## Punti d'attenzione
 
