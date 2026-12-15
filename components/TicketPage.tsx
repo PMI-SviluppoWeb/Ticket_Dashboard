@@ -38,6 +38,7 @@ import {
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
+import EmailInviataModal from "@/components/ticket/EmailInviataModal";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 import { useOperatore } from "@/lib/operatore-client";
@@ -125,6 +126,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
 
   const [emailLog, setEmailLog] = useState<EmailLog[]>([]);
+  const [emailSelezionata, setEmailSelezionata] = useState<EmailLog | null>(null);
   const [showEmailForm, setShowEmailForm] = useState(false);
   const [emailOggetto, setEmailOggetto] = useState("");
   const [emailMessaggio, setEmailMessaggio] = useState("");
@@ -440,6 +442,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setMittenteIgnoratoMsg("");
     setMostraCollegaCliente(false);
     setCollegamentoMsg("");
+    setEmailSelezionata(null);
     svuotaAllegatiEmailCard();
   }, [ticket?.id, svuotaAllegatiEmailCard]);
 
@@ -1002,6 +1005,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   onCambiaCasellaInvio={setCasellaInvioId}
                   onInviaEmail={inviaEmailCliente}
                   onInviaInterno={inviaMessaggioInterno}
+                  onApriEmail={setEmailSelezionata}
                 />
               </div>
 
@@ -1780,11 +1784,14 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                     ) : (
                       <div className="max-h-64 space-y-2 overflow-y-auto">
                         {emailLog.map((e) => (
-                          <div
+                          <button
                             key={e.id}
-                            className="rounded-2xl border border-white/70 bg-white/70 p-2.5"
+                            type="button"
+                            onClick={() => setEmailSelezionata(e)}
+                            title="Apri l'email completa"
+                            className="block w-full cursor-pointer rounded-2xl border border-white/70 bg-white/70 p-2.5 text-left transition-colors duration-200 hover:border-crema-contorno hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
                           >
-                            <div className="flex items-center justify-between gap-2">
+                            <span className="flex items-center justify-between gap-2">
                               <span
                                 className={`text-[10px] font-semibold uppercase ${
                                   e.stato === "inviata"
@@ -1802,16 +1809,19 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                   minute: "2-digit",
                                 })}
                               </span>
-                            </div>
-                            <p className="mt-0.5 truncate text-[10px] text-caldo-testo">
+                            </span>
+                            <span className="mt-0.5 block truncate text-[10px] text-caldo-testo">
                               {e.oggetto}
-                            </p>
+                            </span>
                             {e.errore && (
-                              <p className="mt-0.5 text-[10px] text-stato-urgenza-testo">
+                              <span className="mt-0.5 block text-[10px] text-stato-urgenza-testo">
                                 {e.errore}
-                              </p>
+                              </span>
                             )}
-                          </div>
+                            <span className="mt-1 block text-[10px] font-semibold text-inchiostro">
+                              Vedi email completa →
+                            </span>
+                          </button>
                         ))}
                       </div>
                     )}
@@ -1889,6 +1899,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           </div>
         )}
       </Modal>
+
+      <EmailInviataModal
+        email={emailSelezionata}
+        onClose={() => setEmailSelezionata(null)}
+      />
 
       <CollegaAnagraficaModal
         open={mostraCollegaCliente && Boolean(ticket)}

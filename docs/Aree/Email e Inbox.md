@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: e2a08cf
+verificato_al_commit: 88b62da
 created: 2026-11-25
 ---
 
@@ -104,7 +104,10 @@ Gmail API con il refresh token di quell'account.
 Per vedere da quale indirizzo è partita davvero una mail: il selettore **Da:**
 mostra la casella scelta prima dell'invio; il log in **dettaglio ticket → Email**
 e la tabella `email_log` riportano destinatario e oggetto, mentre la copia nella
-cartella **Inviati** della casella mittente conferma l'avvenuto invio.
+cartella **Inviati** della casella mittente conferma l'avvenuto invio. Dal
+ticket, cliccando una voce in timeline o nella card Email, si apre
+`EmailInviataModal` con il corpo HTML completo del messaggio in un iframe
+sandboxato.
 
 ## Intervalli di polling
 

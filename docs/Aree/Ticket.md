@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: f2d7653
+verificato_al_commit: 88b62da
 created: 2026-11-25
 ---
 
@@ -173,6 +173,16 @@ priorità): abbassarla fa partire prima l'escalation. Dettagli in
 
 Il `PATCH` che porta a `CHIUSO` (o che corregge le ore di un ticket già chiuso)
 chiama `generaRapportinoDaTicket`. Vedi [[Flussi/Chiusura e rapportino|Chiusura e rapportino]].
+
+### Leggere le email inviate
+
+Nella timeline della conversazione e nella card **Email** del ticket ogni email
+inviata (manuale e automatica) è cliccabile e apre `EmailInviataModal`: mostra
+tipo, stato, data, destinatario, oggetto e il **corpo HTML completo** in un
+iframe `sandbox` senza script. La timeline mostra anche un'anteprima testuale
+delle email automatiche. Il corpo viene da `email_log.corpo`, già restituito
+da `GET /api/tickets/[id]/email`; non servono modifiche a DB/API. Il mittente
+(`Da`) non è salvato in `email_log` e non viene mostrato.
 
 ### Collegamento all'anagrafica Arca
 

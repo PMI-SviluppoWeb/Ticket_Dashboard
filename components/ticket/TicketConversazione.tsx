@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
-import { DownloadIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
+import { DownloadIcon, EyeIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
 import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
@@ -33,6 +33,7 @@ interface TicketConversazioneProps {
     menzioni?: string[],
     allegati?: string[]
   ) => Promise<boolean>;
+  onApriEmail?: (log: EmailLog) => void;
 }
 
 type ModalitaInvio = "email" | "interno";
@@ -162,6 +163,7 @@ export default function TicketConversazione({
   onCambiaCasellaInvio,
   onInviaEmail,
   onInviaInterno,
+  onApriEmail,
 }: TicketConversazioneProps) {
   const [modalita, setModalita] = useState<ModalitaInvio>(
     emailInviabile ? "email" : "interno"
@@ -382,11 +384,15 @@ export default function TicketConversazione({
                   log.tipo === "riapertura" ||
                   log.tipo === "risoluzione" ||
                   log.tipo === "chiusura";
-                const anteprima = automatica ? "" : testoSemplice(log.corpo);
+                const anteprima = testoSemplice(log.corpo);
                 return (
                   <div key={v.key} className="flex justify-end">
-                    <div
-                      className={`max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-sm leading-relaxed ${
+                    <button
+                      type="button"
+                      onClick={() => onApriEmail?.(log)}
+                      disabled={!onApriEmail}
+                      title="Apri l'email completa"
+                      className={`max-w-[85%] cursor-pointer rounded-2xl rounded-br-md px-4 py-2.5 text-left text-sm leading-relaxed transition enabled:hover:ring-2 enabled:hover:ring-lime/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:cursor-default ${
                         errore
                           ? "border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
                           : automatica
@@ -396,7 +402,7 @@ export default function TicketConversazione({
                     >
                       <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
                         <MailIcon className="h-3 w-3" />
-                        Email inviata · {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
+                        Email inviata — {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
                       </p>
                       <p className="font-medium">{log.oggetto}</p>
                       <p className="mt-0.5 text-[11px] opacity-75">A: {log.destinatario}</p>
@@ -406,10 +412,18 @@ export default function TicketConversazione({
                       {errore && log.errore && (
                         <p className="mt-1 text-[11px] font-medium">{log.errore}</p>
                       )}
-                      <p className="tabular mt-1.5 text-[10px] opacity-60">
-                        {mostraData(log.data_creazione)}
+                      <p className="mt-1.5 flex items-center justify-between gap-3">
+                        <span className="tabular text-[10px] opacity-60">
+                          {mostraData(log.data_creazione)}
+                        </span>
+                        {onApriEmail && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-80">
+                            <EyeIcon className="h-3 w-3" />
+                            Vedi email completa
+                          </span>
+                        )}
                       </p>
-                    </div>
+                    </button>
                   </div>
                 );
               }
