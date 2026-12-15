@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
-import { DownloadIcon, EyeIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
+import {
+  ChevronDownIcon,
+  DownloadIcon,
+  EyeIcon,
+  LoaderIcon,
+  MailIcon,
+  MessageIcon,
+  SendIcon,
+} from "@/components/icons";
 import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
@@ -178,6 +186,11 @@ export default function TicketConversazione({
   const [invio, setInvio] = useState(false);
   const [erroreInvio, setErroreInvio] = useState("");
   const [scaricandoId, setScaricandoId] = useState<string | null>(null);
+  const [originaleAperta, setOriginaleAperta] = useState(
+    () => ticket.messaggi.length + emailLog.length <= 1
+  );
+  const [paginaConversazione, setPaginaConversazione] = useState(1);
+  const [perPagina, setPerPagina] = useState(3);
   const {
     allegati: allegatiBozza,
     caricando: caricandoAllegati,
@@ -201,7 +214,17 @@ export default function TicketConversazione({
     setErroreInvio("");
     setInvio(false);
     svuotaAllegati();
-  }, [ticket.id, ticket.sommario_problema, emailInviabile, svuotaAllegati]);
+    setOriginaleAperta(ticket.messaggi.length + emailLog.length <= 1);
+    setPaginaConversazione(1);
+    setPerPagina(3);
+  }, [
+    ticket.id,
+    ticket.sommario_problema,
+    ticket.messaggi.length,
+    emailInviabile,
+    emailLog.length,
+    svuotaAllegati,
+  ]);
 
   const voci = useMemo<VoceTimeline[]>(() => {
     const out: VoceTimeline[] = [];
@@ -246,6 +269,25 @@ export default function TicketConversazione({
 
     return out.sort((a, b) => a.ms - b.ms);
   }, [ticket.messaggi, emailLog]);
+
+  const vociRecenti = useMemo(
+    () => [...voci].sort((a, b) => b.ms - a.ms),
+    [voci]
+  );
+  const ultimoCliente = vociRecenti.find(
+    (v) => v.tipo === "messaggio" && v.ruolo === "user"
+  );
+  const totaleConversazioni = vociRecenti.length;
+  const totalePagine = Math.max(1, Math.ceil(totaleConversazioni / perPagina));
+  const paginaCorrente = Math.min(
+    Math.max(1, paginaConversazione),
+    totalePagine
+  );
+  const inizioPagina = (paginaCorrente - 1) * perPagina;
+  const vociPagina = vociRecenti.slice(
+    inizioPagina,
+    inizioPagina + perPagina
+  );
 
   async function invia() {
     const contenuto = testo.trim();
@@ -332,40 +374,104 @@ export default function TicketConversazione({
         <span className="text-[11px] text-caldo-testo">Email e note in ordine cronologico</span>
       </div>
 
-      {/* Richiesta originale */}
-      <div className="border-b border-crema-bordo/70 p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime ring-4 ring-white/80">
-              {iniziali(ticket.contatto || ticket.cliente)}
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="truncate text-sm font-semibold text-inchiostro">
-                  {ticket.contatto || "Non specificato"}
-                </h3>
-                <span className="max-w-full truncate rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-medium text-caldo-testo ring-1 ring-white/70">
-                  {ticket.cliente}
-                </span>
+      {/* Richiesta originale: selezionabile; si apre da sola solo se è
+          l'unico messaggio della conversazione. */}
+      <div className="border-b border-crema-bordo/70">
+        <button
+          type="button"
+          onClick={() => setOriginaleAperta((v) => !v)}
+          aria-expanded={originaleAperta}
+          className="flex w-full cursor-pointer items-center gap-3 px-5 py-3.5 text-left transition-colors duration-200 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inchiostro"
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+            <MessageIcon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-inchiostro">
+                Richiesta originale
+              </span>
+              <span className="max-w-full truncate rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-medium text-caldo-testo ring-1 ring-white/70">
+                {ticket.contatto || "Non specificato"}
+              </span>
+            </span>
+            <span className="mt-0.5 block truncate text-[11px] text-caldo-testo">
+              {originaleAperta
+                ? "Clicca per nascondere"
+                : `Clicca per mostrare · ${ticket.data_creazione}`}
+            </span>
+          </span>
+          <ChevronDownIcon
+            className={`h-4 w-4 shrink-0 text-caldo-testo transition-transform duration-200 ${
+              originaleAperta ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {originaleAperta && (
+          <div className="border-t border-crema-bordo/70 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime ring-4 ring-white/80">
+                  {iniziali(ticket.contatto || ticket.cliente)}
+                </div>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="truncate text-sm font-semibold text-inchiostro">
+                      {ticket.contatto || "Non specificato"}
+                    </h3>
+                    <span className="max-w-full truncate rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-medium text-caldo-testo ring-1 ring-white/70">
+                      {ticket.cliente}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 flex items-center gap-1 truncate font-mono text-xs text-caldo-testo">
+                    <MailIcon className="h-3 w-3 shrink-0" />
+                    {emailInviabile ? ticket.email : "Nessuna email"}
+                  </p>
+                </div>
               </div>
-              <p className="mt-0.5 flex items-center gap-1 truncate font-mono text-xs text-caldo-testo">
-                <MailIcon className="h-3 w-3 shrink-0" />
-                {emailInviabile ? ticket.email : "Nessuna email"}
+              <span className="tabular shrink-0 rounded-full bg-white/60 px-2.5 py-1 text-[11px] text-caldo-testo ring-1 ring-white/70">
+                {ticket.data_creazione}
+              </span>
+            </div>
+
+            <div className="mt-4 rounded-2xl border border-white/70 border-l-2 border-l-lime bg-white/70 p-4 text-sm leading-relaxed text-caldo-testo">
+              <p className="whitespace-pre-wrap text-inchiostro/90">
+                {ticket.descrizione_dettagliata}
               </p>
             </div>
           </div>
-          <span className="tabular shrink-0 rounded-full bg-white/60 px-2.5 py-1 text-[11px] text-caldo-testo ring-1 ring-white/70">
-            {ticket.data_creazione}
-          </span>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-white/70 border-l-2 border-l-lime bg-white/70 p-4 text-sm leading-relaxed text-caldo-testo">
-          <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-caldo-testo">
-            Richiesta originale
-          </p>
-          <p className="whitespace-pre-wrap text-inchiostro/90">{ticket.descrizione_dettagliata}</p>
-        </div>
+        )}
       </div>
+
+      {/* Ultimo messaggio del cliente, sempre in evidenza quando la
+          conversazione ha più di un passaggio. */}
+      {voci.length > 1 &&
+        ultimoCliente &&
+        ultimoCliente.tipo === "messaggio" && (
+          <div className="border-b border-crema-bordo/70 p-5">
+            <div className="rounded-2xl border border-stato-info-bordo bg-stato-info-bg/70 p-4 text-sm leading-relaxed text-inchiostro">
+              <p className="mb-1 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-stato-info-testo">
+                <MailIcon className="h-3.5 w-3.5" />
+                Ultimo messaggio dal cliente
+                <span className="ml-auto font-normal normal-case tracking-normal opacity-70">
+                  {mostraData(ultimoCliente.data)}
+                </span>
+              </p>
+              <p className="text-[11px] font-medium text-caldo-testo">
+                {ultimoCliente.email?.da ||
+                  ticket.contatto ||
+                  ticket.cliente}
+                {ultimoCliente.email?.oggetto
+                  ? ` · ${ultimoCliente.email.oggetto}`
+                  : ""}
+              </p>
+              <p className="mt-2 whitespace-pre-wrap">
+                {ultimoCliente.email?.corpo ?? ultimoCliente.contenuto}
+              </p>
+            </div>
+          </div>
+        )}
 
       {/* Thread */}
       <div className="space-y-4 p-5">
@@ -377,8 +483,88 @@ export default function TicketConversazione({
             <p className="text-sm text-caldo-testo">Nessun messaggio nella conversazione.</p>
           </div>
         ) : (
-          <div className="max-h-[30rem] space-y-3 overflow-y-auto pr-1">
-            {voci.map((v) => {
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-crema-contorno bg-white/60 px-3 py-2 text-[11px] text-caldo-testo">
+              <span className="font-semibold text-inchiostro">
+                {totaleConversazioni}{" "}
+                {totaleConversazioni === 1 ? "conversazione" : "conversazioni"}
+                <span className="ml-1.5 font-normal text-caldo-testo">
+                  ({inizioPagina + 1}-
+                  {Math.min(inizioPagina + perPagina, totaleConversazioni)} di{" "}
+                  {totaleConversazioni})
+                </span>
+              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1">
+                  <span>Mostra</span>
+                  <select
+                    value={perPagina}
+                    onChange={(e) => {
+                      setPerPagina(Number(e.target.value));
+                      setPaginaConversazione(1);
+                    }}
+                    aria-label="Conversazioni per pagina"
+                    className="cursor-pointer rounded-full border border-crema-bordo bg-white px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                  >
+                    <option value={1}>1 alla volta</option>
+                    <option value={3}>3</option>
+                    <option value={5}>5</option>
+                  </select>
+                </label>
+
+                <label className="flex items-center gap-1">
+                  <span>Vai a</span>
+                  <select
+                    value={
+                      perPagina === 1 ? paginaCorrente : inizioPagina + 1
+                    }
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      setPerPagina(1);
+                      setPaginaConversazione(n);
+                    }}
+                    aria-label="Seleziona conversazione"
+                    className="cursor-pointer rounded-full border border-crema-bordo bg-white px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                  >
+                    {vociRecenti.map((_, i) => (
+                      <option key={i} value={i + 1}>
+                        Conversazione {i + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPaginaConversazione(Math.max(1, paginaCorrente - 1))
+                  }
+                  disabled={paginaCorrente <= 1}
+                  className="cursor-pointer rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-inchiostro transition hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Prec
+                </button>
+                <span className="tabular">
+                  Pagina {paginaCorrente} di {totalePagine}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPaginaConversazione(
+                      Math.min(totalePagine, paginaCorrente + 1)
+                    )
+                  }
+                  disabled={paginaCorrente >= totalePagine}
+                  className="cursor-pointer rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-inchiostro transition hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  Succ
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+            {vociPagina.map((v) => {
               if (v.tipo === "email-uscita") {
                 const log = v.log;
                 const errore = log.stato === "errore";
@@ -439,7 +625,7 @@ export default function TicketConversazione({
                     className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                       operatore
                         ? "rounded-br-md bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
-                        : "rounded-bl-md border border-white/70 bg-white/80 text-inchiostro shadow-sm"
+                        : "rounded-bl-md border border-stato-info-bordo bg-stato-info-bg/60 text-inchiostro shadow-sm"
                     }`}
                   >
                     {v.email ? (
@@ -506,6 +692,7 @@ export default function TicketConversazione({
                 </div>
               );
             })}
+            </div>
           </div>
         )}
 

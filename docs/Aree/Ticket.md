@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: b7e1033
+verificato_al_commit: 41b9fd7
 created: 2026-11-25
 ---
 
@@ -51,9 +51,15 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
   nella colonna destra con due modalità: **Email al cliente** (default, invio
   reale via SMTP/Gmail API, casella `Da:`, allegati/copia-incolla) e **Nota
   interna** (menzioni). Sui ticket chiusi mostra un avviso e non invia.
-- **Conversazione**: timeline unica in ordine cronologico con email ricevute,
-  email inviate (`email_log`, cliccabili per il corpo completo) e note interne;
-  allegati scaricabili dal ticket. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
+- **Conversazione**: la **Richiesta originale** è un blocco selezionabile
+  (chiuso di default se ci sono altri messaggi, aperto se è l'unico). Sopra la
+  timeline compare in evidenza, in colore blu distinto dalle email/note
+  dell'operatore (scuro), l'**Ultimo messaggio dal cliente**. La timeline è
+  ordinata dal più recente, mostra email ricevute, email inviate (`email_log`,
+  cliccabili per il corpo completo) e note interne; sono presenti il contatore
+  delle conversazioni, la paginazione (Prec/Succ, 1/3/5 per pagina) e il
+  selettore `Vai a` per aprire una singola conversazione. Allegati scaricabili
+  dal ticket. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 - **Note Tecniche / Lavoro Svolto**: card a tutta larghezza con due segmenti:
   *Interne* (nota libera) e *Tecniche* (form + elenco + allegati); il form si
   apre solo su richiesta.
