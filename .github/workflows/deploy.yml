@@ -22,6 +22,14 @@ jobs:
       - name: Ripristina .env dai secret
         run: cp /opt/secrets/ticket-dashboard.env .env
 
+      # uploads/ e' un volume dell'host: il container web gira come app
+      # (uid 100, gid 101) e senza questo passo non puo' scrivere allegati
+      # arrivati per email ne' file caricati dagli operatori.
+      - name: Permessi uploads
+        run: |
+          mkdir -p uploads
+          chown -R 100:101 uploads
+
       # Gate: se typecheck o test falliscono il job si ferma qui e il container
       # in produzione non viene toccato. Gira nello stesso ambiente della build
       # (stage `check` del Dockerfile), quindi non serve Node sul runner.

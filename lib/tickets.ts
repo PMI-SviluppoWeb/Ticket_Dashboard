@@ -366,7 +366,7 @@ export async function getTicket(id: string): Promise<Ticket | null> {
   // sottoquery su `note_tecnica_id`, cosi' anche loro stanno nello stesso
   // batch: non serve sapere gli id delle note prima (era il motivo per cui
   // erano una quarta richiesta).
-  const [righe, messaggi, noteTecniche, allegati, allegatiEmail] = await db.batchRead([
+  const [righe, messaggi, noteTecniche, allegati, allegatiEmail, allegatiFileMessaggi] = await db.batchRead([
     { sql: `SELECT ${ROW_FIELDS} FROM tickets WHERE id = ?`, params: [id] },
     {
       // Il LEFT JOIN su email_inbox porta oggetto/mittente/data reale per le
@@ -399,6 +399,14 @@ export async function getTicket(id: string): Promise<Ticket | null> {
        FROM allegati_messaggi WHERE ticket_id = ? ORDER BY data_creazione ASC`,
       params: [id],
     },
+    {
+      sql: `SELECT id, entita_id AS messaggio_id, nome_originale, dimensione, tipo_mime
+       FROM allegati_file
+       WHERE entita_tipo = 'messaggio'
+         AND entita_id IN (SELECT id FROM messages WHERE ticket_id = ?)
+       ORDER BY data_creazione ASC`,
+      params: [id],
+    },
   ]);
 
   const row = righe[0];
@@ -415,7 +423,14 @@ export async function getTicket(id: string): Promise<Ticket | null> {
   }
 
   const perMessaggio = new Map<string, AllegatoEmail[]>();
-  for (const a of allegatiEmail as unknown as AllegatoEmail[]) {
+  const tuttiAllegatiMessaggio = [
+    ...(allegatiEmail as unknown as AllegatoEmail[]),
+    ...(allegatiFileMessaggi as unknown as AllegatoEmail[]).map((a) => ({
+      ...a,
+      dimensione: Number(a.dimensione),
+    })),
+  ];
+  for (const a of tuttiAllegatiMessaggio) {
     const lista = perMessaggio.get(a.messaggio_id);
     if (lista) lista.push(a);
     else perMessaggio.set(a.messaggio_id, [a]);
@@ -722,14 +737,16 @@ export async function deleteTicket(
 
   // File su disco da rimuovere: allegati delle note tecniche E allegati
   // arrivati per email. Senza i secondi resterebbero orfani in uploads/.
-  const [allegati, allegatiEmail] = await Promise.all([
+  const [allegati, allegatiEmail, allegatiGenerici] = await Promise.all([
     db.prepare(`SELECT nome_file FROM allegati WHERE ticket_id = ?`).all(id),
     db.prepare(`SELECT nome_file FROM allegati_messaggi WHERE ticket_id = ?`).all(id),
+    db.prepare(`SELECT nome_file FROM allegati_file WHERE ticket_id = ?`).all(id),
   ]);
 
   const risultati = await db.batch([
     { sql: `DELETE FROM allegati WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM allegati_messaggi WHERE ticket_id = @id`, params: { id } },
+    { sql: `DELETE FROM allegati_file WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM technical_notes WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM messages WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM email_log WHERE ticket_id = @id`, params: { id } },
@@ -750,7 +767,7 @@ export async function deleteTicket(
   if (!ok) return false;
 
   const uploadsDir = join(process.cwd(), "uploads");
-  const nomiFile = [...allegati, ...allegatiEmail]
+  const nomiFile = [...allegati, ...allegatiEmail, ...allegatiGenerici]
     .map((a) => (a.nome_file ? String(a.nome_file) : ""))
     .filter(Boolean);
   await Promise.all(

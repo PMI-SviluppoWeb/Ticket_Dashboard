@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 5660aae
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -82,12 +82,13 @@ stava guardando.
 | --- | --- | --- |
 | `/api/tickets` | GET, POST | lista filtrabile; creazione |
 | `/api/tickets/[id]` | GET, PATCH, DELETE | dettaglio+SLA; cambio stato; delete definitivo |
-| `/api/tickets/[id]/messages` | POST | messaggio interno, menzioni opzionali |
+| `/api/tickets/[id]/messages` | POST | messaggio interno, menzioni e allegati opzionali |
 | `/api/tickets/[id]/notes` | POST | nota tecnica |
 | `/api/tickets/[id]/notes/[noteId]` | PATCH, DELETE | modifica; delete admin |
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
-| `/api/tickets/[id]/email` | GET, POST | log email; invio manuale |
-| `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato arrivato per email |
+| `/api/tickets/[id]/email` | GET, POST | log email; invio manuale con casella e allegati |
+| `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato di un messaggio (email o nota interna) |
+| `/api/allegati`, `/api/allegati/[id]` | GET, POST, DELETE | allegati generici: bozze, progetti, attivit` |
 | `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
 | `/api/uploads`, `/api/uploads/[id]` | POST, GET, DELETE | allegati |
@@ -175,7 +176,23 @@ chiama `generaRapportinoDaTicket`. Vedi [[Flussi/Chiusura e rapportino|Chiusura 
 
 Upload max 10 MB, MIME derivato dall'estensione, salvataggio in
 `uploads/<uuid>.<ext>`. Download con MIME ricalcolato e CSP sandbox.
-Eliminazione solo admin.
+Eliminazione allegati nota (`/api/uploads/[id]`) solo admin; gli allegati
+generici (`/api/allegati/[id]`) si eliminano da qualsiasi operatore
+autenticato.
+
+- **Composer della conversazione**: sia le email sia le note interne possono
+  avere allegati, caricati come temporanei e collegati al messaggio/email al
+  salvataggio. Si allegano file con il pulsante, trascinamento o incollando
+  un'immagine (Ctrl+V) nell'area di testo.
+- **Card Email** del ticket: stesso selettore allegati.
+- **Email in uscita**: gli allegati vengono passati a `sendEmail` (SMTP o
+  Gmail OAuth) e restano collegati a `email_log`.
+- **Email in ingresso**: gli allegati del cliente sono salvati in
+  `allegati_messaggi` e mostrati sotto il messaggio nella conversazione; il
+  download passa da `/api/tickets/[id]/allegati-email/[allegatoId]`.
+- **Note interne**: gli allegati sono in `allegati_file` con
+  `entita_tipo='messaggio'` e compaiono nella timeline come quelli delle
+  email.
 
 ### SLA
 
@@ -205,9 +222,10 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   non mostra il canale.
 > - `tickets_storico_stati` è scritto ma non esposto in UI/API: serve al tasso
 >   di riapertura del cruscotto.
-> - Gli allegati delle email (`allegati_messaggi`) si scaricano da
->   `/api/tickets/[id]/allegati-email/[allegatoId]`; non c'è upload di allegati
->   nelle email in uscita.
+> - Gli allegati dei messaggi (`allegati_messaggi` per le email in ingresso e
+>   `allegati_file` per le note interne) si scaricano da
+>   `/api/tickets/[id]/allegati-email/[allegatoId]`; anche le email in uscita
+>   possono avere allegati.
 > - Alla chiusura `tempo_stimato_minuti` è calcolato da `data_inizio_lavoro` e
 >   adesso, non dalle voci del cronometro; il rapportino privilegia
 >   `tempo_effettivo`, poi le voci, poi lo stimato.

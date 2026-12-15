@@ -11,6 +11,23 @@ export interface AllegatoEmail {
   tipo_mime: string;
 }
 
+export type EntitaAllegato =
+  | "temporaneo"
+  | "messaggio"
+  | "progetto"
+  | "attivita"
+  | "email";
+
+export interface AllegatoGenerico {
+  id: string;
+  entita_tipo: EntitaAllegato;
+  entita_id: string;
+  nome_originale: string;
+  dimensione: number;
+  tipo_mime: string;
+  data_creazione: string;
+}
+
 export interface Message {
   id: string;
   ruolo: RuoloMessaggio;

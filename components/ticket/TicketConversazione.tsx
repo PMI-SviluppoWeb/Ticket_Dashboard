@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
 import { DownloadIcon, LoaderIcon, MailIcon, MessageIcon, SendIcon } from "@/components/icons";
 import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
+import AllegatiPicker from "@/components/allegati/AllegatiPicker";
+import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 
 // Conversazione del ticket: richiesta originale, thread (email in ingresso e
 // in uscita, note interne) e composer. E' la sezione che resta sempre aperta:
@@ -20,8 +22,17 @@ interface TicketConversazioneProps {
   caselleInvio: CasellaVisibile[];
   casellaInvioId: string;
   onCambiaCasellaInvio: (casellaId: string) => void;
-  onInviaEmail: (oggetto: string, messaggio: string, casellaId?: string) => Promise<boolean>;
-  onInviaInterno: (contenuto: string, menzioni?: string[]) => Promise<boolean>;
+  onInviaEmail: (
+    oggetto: string,
+    messaggio: string,
+    casellaId?: string,
+    allegati?: string[]
+  ) => Promise<boolean>;
+  onInviaInterno: (
+    contenuto: string,
+    menzioni?: string[],
+    allegati?: string[]
+  ) => Promise<boolean>;
 }
 
 type ModalitaInvio = "email" | "interno";
@@ -161,6 +172,15 @@ export default function TicketConversazione({
   const [invio, setInvio] = useState(false);
   const [erroreInvio, setErroreInvio] = useState("");
   const [scaricandoId, setScaricandoId] = useState<string | null>(null);
+  const {
+    allegati: allegatiBozza,
+    caricando: caricandoAllegati,
+    errore: erroreAllegati,
+    aggiungiFile: aggiungiAllegati,
+    rimuovi: rimuoviAllegato,
+    svuota: svuotaAllegati,
+    incolla: incollaAllegati,
+  } = useAllegatiBozza();
   // Si azzera il composer solo quando cambia ticket: gli aggiornamenti dello
   // stesso ticket (nuova email, nota, stato) non devono cancellare una bozza.
   const ticketIdRef = useRef<string | null>(null);
@@ -174,7 +194,8 @@ export default function TicketConversazione({
     setMenzioni([]);
     setErroreInvio("");
     setInvio(false);
-  }, [ticket.id, ticket.sommario_problema, emailInviabile]);
+    svuotaAllegati();
+  }, [ticket.id, ticket.sommario_problema, emailInviabile, svuotaAllegati]);
 
   const voci = useMemo<VoceTimeline[]>(() => {
     const out: VoceTimeline[] = [];
@@ -222,8 +243,10 @@ export default function TicketConversazione({
 
   async function invia() {
     const contenuto = testo.trim();
-    if (!contenuto || invio) return;
+    if (invio) return;
+    if (!contenuto && allegatiBozza.length === 0) return;
     setErroreInvio("");
+    const allegatiIds = allegatiBozza.map((a) => a.id);
 
     if (modalita === "email") {
       if (!emailInviabile) return;
@@ -231,11 +254,13 @@ export default function TicketConversazione({
       const ok = await onInviaEmail(
         oggetto.trim() || "Aggiornamento ticket",
         contenuto,
-        casellaInvioId || undefined
+        casellaInvioId || undefined,
+        allegatiIds
       );
       setInvio(false);
       if (ok) {
         setTesto("");
+        svuotaAllegati();
       } else {
         setErroreInvio("Invio non riuscito. Controlla l'errore in alto.");
       }
@@ -243,11 +268,12 @@ export default function TicketConversazione({
     }
 
     setInvio(true);
-    const ok = await onInviaInterno(contenuto, menzioni);
+    const ok = await onInviaInterno(contenuto, menzioni, allegatiIds);
     setInvio(false);
     if (ok) {
       setTesto("");
       setMenzioni([]);
+      svuotaAllegati();
     } else {
       setErroreInvio("Salvataggio non riuscito. Controlla l'errore in alto.");
     }
@@ -570,6 +596,9 @@ export default function TicketConversazione({
             <textarea
               value={testo}
               onChange={(e) => setTesto(e.target.value)}
+              onPaste={(e) => {
+                if (incollaAllegati(e.clipboardData)) e.preventDefault();
+              }}
               rows={3}
               placeholder={
                 modalita === "email"
@@ -578,6 +607,17 @@ export default function TicketConversazione({
               }
               className="min-h-[72px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
             />
+
+            <div className="border-t border-crema-bordo/70 px-4 py-2.5">
+              <AllegatiPicker
+                allegati={allegatiBozza}
+                caricando={caricandoAllegati}
+                errore={erroreAllegati}
+                onAggiungi={aggiungiAllegati}
+                onRimuovi={rimuoviAllegato}
+                disabled={invio}
+              />
+            </div>
 
             <div className="flex items-center justify-between gap-3 border-t border-crema-bordo/70 bg-white/40 px-4 py-2.5">
               <span className="text-[10px] text-caldo-testo">
@@ -590,7 +630,9 @@ export default function TicketConversazione({
                 type="button"
                 onClick={() => void invia()}
                 disabled={
-                  invio || !testo.trim() || (modalita === "email" && !emailInviabile)
+                  invio ||
+                  (!testo.trim() && allegatiBozza.length === 0) ||
+                  (modalita === "email" && !emailInviabile)
                 }
                 className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
               >

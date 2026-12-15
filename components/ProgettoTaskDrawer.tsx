@@ -26,6 +26,7 @@ import { perInputDateTime } from "@/lib/calendario";
 import { componiPersone, tutteLePersone } from "@/lib/persone";
 import { iniziali, nuovoId, type CommentoTask, type ExtraTask } from "@/lib/task-local";
 import PersoneCondivise from "@/components/PersoneCondivise";
+import AllegatiPanel from "@/components/allegati/AllegatiPanel";
 import TimerBersaglio from "@/components/TimerBersaglio";
 import { useOperatore } from "@/lib/operatore-client";
 
@@ -499,6 +500,11 @@ export default function ProgettoTaskDrawer({
           </div>
 
           {/* Sottoattività ------------------------------------------------ */}
+          {/* Allegati */}
+          <div className="border-b border-crema-bordo px-6 py-5">
+            <AllegatiPanel entitaTipo="attivita" entitaId={attivita.id} />
+          </div>
+
           <div className="border-b border-crema-bordo px-6 py-5">
             <div className="mb-3 flex items-center gap-2">
               <ListChecksIcon className="h-4 w-4 shrink-0 text-caldo-testo" />

@@ -5,7 +5,7 @@ aliases:
   - Produzione
 tags:
   - operativita
-verificato_al_commit: 8ba7d14
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -81,6 +81,9 @@ Log: rotazione 10 MB × 3 su entrambi i servizi.
 > [!warning] `uploads/` è un volume
 > Se non è montato, gli allegati spariscono a ogni rebuild. È il primo punto da
 > controllare in caso di file mancanti. È montato anche `backups/` per i dump.
+> Il container web gira come utente `app` (uid 100, gid 101): il workflow di
+> deploy esegue `chown -R 100:101 uploads` prima della build. Senza quel passo
+> gli allegati in ingresso e gli upload degli operatori falliscono con `EACCES`.
 
 > [!note] `desktop-updates/` è il feed auto-update
 > Il workflow **Desktop Windows** copia qui installer e `latest.yml`; la route

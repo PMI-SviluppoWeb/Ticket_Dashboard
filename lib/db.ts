@@ -696,6 +696,26 @@ CREATE TABLE IF NOT EXISTS allegati_messaggi (
 CREATE INDEX IF NOT EXISTS idx_allegati_messaggi_messaggio ON allegati_messaggi (messaggio_id);
 CREATE INDEX IF NOT EXISTS idx_allegati_messaggi_ticket    ON allegati_messaggi (ticket_id);
 
+-- Allegati generici: bozze di invio, note interne (messaggio), progetti,
+-- attivita' ed email inviate. I file vivono in uploads/ e seguono le stesse
+-- regole MIME di allegati_messaggi. "temporaneo" viene collegato all'entita'
+-- quando il messaggio/email viene salvato.
+CREATE TABLE IF NOT EXISTS allegati_file (
+  id             TEXT PRIMARY KEY,
+  entita_tipo    TEXT NOT NULL DEFAULT 'temporaneo'
+                 CHECK (entita_tipo IN ('temporaneo','messaggio','progetto','attivita','email')),
+  entita_id      TEXT NOT NULL DEFAULT '',
+  ticket_id      TEXT,
+  nome_file      TEXT NOT NULL,
+  nome_originale TEXT NOT NULL,
+  dimensione     INTEGER NOT NULL,
+  tipo_mime      TEXT NOT NULL,
+  data_creazione TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_allegati_file_entita ON allegati_file (entita_tipo, entita_id);
+CREATE INDEX IF NOT EXISTS idx_allegati_file_ticket ON allegati_file (ticket_id);
+
 -- Assegnazione degli agenti di libreria agli operatori. Un agente di libreria
 -- e' visibile a tutti gli operatori per default. Una riga con abilitato = 0 lo
 -- nasconde a QUELL'operatore, mentre pinnato = 1 lo porta nella barra rapida

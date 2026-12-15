@@ -5,7 +5,7 @@ aliases:
   - Kanban progetti
 tags:
   - area/progetti
-verificato_al_commit: 81b3f92
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -48,6 +48,7 @@ scadenze, task, ticket collegati e tempi.
 | `/api/attivita/[id]` | GET, PATCH, DELETE (con sync Google) |
 | `/api/attivita/team` | GET, admin-only |
 | `/api/agenti/proposte/*` | proposte agente → progetto |
+| `/api/allegati`, `/api/allegati/[id]` | allegati di progetto e task (upload, elenco, download, delete) |
 
 ## Dati e logica
 
@@ -60,7 +61,11 @@ scadenze, task, ticket collegati e tempi.
 - `lib/persone.ts` — primo nome in `responsabile`/`assegnatario`, altri in
   `persone` (JSON), max 10.
 - Tabelle: `progetti`, `attivita`, `progetti_tickets`, `attivita_google`,
-  `voci_tempo`, `agenti_proposte`.
+  `voci_tempo`, `agenti_proposte`, `allegati_file`.
+- **Allegati**: `components/allegati/AllegatiPanel.tsx` è montato nel dettaglio
+  progetto e nel drawer della task. Supporta file picker, drag&drop e
+  incolla immagine (Ctrl+V); i file finiscono in `uploads/` e in
+  `allegati_file` con `entita_tipo='progetto'|'attivita'`.
 
 ## Flussi
 

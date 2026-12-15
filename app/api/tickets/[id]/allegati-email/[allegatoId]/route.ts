@@ -22,7 +22,7 @@ export async function GET(
   if (!auth.ok) return auth.risposta;
 
   try {
-    const row = await db
+    let row = await db
       .prepare(
         `SELECT a.nome_file, a.nome_originale
          FROM allegati_messaggi a
@@ -31,11 +31,31 @@ export async function GET(
       )
       .get([params.allegatoId, params.id]);
 
+    // Allegati delle note interne (tabella generica): stesso contratto di
+    // download, legame doppio allegato -> messaggio -> ticket.
+    if (!row) {
+      row = await db
+        .prepare(
+          `SELECT a.nome_file, a.nome_originale
+           FROM allegati_file a
+           JOIN messages m ON m.id = a.entita_id
+           JOIN tickets t ON t.id = m.ticket_id
+           WHERE a.id = ? AND a.entita_tipo = 'messaggio'
+             AND m.ticket_id = ? AND t.eliminato_il IS NULL`
+        )
+        .get([params.allegatoId, params.id]);
+    }
+
     if (!row) {
       return NextResponse.json({ error: "Allegato non trovato." }, { status: 404 });
     }
 
-    const fileBuffer = await readFile(join(UPLOADS_DIR, String(row.nome_file)));
+    const fileBuffer = await readFile(
+      join(UPLOADS_DIR, String(row.nome_file))
+    ).catch(() => null);
+    if (!fileBuffer) {
+      return NextResponse.json({ error: "File non trovato." }, { status: 404 });
+    }
     const nome = nomeOriginaleSicuro(String(row.nome_originale));
     const mime = mimeDaFile(nome);
     const disposition = inlineConsentito(mime) ? "inline" : "attachment";

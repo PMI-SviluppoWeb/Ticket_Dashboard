@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 4d6be3c
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -198,7 +198,10 @@ sempre un refresh token.
 > - Gli allegati email sono salvati in `allegati_messaggi` e si scaricano dal
 >   ticket (`/api/tickets/[id]/allegati-email/[allegatoId]`). Le email ferme in
 >   "Da verificare" non hanno ancora gli allegati su disco: vengono salvati
->   quando la mail viene agganciata/creata come ticket.
+>   quando la mail viene agganciata/creata come ticket. Il volume `uploads/`
+>   deve essere scrivibile dall'utente `app` (uid 100, gid 101) del container,
+>   altrimenti il salvataggio fallisce con `EACCES` (gestito dal workflow di
+>   deploy).
 > - L'IMAP cerca tutti gli UID > cursore, non solo i non letti: così non perde
 >   mail lette da altri client.
 > - Un cliente noto viene riconosciuto anche per **dominio** (es.

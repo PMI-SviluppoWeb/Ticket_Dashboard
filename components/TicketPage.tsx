@@ -36,6 +36,8 @@ import {
   SparklesIcon,
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
+import AllegatiPicker from "@/components/allegati/AllegatiPicker";
+import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 import { useOperatore } from "@/lib/operatore-client";
 import { useNotifiche } from "@/components/NotificheProvider";
 import { caricaApi } from "@/lib/api-cache";
@@ -128,6 +130,15 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [caselleInvio, setCaselleInvio] = useState<CasellaVisibile[]>([]);
   const [casellaInvioId, setCasellaInvioId] = useState("");
   const [casellaNotaId, setCasellaNotaId] = useState("");
+  const {
+    allegati: allegatiEmailCard,
+    caricando: caricandoAllegatiEmailCard,
+    errore: erroreAllegatiEmailCard,
+    aggiungiFile: aggiungiAllegatiEmailCard,
+    rimuovi: rimuoviAllegatoEmailCard,
+    svuota: svuotaAllegatiEmailCard,
+    incolla: incollaAllegatiEmailCard,
+  } = useAllegatiBozza();
 
   // Scheda cliente dall'anagrafica ERP: sola lettura. Il ticket porta il
   // nome come testo libero, quindi prima si cerca l'id a mano e poi la
@@ -332,10 +343,15 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // e dalla card "Email". Torna true solo se l'invio e' riuscito, cosi' il
   // chiamante puo' svuotare il campo senza perdere testo in caso di errore.
   const inviaEmailCliente = useCallback(
-    async (oggetto: string, messaggio: string, casellaId?: string): Promise<boolean> => {
-      const o = oggetto.trim();
+    async (
+      oggetto: string,
+      messaggio: string,
+      casellaId?: string,
+      allegatiIds?: string[]
+    ): Promise<boolean> => {
+      const o = oggetto.trim() || "Aggiornamento ticket";
       const m = messaggio.trim();
-      if (!o || !m) return false;
+      if (!m && (!allegatiIds || allegatiIds.length === 0)) return false;
       setSendingEmail(true);
       setError("");
       try {
@@ -346,6 +362,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             oggetto: o,
             messaggio: m,
             casellaId: casellaId || undefined,
+            allegati: allegatiIds && allegatiIds.length > 0 ? allegatiIds : undefined,
           }),
         });
         if (!res.ok) {
@@ -368,13 +385,22 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     const ok = await inviaEmailCliente(
       emailOggetto,
       emailMessaggio,
-      casellaInvioId || undefined
+      casellaInvioId || undefined,
+      allegatiEmailCard.map((a) => a.id)
     );
     if (!ok) return;
     setEmailOggetto("");
     setEmailMessaggio("");
+    svuotaAllegatiEmailCard();
     setShowEmailForm(true);
-  }, [inviaEmailCliente, emailOggetto, emailMessaggio, casellaInvioId]);
+  }, [
+    inviaEmailCliente,
+    emailOggetto,
+    emailMessaggio,
+    casellaInvioId,
+    allegatiEmailCard,
+    svuotaAllegatiEmailCard,
+  ]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -398,7 +424,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setTempoAperto(true);
     setClienteAperto(true);
     setShowEmailForm(false);
-  }, [ticket?.id]);
+    svuotaAllegatiEmailCard();
+  }, [ticket?.id, svuotaAllegatiEmailCard]);
 
   const mutate = useCallback(
     async (url: string, method: string, body?: unknown) => {
@@ -653,15 +680,24 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // Nota interna nel thread: l'endpoint restituisce il ticket completo,
   // quindi basta rimpiazzare lo stato senza un secondo caricamento.
   const inviaMessaggioInterno = useCallback(
-    async (contenuto: string, menzioni?: string[]): Promise<boolean> => {
+    async (
+      contenuto: string,
+      menzioni?: string[],
+      allegatiIds?: string[]
+    ): Promise<boolean> => {
       const testo = contenuto.trim();
-      if (!testo) return false;
+      if (!testo && (!allegatiIds || allegatiIds.length === 0)) return false;
       setError("");
       try {
         const res = await fetch(`/api/tickets/${id}/messages`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ruolo: "assistant", contenuto: testo, menzioni }),
+          body: JSON.stringify({
+            ruolo: "assistant",
+            contenuto: testo,
+            menzioni,
+            allegati: allegatiIds && allegatiIds.length > 0 ? allegatiIds : undefined,
+          }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -1575,9 +1611,20 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                         <textarea
                           value={emailMessaggio}
                           onChange={(e) => setEmailMessaggio(e.target.value)}
+                          onPaste={(e) => {
+                            if (incollaAllegatiEmailCard(e.clipboardData)) e.preventDefault();
+                          }}
                           placeholder="Messaggio..."
                           rows={3}
                           className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
+                        />
+                        <AllegatiPicker
+                          allegati={allegatiEmailCard}
+                          caricando={caricandoAllegatiEmailCard}
+                          errore={erroreAllegatiEmailCard}
+                          onAggiungi={aggiungiAllegatiEmailCard}
+                          onRimuovi={rimuoviAllegatoEmailCard}
+                          disabled={sendingEmail}
                         />
                         <button
                           type="button"
@@ -1585,7 +1632,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                           disabled={
                             sendingEmail ||
                             !emailOggetto.trim() ||
-                            !emailMessaggio.trim()
+                            (!emailMessaggio.trim() && allegatiEmailCard.length === 0)
                           }
                           className="cursor-pointer rounded-full bg-inchiostro px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
                         >

@@ -91,7 +91,10 @@ flowchart LR
 
 > [!warning] Limiti
 > - `triage_osservazione` è salvato ma non entra nella decisione.
-> - Gli allegati email non hanno un endpoint di download.
+> - Gli allegati email si scaricano da
+>   `/api/tickets/[id]/allegati-email/[allegatoId]`; il salvataggio su disco
+>   richiede che `uploads/` sia scrivibile dall'utente `app` del container
+>   (uid 100, gid 101).
 > - Il triage può sbagliare: la coda "Da verificare" è la valvola di sicurezza,
 >   non un dettaglio.
 > - Un'email con `message_id` già visto non viene riprocessata.

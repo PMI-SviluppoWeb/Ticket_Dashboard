@@ -5,7 +5,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 8ba7d14
+verificato_al_commit: 1f8f323
 created: 2026-11-25
 ---
 
@@ -46,7 +46,9 @@ created: 2026-11-25
 - Download: MIME ricalcolato, `Content-Disposition`, `nosniff`,
   `Content-Security-Policy: default-src 'none'; sandbox`, `no-store`.
 - SVG non è mai inline; PDF/PNG/JPG/GIF/WEBP sì.
-- Eliminazione allegato: solo admin.
+- Eliminazione allegati nota (`/api/uploads/[id]`): solo admin. Gli allegati
+  generici (`allegati_file`, `/api/allegati/[id]`) si eliminano con qualsiasi
+  operatore autenticato.
 
 ## Chiavi API macchina (`lib/chiavi-api.ts`)
 

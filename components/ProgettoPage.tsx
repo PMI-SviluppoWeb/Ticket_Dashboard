@@ -24,6 +24,7 @@ import {
   TrashIcon,
 } from "@/components/icons";
 import SectionBar from "@/components/SectionBar";
+import AllegatiPanel from "@/components/allegati/AllegatiPanel";
 import ProgettoTaskBoard from "@/components/ProgettoTaskBoard";
 import ProgettoTaskDrawer from "@/components/ProgettoTaskDrawer";
 import CronometroHeader from "@/components/CronometroHeader";
@@ -937,6 +938,10 @@ export default function ProgettoPage({ id, onBack, onDeleted }: ProgettoPageProp
                     </p>
                   </div>
                 )}
+
+                <div className="mt-5 border-t border-crema-bordo pt-4">
+                  <AllegatiPanel entitaTipo="progetto" entitaId={progetto.id} />
+                </div>
               </section>
             )}
           </div>

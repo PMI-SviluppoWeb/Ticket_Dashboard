@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { join } from "path";
 import { getTicket, sanificaContatti } from "@/lib/tickets";
 import { sendEmail } from "@/lib/email";
 import { emailManuale } from "@/lib/email-templates";
@@ -7,6 +8,12 @@ import { linkTrackingTicket } from "@/lib/tracking";
 import { EMAIL_PLACEHOLDER } from "@/lib/contatti";
 import { scegliCasellaInvio } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
+import {
+  collegaAllegatiTemporanei,
+  prendiAllegatiTemporanei,
+} from "@/lib/allegati-file";
+
+const UPLOADS_DIR = join(process.cwd(), "uploads");
 
 export async function GET(
   request: Request,
@@ -54,17 +61,41 @@ export async function POST(
       oggetto?: string;
       messaggio?: string;
       casellaId?: string;
+      allegati?: string[];
     };
 
-    const oggetto = body.oggetto?.trim();
-    const messaggio = body.messaggio?.trim();
+    const oggetto = body.oggetto?.trim() || "Aggiornamento ticket";
+    const messaggio = body.messaggio?.trim() ?? "";
+    const allegatiIds = Array.isArray(body.allegati)
+      ? Array.from(
+          new Set(body.allegati.filter((x): x is string => typeof x === "string" && !!x))
+        )
+      : [];
 
-    if (!oggetto || !messaggio) {
+    if (!oggetto || (!messaggio && allegatiIds.length === 0)) {
       return NextResponse.json(
         { error: "Oggetto e messaggio sono obbligatori." },
         { status: 400 }
       );
     }
+    if (allegatiIds.length > 20) {
+      return NextResponse.json(
+        { error: "Puoi allegare al massimo 20 file." },
+        { status: 400 }
+      );
+    }
+
+    const allegati = await prendiAllegatiTemporanei(allegatiIds);
+    if (allegati.length !== allegatiIds.length) {
+      return NextResponse.json(
+        { error: "Uno o più allegati non sono più disponibili: ricaricali e riprova." },
+        { status: 400 }
+      );
+    }
+    const emailAttachments = allegati.map((a) => ({
+      filename: a.nome_originale,
+      path: join(UPLOADS_DIR, a.nome_file),
+    }));
 
     const sceltaCasella = await scegliCasellaInvio(auth.operatore, {
       ticketId: ticket.id,
@@ -89,11 +120,12 @@ export async function POST(
       to: ticket.email,
       subject: `[Support Desk] ${oggetto} - ${ticket.numero}`,
       html,
+      attachments: emailAttachments.length > 0 ? emailAttachments : undefined,
       casellaId: sceltaCasella.casellaId ?? undefined,
       ticketId: ticket.id,
     });
 
-    await logEmail({
+    const log = await logEmail({
       ticket_id: ticket.id,
       tipo: "manuale",
       destinatario: ticket.email,
@@ -109,6 +141,10 @@ export async function POST(
         { error: `Errore invio email: ${result.error}` },
         { status: 500 }
       );
+    }
+
+    if (allegatiIds.length > 0) {
+      await collegaAllegatiTemporanei(allegatiIds, "email", log.id, ticket.id);
     }
 
     return NextResponse.json({ ok: true });

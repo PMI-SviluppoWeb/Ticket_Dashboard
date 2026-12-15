@@ -24,6 +24,7 @@ Indice rapido:
 - `agenti_esecuzioni`
 - `agenti_proposte`
 - `allegati`
+- `allegati_file`
 - `allegati_messaggi`
 - `attivita`
 - `attivita_etichette`
@@ -159,6 +160,23 @@ Indice rapido:
 | `id` | TEXT PRIMARY KEY |
 | `messaggio_id` | TEXT NOT NULL |
 | `ticket_id` | TEXT NOT NULL |
+| `nome_file` | TEXT NOT NULL |
+| `nome_originale` | TEXT NOT NULL |
+| `dimensione` | INTEGER NOT NULL |
+| `tipo_mime` | TEXT NOT NULL |
+| `data_creazione` | TEXT NOT NULL |
+
+## allegati_file
+
+Allegati generici: bozze di invio, note interne, progetti, attivita' ed email
+in uscita (`temporaneo` viene collegato all'entita' al salvataggio).
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `entita_tipo` | TEXT NOT NULL DEFAULT 'temporaneo' CHECK (entita_tipo IN ('temporaneo','messaggio','progetto','attivita','email')) |
+| `entita_id` | TEXT NOT NULL DEFAULT '' |
+| `ticket_id` | TEXT |
 | `nome_file` | TEXT NOT NULL |
 | `nome_originale` | TEXT NOT NULL |
 | `dimensione` | INTEGER NOT NULL |
