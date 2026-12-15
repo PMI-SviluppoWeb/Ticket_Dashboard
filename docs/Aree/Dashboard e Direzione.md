@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: d60cacf
+verificato_al_commit: d64109b
 created: 2026-11-25
 ---
 
@@ -31,13 +31,13 @@ Tre viste diverse, spesso confuse tra loro:
   (chiusi) sopra **I miei ticket**. Sotto, a tutta larghezza, **Calendario** e
   **Le mie task** affiancati (6/12 + 6/12).
 - **Ticket urgenti non ancora lavorati** (`components/dashboard/TicketUrgentiBanner.tsx`):
-  pannello richiudibile **chiuso di default** sopra `I miei ticket`: al clic
-  mostra i ticket `priorita = 'ALTA'`, stato `NUOVO`/`IN_CORSO`, assegnati
-  all'operatore loggato oppure non ancora presi in carico. Mostra numero,
-  cliente, sommario, badge `Mio`/`Non assegnato`; oltre 9 ticket rimanda alla
-  pagina Notifiche. La stessa lista è riportata nel pannello Ticket di
-  `/notifiche`. Query condivisa in `lib/ticket-urgenti.ts` (inclusa nel
-  `batchRead` della dashboard).
+  riquadro **chiuso di default** sopra `I miei ticket`: al clic si apre un
+  **pop-up** con l'elenco dei ticket `priorita = 'ALTA'`, stato
+  `NUOVO`/`IN_CORSO`, assegnati all'operatore loggato oppure non ancora presi in
+  carico. Ogni riga mostra numero, cliente, sommario, badge `Mio`/`Non
+  assegnato` ed è cliccabile verso il ticket. La stessa lista è riportata nel
+  pannello Ticket di `/notifiche`. Query condivisa in `lib/ticket-urgenti.ts`
+  (inclusa nel `batchRead` della dashboard).
 - **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
   i ticket non assegnati (`operatore=__UNASSIGNED__`), `Del team` mostra i
   ticket già presi in carico da qualsiasi operatore (`operatore=__ASSEGNATI__`,
