@@ -374,7 +374,6 @@ export default function Dashboard() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-        <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
         <HeroSintesi
           sintesi={dashboard?.sintesi ?? null}
           generatoIl={dashboard?.generato_il ?? null}
@@ -407,8 +406,8 @@ export default function Dashboard() {
           </p>
         )}
 
-        <div className="mt-4 grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-4">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="flex min-w-0 flex-col lg:col-span-4 lg:h-[calc(100dvh-17rem)] lg:min-h-[420px]">
             <PannelloListaTicket
               id="ticket-in-arrivo"
               titolo="Ticket in arrivo"
@@ -421,6 +420,7 @@ export default function Dashboard() {
               loading={loadingInArrivo}
               error={erroreInArrivo}
               variante="mini"
+              riempi
               vuotoTitolo={
                 vistaInArrivo === "team"
                   ? "Nessun ticket preso in carico"
@@ -441,12 +441,12 @@ export default function Dashboard() {
                 setPaginaInArrivo(1);
               }}
               onRefresh={() => void loadInArrivo(true)}
-              className="max-h-[70vh] lg:h-[calc(100dvh-17rem)] lg:max-h-none lg:min-h-[420px]"
+              className="max-h-[70vh] lg:max-h-none"
             />
-            <PannelloCalendarioDashboard className="max-h-[42vh] lg:max-h-[34vh]" />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-4 lg:col-span-8">
+          <div className="flex min-w-0 flex-col gap-3 lg:col-span-8 lg:h-[calc(100dvh-17rem)] lg:min-h-[420px]">
+            <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
             <PannelloListaTicket
               id="miei-ticket"
               titolo="I miei ticket"
@@ -459,6 +459,7 @@ export default function Dashboard() {
               loading={loadingMiei}
               error={erroreMiei}
               variante="compatto"
+              riempi
               vuotoTitolo="Nessun ticket assegnato a te"
               vuotoTesto="Prendi in carico un ticket dalla colonna di sinistra."
               currentOperator={currentOperator}
@@ -466,17 +467,21 @@ export default function Dashboard() {
               onDeleteTicket={eliminaTicket}
               canDelete
               onRefresh={() => void loadMiei(true)}
-              className="max-h-[48vh] lg:max-h-[42vh]"
-            />
-            <PannelloTask
-              className="max-h-[42vh] lg:max-h-[34vh]"
-              task={dashboard?.mie_task ?? []}
-              caricamento={caricamentoSintesi}
-              isAdmin={isAdmin}
-              operatori={operatori}
-              onModificata={aggiornaTask}
+              className="max-h-[70vh] lg:max-h-none"
             />
           </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <PannelloCalendarioDashboard className="h-[42vh] lg:col-span-6 lg:h-[34vh]" />
+          <PannelloTask
+            className="h-[42vh] lg:col-span-6 lg:h-[34vh]"
+            task={dashboard?.mie_task ?? []}
+            caricamento={caricamentoSintesi}
+            isAdmin={isAdmin}
+            operatori={operatori}
+            onModificata={aggiornaTask}
+          />
         </div>
       </main>
 

@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: d95ed16
+verificato_al_commit: d60cacf
 created: 2026-11-25
 ---
 

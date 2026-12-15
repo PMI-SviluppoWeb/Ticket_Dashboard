@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: d95ed16
+verificato_al_commit: d60cacf
 created: 2026-11-25
 ---
 
@@ -26,15 +26,16 @@ Tre viste diverse, spesso confuse tra loro:
 
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
   `GET /api/tickets`.
-- Layout: **banner ticket urgenti** in cima (se presenti), **strip compatta**,
-  **barra filtri condivisa**, poi due colonne. Sinistra (4/12): **Ticket in
-  arrivo** e sotto il **calendario**. Destra (8/12): **I miei ticket** (aperti
-  assegnati a me) e sotto le **task**.
+- Layout: **strip compatta**, **barra filtri condivisa**, poi due colonne in
+  alto: sinistra (4/12) **Ticket in arrivo**, destra (8/12) **Ticket urgenti**
+  (chiusi) sopra **I miei ticket**. Sotto, a tutta larghezza, **Calendario** e
+  **Le mie task** affiancati (6/12 + 6/12).
 - **Ticket urgenti non ancora lavorati** (`components/dashboard/TicketUrgentiBanner.tsx`):
-  banner in alto con i ticket `priorita = 'ALTA'`, stato `NUOVO`/`IN_CORSO`,
-  assegnati all'operatore loggato oppure non ancora presi in carico. Mostra
-  numero, cliente, sommario, badge `Mio`/`Non assegnato`; oltre 9 ticket rimanda
-  alla pagina Notifiche. La stessa lista è riportata nel pannello Ticket di
+  pannello richiudibile **chiuso di default** sopra `I miei ticket`: al clic
+  mostra i ticket `priorita = 'ALTA'`, stato `NUOVO`/`IN_CORSO`, assegnati
+  all'operatore loggato oppure non ancora presi in carico. Mostra numero,
+  cliente, sommario, badge `Mio`/`Non assegnato`; oltre 9 ticket rimanda alla
+  pagina Notifiche. La stessa lista è riportata nel pannello Ticket di
   `/notifiche`. Query condivisa in `lib/ticket-urgenti.ts` (inclusa nel
   `batchRead` della dashboard).
 - **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
@@ -51,11 +52,15 @@ Tre viste diverse, spesso confuse tra loro:
 - **Liste ticket** (`components/dashboard/PannelloListaTicket.tsx`): `TicketTable`
   con variante `mini` a sinistra e `compatto` a destra; paginazione separata.
   Prendi in carico a sinistra, rilascia/elimina a destra.
-- **Ticket in arrivo** occupa quasi tutta l'altezza della viewport su desktop
-  (`h-[calc(100dvh-17rem)]`, minimo 420px): la colonna sinistra scorre e il
-  calendario resta sotto. Le righe `mini` sono compatte (due righe: numero,
+- La riga superiore occupa tutta l'altezza rimanente della viewport su desktop
+  (`lg:h-[calc(100dvh-17rem)]`, minimo 420px): **Ticket in arrivo** e **I miei
+  ticket** riempiono le rispettive colonne (`PannelloListaTicket` con `riempi`),
+  senza spazio vuoto sotto. Le righe `mini` sono compatte (due righe: numero,
   cliente, data e ora di arrivo; sommario, priorità/stato, azioni) e la pagina
   carica **20** ticket per volta, così il primo schermo è già pieno.
+- **Calendario** e **Le mie task** stanno nella riga inferiore, affiancati a
+  pari larghezza (`lg:col-span-6`, altezza `lg:h-[34vh]`); su mobile si
+  impilano.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
   L'operatore non è un filtro: è lo scope del pannello.

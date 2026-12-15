@@ -25,6 +25,8 @@ interface Props {
   canDelete?: boolean;
   onRefresh?: () => void;
   className?: string;
+  // Su desktop riempie in altezza la colonna che lo contiene.
+  riempi?: boolean;
   // Toggle della coda "Ticket in arrivo": non assegnati vs presi in carico
   // da tutto il team.
   vistaTicket?: "arrivo" | "team";
@@ -55,12 +57,19 @@ export default function PannelloListaTicket({
   canDelete,
   onRefresh,
   className = "",
+  riempi = false,
   vistaTicket,
   onCambiaVistaTicket,
 }: Props) {
   return (
-    <section id={id} className="scroll-mt-28">
-      <Pannello ariaLabel={titolo} className={className}>
+    <section
+      id={id}
+      className={`scroll-mt-28 ${riempi ? "lg:flex lg:min-h-0 lg:flex-1 lg:flex-col" : ""}`}
+    >
+      <Pannello
+        ariaLabel={titolo}
+        className={`${riempi ? "lg:min-h-0 lg:flex-1" : ""} ${className}`}
+      >
         <SectionBar titolo={titolo} icona={icona} conteggio={loading ? undefined : totale}>
           {vistaTicket && onCambiaVistaTicket && (
             <div

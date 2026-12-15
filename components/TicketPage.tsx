@@ -437,8 +437,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setFormNotaAperto(false);
     setNoteSegmento("tecniche");
     setAiAperta(false);
-    setTempoAperto(true);
-    setClienteAperto(true);
+    setTempoAperto(false);
+    setClienteAperto(false);
     setShowEmailForm(false);
     setIgnorandoMittente(false);
     setMittenteIgnoratoMsg("");
