@@ -34,6 +34,9 @@ interface TicketConversazioneProps {
     allegati?: string[]
   ) => Promise<boolean>;
   onApriEmail?: (log: EmailLog) => void;
+  // Nella nuova pagina ticket il composer vive in una card separata a destra:
+  // la timeline può nascondere il composer inline.
+  mostraComposer?: boolean;
 }
 
 type ModalitaInvio = "email" | "interno";
@@ -164,6 +167,7 @@ export default function TicketConversazione({
   onInviaEmail,
   onInviaInterno,
   onApriEmail,
+  mostraComposer = true,
 }: TicketConversazioneProps) {
   const [modalita, setModalita] = useState<ModalitaInvio>(
     emailInviabile ? "email" : "interno"
@@ -505,7 +509,7 @@ export default function TicketConversazione({
           </div>
         )}
 
-        {!isClosed && (
+        {mostraComposer && !isClosed && (
           <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm transition-colors duration-200 focus-within:border-inchiostro focus-within:ring-2 focus-within:ring-inchiostro/15">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
               <div

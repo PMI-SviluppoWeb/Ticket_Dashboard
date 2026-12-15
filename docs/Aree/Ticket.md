@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 88b62da
+verificato_al_commit: b7e1033
 created: 2026-11-25
 ---
 
@@ -37,24 +37,30 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
   `Chiudi ticket`, `Riapri ticket`, **Elimina** con conferma, menu `⋯` con
   dettagli sistema). La modifica di **stato / priorità / operatore** sta qui,
   con un solo `Salva`.
-- **Command bar sticky**: compare quando l'header esce dallo schermo; sub-nav
-  (Conversazione, Note e allegati, Attività, Email, Cliente) e azioni rapide
-  (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`).
-- **Assistente AI**: striscia a tutta larghezza, chiusa di default.
-- **Colonna principale**: Conversazione (sempre aperta), **Note e allegati**
-  con due segmenti: *Interne* (nota libera) e *Tecniche* (form + elenco +
-  allegati), e **Attività** con la timeline della cronologia. Il form della
-  nota si apre solo su richiesta.
+- **Layout (reference 2026-12)**: griglia unica a 12 colonne su desktop e una
+  colonna su mobile. In alto **Info Cliente** (sinistra) e **Gestore Tempo**
+  (destra); sotto **Conversazione** (8/12) e **Nuovo Messaggio** (4/12); poi a
+  tutta larghezza **Note Tecniche / Lavoro Svolto** e **Cronologia del Ticket**;
+  in fondo l'**Assistente AI** chiuso di default. Il vecchio `Registro Email`
+  resta disponibile in fondo, chiuso di default.
+- **Info Cliente**: contatti modificabili, stato collegamento Arca (colorato in
+  attenzione se non collegato), `Apri scheda cliente` e `Dati ERP`.
+- **Gestore Tempo**: timer, inizio lavoro e durata apertura; per i ticket chiusi
+  al suo posto compare la card **Chiusura**.
+- **Nuovo Messaggio** (`components/ticket/TicketComposer.tsx`): card dedicata
+  nella colonna destra con due modalità: **Email al cliente** (default, invio
+  reale via SMTP/Gmail API, casella `Da:`, allegati/copia-incolla) e **Nota
+  interna** (menzioni). Sui ticket chiusi mostra un avviso e non invia.
 - **Conversazione**: timeline unica in ordine cronologico con email ricevute,
-  email inviate (`email_log`) e note interne. Per le email ricevute mostra
-  oggetto, mittente, data reale e allegati (scaricabili dal ticket). Il composer
-  ha due modalità: **Email al cliente** (default, invio reale via SMTP/Gmail API,
-  richiede un'email valida sul ticket) e **Nota interna** (solo operatori, con
-  **menzioni** degli operatori). Dopo l'invio la conversazione si aggiorna e la
-  mail compare in timeline. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
-- **Rail**: **Tempo** (timer e date), **Cliente** (contatti + `Dati ERP`
-  richiudibile), **Email** (form rapido + registro invii, chiusa di default e
-  aperta da `Rispondi`).
+  email inviate (`email_log`, cliccabili per il corpo completo) e note interne;
+  allegati scaricabili dal ticket. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
+- **Note Tecniche / Lavoro Svolto**: card a tutta larghezza con due segmenti:
+  *Interne* (nota libera) e *Tecniche* (form + elenco + allegati); il form si
+  apre solo su richiesta.
+- **Cronologia del Ticket**: timeline degli eventi a tutta larghezza in fondo.
+- **Command bar sticky**: compare quando l'header esce dallo schermo; sub-nav
+  (Cliente, Conversazione, Nuovo messaggio, Note tecniche, Cronologia) e azioni
+  rapide (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`).
 
 **Ticket chiuso**: header in sola lettura con `Riapri ticket`; il rail mostra
 la card **Chiusura** (data, tempo effettivo, rapportino e stato invio Arca) al

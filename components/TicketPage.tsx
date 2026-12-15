@@ -39,6 +39,7 @@ import {
 import TimerBersaglio from "@/components/TimerBersaglio";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
 import EmailInviataModal from "@/components/ticket/EmailInviataModal";
+import TicketComposer from "@/components/ticket/TicketComposer";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 import { useOperatore } from "@/lib/operatore-client";
@@ -76,11 +77,11 @@ function getInitials(name: string): string {
 }
 
 const SUBNAV = [
-  { id: "conversazione", label: "Conversazione" },
-  { id: "note", label: "Note e allegati" },
-  { id: "attivita", label: "Attività" },
-  { id: "email", label: "Email" },
   { id: "cliente", label: "Cliente" },
+  { id: "conversazione", label: "Conversazione" },
+  { id: "email", label: "Nuovo messaggio" },
+  { id: "note", label: "Note tecniche" },
+  { id: "attivita", label: "Cronologia" },
 ] as const;
 
 
@@ -176,6 +177,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
   const emailRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -533,9 +535,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   }, [run, updateTicket, currentUser]);
 
   const apriEmail = useCallback(() => {
-    setShowEmailForm(true);
     window.setTimeout(() => {
-      emailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 60);
   }, []);
 
@@ -978,21 +979,15 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           />
           </div>
 
-          <Sezione
-            id="ai"
-            titolo="Assistente AI"
-            sottotitolo="Riassunto, bozza risposta, ticket simili e proposta di nota"
-            icona={<SparklesIcon className="h-4 w-4" />}
-            aperta={aiAperta}
-            onToggle={() => setAiAperta((v) => !v)}
-          >
-            <AssistenteTicket ticketId={ticket.id} embedded />
-          </Sezione>
-
           <div className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-12">
-            {/* Colonna principale */}
-            <div className="space-y-4 xl:col-span-8">
-              <div id="conversazione" className="scroll-mt-28">
+            {/* I due contenitori storici diventano `contents`: le sezioni
+                sotto sono figli diretti della griglia e vengono riordinate
+                con order/col-span come nella reference. */}
+            <div className="contents">
+              <div
+                id="conversazione"
+                className="order-3 scroll-mt-28 xl:col-span-8"
+              >
                 <TicketConversazione
                   ticket={ticket}
                   isClosed={isClosed}
@@ -1006,17 +1001,23 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   onInviaEmail={inviaEmailCliente}
                   onInviaInterno={inviaMessaggioInterno}
                   onApriEmail={setEmailSelezionata}
+                  mostraComposer={false}
                 />
               </div>
 
               {/* Note interne + note tecniche in un'unica card */}
-              <section id="note" className="scroll-mt-28 rounded-panel border border-crema-contorno bg-white">
+              <section
+                id="note"
+                className="order-5 scroll-mt-28 rounded-panel border border-crema-contorno bg-white xl:col-span-12"
+              >
                 <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-5 py-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
                     <BookIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">Note e allegati</h2>
+                    <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">
+                      Note Tecniche / Lavoro Svolto
+                    </h2>
                     <p className="text-xs text-caldo-testo">
                       {ticket.note_tecniche.length}{" "}
                       {ticket.note_tecniche.length === 1 ? "nota tecnica" : "note tecniche"}
@@ -1446,19 +1447,40 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
               <Sezione
                 id="attivita"
-                titolo="Attività"
-                sottotitolo="Cronologia del ticket"
+                titolo="Cronologia del Ticket"
+                sottotitolo="Storico completo delle attività e dei cambi di stato"
                 icona={<ClockIcon className="h-4 w-4" />}
                 aperta={attivitaAperto}
                 onToggle={() => setAttivitaAperto((v) => !v)}
-                className="scroll-mt-28"
+                className="order-6 scroll-mt-28 xl:col-span-12"
               >
                 <TicketAttivita ticket={ticket} emailLog={emailLog} />
               </Sezione>
             </div>
 
-            {/* Rail */}
-            <div className="space-y-4 print:hidden xl:col-span-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pb-2 xl:pr-1">
+            {/* Colonna destra: composer + registro email; anche questa
+                diventa `contents` per partecipare alla griglia unica. */}
+            <div className="contents">
+              <div
+                ref={composerRef}
+                id="email"
+                className="order-4 scroll-mt-28 xl:col-span-4"
+              >
+                <TicketComposer
+                  ticket={ticket}
+                  isClosed={isClosed}
+                  emailInviabile={emailInviabile}
+                  operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+                  operatoreCorrenteId={sessione?.id ?? null}
+                  caselleInvio={caselleInvio}
+                  casellaInvioId={casellaInvioId}
+                  onCambiaCasellaInvio={setCasellaInvioId}
+                  onInviaEmail={inviaEmailCliente}
+                  onInviaInterno={inviaMessaggioInterno}
+                />
+              </div>
+
+              <div className="order-2 xl:col-span-6">
               {isClosed ? (
                 <TicketChiusura
                   ticket={ticket}
@@ -1474,7 +1496,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
               ) : (
                 <Sezione
                   id="tempo"
-                  titolo="Tempo"
+                  titolo="Gestore Tempo"
                   sottotitolo="Cronometro e date di lavorazione"
                   icona={<ClockIcon className="h-4 w-4" />}
                   aperta={tempoAperto}
@@ -1511,11 +1533,15 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   </div>
                 </Sezione>
               )}
+              </div>
 
-              <div id="cliente" className="scroll-mt-28">
+              <div
+                id="cliente"
+                className="order-1 scroll-mt-28 xl:col-span-6"
+              >
               <Sezione
                 id="cliente"
-                titolo="Cliente"
+                titolo="Info Cliente"
                 sottotitolo={ticket.cliente}
                 icona={<FolderIcon className="h-4 w-4" />}
                 aperta={clienteAperto}
@@ -1705,10 +1731,14 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
               </Sezione>
               </div>
 
-              <div ref={emailRef} id="email" className="scroll-mt-28">
+              <div
+                ref={emailRef}
+                id="email-registro"
+                className="order-7 scroll-mt-28 xl:col-span-12"
+              >
                 <Sezione
-                  id="email"
-                  titolo="Email"
+                  id="email-registro"
+                  titolo="Registro Email"
                   sottotitolo={`${emailLog.length} ${emailLog.length === 1 ? "inviata" : "inviate"}`}
                   icona={<MailIcon className="h-4 w-4" />}
                   aperta={showEmailForm}
@@ -1830,6 +1860,17 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
               </div>
             </div>
           </div>
+
+          <Sezione
+            id="ai"
+            titolo="Assistente AI"
+            sottotitolo="Riassunto, bozza risposta, ticket simili e proposta di nota"
+            icona={<SparklesIcon className="h-4 w-4" />}
+            aperta={aiAperta}
+            onToggle={() => setAiAperta((v) => !v)}
+          >
+            <AssistenteTicket ticketId={ticket.id} embedded />
+          </Sezione>
         </div>
       </main>
 
