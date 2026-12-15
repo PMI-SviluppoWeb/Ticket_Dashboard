@@ -5,7 +5,7 @@ aliases:
   - Scheda 360
 tags:
   - area/clienti
-verificato_al_commit: d7e9c97
+verificato_al_commit: e2a08cf
 created: 2026-11-25
 ---
 
@@ -27,7 +27,7 @@ commerciali, questionari e inventario IT.
 | Form pubblico questionario | `app/questionario/page.tsx` |
 
 Tab della scheda: **Panoramica**, **Questionari** (admin), **Inventario**
-(admin), **Ticket e ore**, **Progetti e rapportini**.
+(admin), **Ticket e ore**, **Progetti e rapportini**, **Contatti**.
 
 L'**elenco clienti** è paginato (25 righe di default, selezionabile 25/50/100).
 La ricerca e il filtro stato sono **server-side su tutte le anagrafiche
@@ -46,6 +46,9 @@ Arca — non solo sulle righe della pagina visibile. La risposta include
 | `/api/clienti/[id]/arca` | POST | admin — crea/aggiorna il cliente locale in Arca |
 | `/api/clienti/[id]/scheda` | GET | autenticato |
 | `/api/clienti/[id]/commerciale` | GET, PATCH | admin |
+| `/api/clienti/collegamento` | GET | autenticato — risolve cliente Arca da `cliente_id`/`email` |
+| `/api/clienti/[id]/contatti` | GET, POST | autenticato — corrispondenze email → anagrafica |
+| `/api/clienti/[id]/contatti/[contattoId]` | DELETE | autenticato |
 | `/api/clienti/[id]/questionari` | GET, POST | admin |
 | `/api/clienti/[id]/questionari/[questionarioId]` | DELETE | admin |
 | `/api/questionario` | GET, POST | pubblico con token |
@@ -65,8 +68,12 @@ Arca — non solo sulle righe della pagina visibile. La risposta include
   (filtro server-side `cliente eq true`, paginazione OData).
 - `lib/sync/sources/sql-server-source.ts` — alternativa SQL Server.
 - `lib/sync-worker.ts` / `scripts/sync-clienti.ts` — sync periodica o manuale.
-- Tabelle: `clienti`, `clienti_commerciale`, `questionari`,
-  `questionari_risposte`, oltre a ticket/progetti/rapportini in lettura.
+- `lib/clienti-contatti.ts` — corrispondenze locali `clienti_contatti` e
+  risoluzione mittente → anagrafica (contatto esatto, email anagrafica,
+  dominio univoco).
+- Tabelle: `clienti`, `clienti_commerciale`, `clienti_contatti`,
+  `questionari`, `questionari_risposte`, oltre a ticket/progetti/rapportini in
+  lettura.
 
 ## Flussi
 
@@ -106,6 +113,31 @@ senza codice. Per la creazione:
 Alla sync successiva il cliente viene riconosciuto **prima** per
 `arca_cd_cf` (poi per `id`, P.IVA o ragione sociale), quindi non viene
 duplicato con l'`id_cf` numerico di Arca.
+
+### Corrispondenze contatti → anagrafica Arca
+
+I ticket da email di operatori/referenti non presenti nell'anagrafica Arca
+possono essere collegati a un'anagrafica esistente senza scrivere su Arca:
+
+- La scheda `/clienti/[id]` ha il tab **Contatti** (`ContattiPanel`): mostra
+  l'email anagrafica Arca in sola lettura e permette di aggiungere/rimuovere
+  corrispondenze locali (email esatta, nome, note). Un'email può appartenere a
+  una sola anagrafica; in caso di conflitto si può spostare esplicitamente.
+- La corrispondenza vive in `clienti_contatti` (`cliente_id`, `email`, `nome`,
+  `note`); l'anagrafica di destinazione deve essere attiva e avere
+  `arca_cd_cf`. Nessuna scrittura sul database o sull'API Arca.
+- Il pannello **Cliente** del ticket (e il badge nell'header) mostra
+  `Collegato ad Arca: <ragione sociale> (<cd_cf>)` oppure, in colore diverso,
+  `Non collegato ad un'anagrafica Arca` / `Cliente locale`. Da lì si apre
+  **Collega ad anagrafica Arca** per cercare e collegare il ticket, con opzione
+  **Ricorda questo mittente per i prossimi ticket**.
+- `POST /api/tickets/[id]/collega-anagrafica` aggiorna `cliente_id` e
+  `cliente = ragione_sociale Arca` del ticket, crea/aggiorna la corrispondenza
+  e registra `ticket.collegato_anagrafica`.
+- Nel webhook email `trovaClienteDaEmail` usa le corrispondenze locali prima
+  del match su `clienti.email` e del dominio univoco: i nuovi ticket da un
+  mittente collegato ricevono automaticamente l'anagrafica Arca.
+- La ricerca `/clienti` include anche le email in `clienti_contatti`.
 
 ### Scheda 360
 

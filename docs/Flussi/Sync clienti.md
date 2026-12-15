@@ -5,7 +5,7 @@ aliases:
   - Arca sync
 tags:
   - flusso
-verificato_al_commit: 7bdef54
+verificato_al_commit: e2a08cf
 created: 2026-11-25
 ---
 
@@ -94,6 +94,16 @@ Alla sync successiva il record viene trovato per `arca_cd_cf` e aggiornato
 **in place**: il cliente creato dall'app non viene duplicato con l'`id_cf`
 numerico di Arca. La riconciliazione per partita IVA/ragione sociale collega
 anche eventuali righe locali preesistenti alla stessa anagrafica Arca.
+
+## Corrispondenze contatti locali
+
+Accanto all'email anagrafica importata da Arca (`clienti.email`) l'app può
+salvare corrispondenze locali in `clienti_contatti` (email esatta → `clienti.id`
+con `arca_cd_cf`). Servono per riconoscere ticket da referenti non presenti in
+Arca. La risoluzione del mittente nel webhook usa prima `clienti_contatti`, poi
+`clienti.email` esatto e infine il dominio univoco. Queste corrispondenze sono
+gestibili da **Admin → Clienti → scheda cliente → Contatti** oppure dal pannello
+Cliente del ticket e **non scrivono mai su Arca**. Vedi [[Aree/Clienti|Clienti]].
 
 ## Cosa NON fa
 

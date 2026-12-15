@@ -8,6 +8,7 @@ import CommercialeForm from "@/components/clienti/CommercialeForm";
 import QuestionariPanel from "@/components/clienti/QuestionariPanel";
 import InventarioPanel from "@/components/clienti/InventarioPanel";
 import TicketReportPanel from "@/components/clienti/TicketReportPanel";
+import ContattiPanel from "@/components/clienti/ContattiPanel";
 import {
   AlertTriangleIcon,
   BookIcon,
@@ -24,7 +25,7 @@ import type {
   StatoClienteCommerciale,
 } from "@/lib/types";
 
-type Tab = "panoramica" | "questionari" | "inventario" | "ticket" | "progetti";
+type Tab = "panoramica" | "questionari" | "inventario" | "ticket" | "progetti" | "contatti";
 
 const STATO_LABEL: Record<StatoClienteCommerciale, string> = {
   attivo: "Attivo",
@@ -205,6 +206,7 @@ export default function ClientePage({ params }: { params: { id: string } }) {
       : []),
     { id: "ticket", label: "Ticket e ore" },
     { id: "progetti", label: "Progetti e rapportini" },
+    { id: "contatti", label: "Contatti" },
   ];
 
   return (
@@ -224,6 +226,17 @@ export default function ClientePage({ params }: { params: { id: string } }) {
           sottotitolo="Scheda cliente: contatti, lavoro svolto e informazioni commerciali. L'anagrafica resta quella dell'ERP."
           azioni={
             <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
+                  cliente.arca_cd_cf
+                    ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
+                    : "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
+                }`}
+              >
+                {cliente.arca_cd_cf
+                  ? `Arca ${cliente.arca_cd_cf}`
+                  : "Non in Arca"}
+              </span>
               {isAdmin && (
                 <span
                   className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide ${
@@ -382,6 +395,15 @@ export default function ClientePage({ params }: { params: { id: string } }) {
 
         {tab === "ticket" && (
           <TicketReportPanel tickets={scheda.tickets} ore={scheda.ore} />
+        )}
+
+        {tab === "contatti" && (
+          <ContattiPanel
+            clienteId={params.id}
+            clienteArca={Boolean(String(cliente.arca_cd_cf ?? "").trim()) && cliente.attivo}
+            emailArca={cliente.email}
+            onCambia={() => void ricarica()}
+          />
         )}
 
         {tab === "progetti" && (

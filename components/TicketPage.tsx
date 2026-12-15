@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type {
   CasellaVisibile,
-  Cliente,
+  CollegamentoClienteArca,
   EmailLog,
   Priorita,
   Rapportino,
@@ -37,6 +37,7 @@ import {
   SparklesIcon,
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
+import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 import { useOperatore } from "@/lib/operatore-client";
@@ -141,11 +142,14 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     incolla: incollaAllegatiEmailCard,
   } = useAllegatiBozza();
 
-  // Scheda cliente dall'anagrafica ERP: sola lettura. Il ticket porta il
-  // nome come testo libero, quindi prima si cerca l'id a mano e poi la
-  // scheda completa.
-  const [schedaCliente, setSchedaCliente] = useState<Cliente | null>(null);
+  // Collegamento del ticket a un'anagrafica Arca (via cliente_id o
+  // corrispondenza del mittente). `schedaCliente` e' derivato dal collegamento.
+  const [collegamentoCliente, setCollegamentoCliente] =
+    useState<CollegamentoClienteArca | null>(null);
   const [schedaStato, setSchedaStato] = useState<"carica" | "ok" | "assente">("carica");
+  const schedaCliente = collegamentoCliente?.cliente ?? null;
+  const [mostraCollegaCliente, setMostraCollegaCliente] = useState(false);
+  const [collegamentoMsg, setCollegamentoMsg] = useState("");
 
   // Conferma invio nota al cliente: dopo il salvataggio di una NOTA NUOVA non
   // si parte piu' con l'email automatica — si chiede con testo editabile.
@@ -307,40 +311,45 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   }, [ticket, loadEmailLog]);
 
   useEffect(() => {
-    const nome = ticket?.cliente?.trim().toLowerCase();
-    setSchedaCliente(null);
-    if (!ticket || !nome) {
+    if (!ticket) {
+      setCollegamentoCliente(null);
       setSchedaStato("assente");
       return;
     }
-    const clienteNome = ticket.cliente;
+    const params = new URLSearchParams();
+    if (ticket.cliente_id) params.set("cliente_id", ticket.cliente_id);
+    if (ticket.email) params.set("email", ticket.email);
+    if (Array.from(params.keys()).length === 0) {
+      setCollegamentoCliente(null);
+      setSchedaStato("assente");
+      return;
+    }
     let vivo = true;
+    setSchedaStato("carica");
     (async () => {
-      setSchedaStato("carica");
       try {
-        const res = await fetch(`/api/clienti?q=${encodeURIComponent(clienteNome)}&limit=20`);
-        const data = (await res.json()) as { clienti?: Cliente[] };
-        const esatto = (data.clienti ?? []).find(
-          (c) => c.ragione_sociale.trim().toLowerCase() === nome
+        const res = await fetch(
+          `/api/clienti/collegamento?${params.toString()}`,
+          { cache: "no-store" }
         );
-        if (!esatto) {
-          if (vivo) setSchedaStato("assente");
-          return;
-        }
-        const det = await fetch(`/api/clienti/${encodeURIComponent(esatto.id)}`);
-        if (!det.ok) throw new Error();
-        if (vivo) {
-          setSchedaCliente((await det.json()) as Cliente);
-          setSchedaStato("ok");
-        }
+        if (!res.ok) throw new Error();
+        const data = (await res.json()) as {
+          collegamento?: CollegamentoClienteArca | null;
+        };
+        if (!vivo) return;
+        setCollegamentoCliente(data.collegamento ?? null);
+        setSchedaStato(data.collegamento ? "ok" : "assente");
       } catch {
-        if (vivo) setSchedaStato("assente");
+        if (vivo) {
+          setCollegamentoCliente(null);
+          setSchedaStato("assente");
+        }
       }
     })();
     return () => {
       vivo = false;
     };
-  }, [ticket?.cliente]);
+  }, [ticket?.id, ticket?.cliente_id, ticket?.email]);
 
   // Invio email al cliente: usato dal composer della conversazione (default)
   // e dalla card "Email". Torna true solo se l'invio e' riuscito, cosi' il
@@ -429,6 +438,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setShowEmailForm(false);
     setIgnorandoMittente(false);
     setMittenteIgnoratoMsg("");
+    setMostraCollegaCliente(false);
+    setCollegamentoMsg("");
     svuotaAllegatiEmailCard();
   }, [ticket?.id, svuotaAllegatiEmailCard]);
 
@@ -868,6 +879,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const isClosed = ticket.stato === "CHIUSO";
   const emailInviabile = emailInvocabile(ticket.email);
+  const statoArcaCliente: "carica" | "collegato" | "locale" | "non_collegato" =
+    schedaStato === "carica"
+      ? "carica"
+      : collegamentoCliente?.arca
+        ? "collegato"
+        : schedaCliente
+          ? "locale"
+          : "non_collegato";
+  const pannelloClienteNonCollegato =
+    schedaStato !== "carica" && statoArcaCliente !== "collegato";
 
   return (
     <div className="flex h-full flex-col">
@@ -906,6 +927,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             </div>
           )}
 
+          {collegamentoMsg && (
+            <div
+              role="status"
+              className="flex items-center gap-2.5 rounded-panel border border-stato-ok-bordo bg-stato-ok-bg px-4 py-3 text-sm font-medium text-stato-ok-testo"
+            >
+              <CheckCircleIcon className="h-4 w-4 shrink-0" />
+              {collegamentoMsg}
+            </div>
+          )}
+
           <div ref={headerWrapRef}>
           <TicketHeader
             ticket={ticket}
@@ -919,6 +950,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             selectedOperatore={selectedOperatore}
             emailInviabile={emailInviabile}
             emailLogCount={emailLog.length}
+            statoArca={statoArcaCliente}
+            codiceArca={schedaCliente?.arca_cd_cf ?? null}
             confirmChiudi={confirmClose}
             confirmElimina={confirmDelete}
             onBack={onBack}
@@ -1483,6 +1516,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                 icona={<FolderIcon className="h-4 w-4" />}
                 aperta={clienteAperto}
                 onToggle={() => setClienteAperto((v) => !v)}
+                tono={pannelloClienteNonCollegato ? "attenzione" : "neutro"}
               >
                 <div className="space-y-3 text-xs">
                   <div className="flex items-center gap-2.5">
@@ -1497,6 +1531,51 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                         {ticket.contatto || "Referente non specificato"}
                       </p>
                     </div>
+                  </div>
+
+                  <div
+                    className={`rounded-control border p-2.5 text-[11px] leading-relaxed ${
+                      statoArcaCliente === "collegato"
+                        ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
+                        : statoArcaCliente === "carica"
+                          ? "border-crema-contorno bg-white/70 text-caldo-testo"
+                          : "border-stato-attesa-bordo bg-stato-attesa-bg/70 text-stato-attesa-testo"
+                    }`}
+                  >
+                    {statoArcaCliente === "carica" ? (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
+                        Verifico collegamento Arca...
+                      </span>
+                    ) : statoArcaCliente === "collegato" && schedaCliente ? (
+                      <p>
+                        <strong>Collegato ad Arca:</strong> {schedaCliente.ragione_sociale}{" "}
+                        <span className="tabular font-semibold">
+                          ({schedaCliente.arca_cd_cf})
+                        </span>
+                      </p>
+                    ) : statoArcaCliente === "locale" && schedaCliente ? (
+                      <p>
+                        <strong>Cliente locale:</strong> {schedaCliente.ragione_sociale} —
+                        non presente nell&apos;anagrafica Arca.
+                      </p>
+                    ) : (
+                      <p>
+                        <strong>Non collegato ad un&apos;anagrafica Arca.</strong> Collega il
+                        ticket scegliendo un&apos;anagrafica esistente.
+                      </p>
+                    )}
+                    {statoArcaCliente !== "carica" && (
+                      <button
+                        type="button"
+                        onClick={() => setMostraCollegaCliente(true)}
+                        className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-full border border-current/40 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-inchiostro transition hover:bg-white"
+                      >
+                        {statoArcaCliente === "collegato"
+                          ? "Cambia anagrafica"
+                          : "Collega ad anagrafica Arca"}
+                      </button>
+                    )}
                   </div>
 
                   <label className="block text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
@@ -1547,9 +1626,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                     {saving ? "Salvataggio..." : saved ? "Salvato!" : "Salva contatti"}
                   </button>
 
-                  {ticket.cliente_id && (
+                  {schedaCliente && (
                     <Link
-                      href={`/clienti/${ticket.cliente_id}`}
+                      href={`/clienti/${schedaCliente.id}`}
                       className="flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-white"
                     >
                       Apri scheda cliente
@@ -1573,6 +1652,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                         <>
                           {[
                             { k: "Ragione sociale", v: schedaCliente.ragione_sociale },
+                            { k: "Codice Arca", v: schedaCliente.arca_cd_cf },
                             { k: "Referente", v: schedaCliente.nome_contatto },
                             { k: "Email", v: schedaCliente.email },
                             { k: "Telefono", v: schedaCliente.telefono },
@@ -1603,14 +1683,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                             ) : null
                           )}
                           <p className="pt-1 text-[10px] italic text-caldo-testo">
-                            Anagrafica aggiornata dall&apos;ERP: le modifiche si fanno lì.
+                            {schedaCliente.arca_cd_cf
+                              ? "Anagrafica aggiornata dall'ERP: le modifiche si fanno lì."
+                              : "Cliente locale: non ancora presente in Arca."}
                           </p>
                         </>
                       ) : (
                         <p className="text-[11px] text-caldo-testo">
                           {schedaStato === "carica"
-                            ? "Caricamento scheda cliente..."
-                            : "Nessuna scheda cliente trovata in anagrafica."}
+                            ? "Verifico collegamento Arca..."
+                            : "Nessuna anagrafica collegata: usa «Collega ad anagrafica Arca»."}
                         </p>
                       )}
                     </div>
@@ -1807,6 +1889,25 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           </div>
         )}
       </Modal>
+
+      <CollegaAnagraficaModal
+        open={mostraCollegaCliente && Boolean(ticket)}
+        onClose={() => setMostraCollegaCliente(false)}
+        ticketId={id}
+        email={emailInviabile ? ticket?.email ?? null : null}
+        onCollegato={(aggiornato, collegamento, avviso) => {
+          setTicket(aggiornato);
+          setCollegamentoCliente(collegamento);
+          setSchedaStato(collegamento ? "ok" : "assente");
+          const messaggio = avviso
+            ? avviso
+            : collegamento?.contatto
+              ? `Ticket collegato a ${collegamento.cliente.ragione_sociale}. Il mittente ${collegamento.contatto.email} sarà riconosciuto per i prossimi ticket.`
+              : `Ticket collegato a ${collegamento?.cliente.ragione_sociale ?? "anagrafica Arca"}.`;
+          setCollegamentoMsg(messaggio);
+          setMostraCollegaCliente(false);
+        }}
+      />
     </div>
   );
 }

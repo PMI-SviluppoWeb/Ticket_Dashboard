@@ -10,13 +10,28 @@ const ROW_FIELDS = `
 // quelle sincronizzate da Arca sono stringhe numeriche. Vanno sempre trattati
 // come TEXT opaco, mai parsati.
 
-export async function listClienti(q?: string, limit = 50): Promise<Cliente[]> {
+export async function listClienti(
+  q?: string,
+  limit = 50,
+  opts?: { soloArca?: boolean }
+): Promise<Cliente[]> {
   const where: string[] = ["attivo = 1"];
   const params: Record<string, string | number> = { limit };
 
+  if (opts?.soloArca) {
+    where.push("TRIM(COALESCE(arca_cd_cf, '')) <> ''");
+  }
+
   const search = q?.trim();
   if (search) {
-    where.push("(ragione_sociale LIKE @q OR partita_iva LIKE @q OR citta LIKE @q)");
+    where.push(
+      `(ragione_sociale LIKE @q OR partita_iva LIKE @q OR citta LIKE @q
+        OR email LIKE @q OR nome_contatto LIKE @q OR arca_cd_cf LIKE @q
+        OR EXISTS (
+          SELECT 1 FROM clienti_contatti cc
+          WHERE cc.cliente_id = clienti.id AND cc.email LIKE @q
+        ))`
+    );
     params.q = `%${search}%`;
   }
 

@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: e2a08cf
+verificato_al_commit: f2d7653
 created: 2026-11-25
 ---
 
@@ -89,6 +89,7 @@ stava guardando.
 | `/api/tickets/[id]/email` | GET, POST | log email; invio manuale con casella e allegati |
 | `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato di un messaggio (email o nota interna) |
 | `/api/tickets/[id]/ignora-mittente` | POST | aggiunge il mittente del ticket alla lista da ignorare (qualsiasi operatore) |
+| `/api/tickets/[id]/collega-anagrafica` | POST | collega il ticket a un'anagrafica Arca e ricorda il mittente (qualsiasi operatore) |
 | `/api/allegati`, `/api/allegati/[id]` | GET, POST, DELETE | allegati generici: bozze, progetti, attivit` |
 | `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
@@ -172,6 +173,23 @@ priorità): abbassarla fa partire prima l'escalation. Dettagli in
 
 Il `PATCH` che porta a `CHIUSO` (o che corregge le ore di un ticket già chiuso)
 chiama `generaRapportinoDaTicket`. Vedi [[Flussi/Chiusura e rapportino|Chiusura e rapportino]].
+
+### Collegamento all'anagrafica Arca
+
+L'header del ticket mostra un badge `Arca <cd_cf>` se il ticket/ mittente è
+collegato a un'anagrafica attiva, altrimenti `Non collegato ad Arca` o
+`Cliente locale · non in Arca`. Il pannello **Cliente** della colonna destra è
+colorato in tono di attenzione quando il cliente non è collegato ad Arca e
+contiene il pulsante **Collega ad anagrafica Arca**: apre
+`CollegaAnagraficaModal`, cerca tra i clienti attivi con `arca_cd_cf`
+(`GET /api/clienti?q=...&solo_arca=1`) e chiama
+`POST /api/tickets/[id]/collega-anagrafica`. Sul ticket vengono aggiornati
+`cliente_id` e `cliente = ragione_sociale Arca`; se il ticket ha un'email valida
+e l'opzione è selezionata, viene creata anche la corrispondenza in
+`clienti_contatti` (con gestione del conflitto se l'email è già collegata a
+un'altra anagrafica). Il dettaglio **Dati ERP** usa il collegamento risolto da
+`GET /api/clienti/collegamento` e mostra il codice Arca. Dettagli in
+[[Aree/Clienti|Clienti]].
 
 ### Mittente da ignorare
 

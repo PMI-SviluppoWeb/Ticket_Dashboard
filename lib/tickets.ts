@@ -478,6 +478,7 @@ export async function updateTicket(
   if (!corrente) return null;
 
   const next: TicketUpdate = { ...patch };
+  if (patch.cliente_id !== undefined) next.cliente_id = patch.cliente_id || null;
   if (patch.note !== undefined) next.note = patch.note || null;
   if (patch.operatore !== undefined) next.operatore = patch.operatore || null;
   if (patch.telefono !== undefined) next.telefono = patch.telefono || null;
@@ -534,6 +535,13 @@ export async function updateTicket(
   if (next.cliente !== undefined) {
     fields.push("cliente = @cliente");
     params.cliente = next.cliente;
+  }
+  if (next.cliente_id !== undefined) {
+    // Collegamento esplicito a un'anagrafica (es. dal pannello Cliente del
+    // ticket): bypassa la ricerca per nome, che potrebbe essere ambigua.
+    fields.push("cliente_id = @cliente_id");
+    params.cliente_id = next.cliente_id;
+  } else if (next.cliente !== undefined) {
     let clienteId: string | null = null;
     if (next.cliente) {
       const riga = await db

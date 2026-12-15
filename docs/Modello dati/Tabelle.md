@@ -31,6 +31,7 @@ Indice rapido:
 - `attivita_google`
 - `calendari_sorgente`
 - `caselle_email`
+- `clienti_contatti`
 - `caselle_operatori`
 - `chiavi_api`
 - `chiavi_idempotenza`
@@ -315,6 +316,21 @@ in uscita (`temporaneo` viene collegato all'entita' al salvataggio).
 | `note` | TEXT |
 | `attivo` | INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0,1)) |
 | `data_creazione` | TEXT NOT NULL |
+
+## clienti_contatti
+
+Corrispondenze locali contatto email → anagrafica Arca (`clienti.id`). Non
+modifica il database Arca. Indice unico su `email`.
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `cliente_id` | TEXT NOT NULL |
+| `email` | TEXT NOT NULL |
+| `nome` | TEXT |
+| `note` | TEXT |
+| `data_creazione` | TEXT NOT NULL |
+| `data_aggiornamento` | TEXT NOT NULL |
 
 ## clienti_commerciale
 

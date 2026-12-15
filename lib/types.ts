@@ -175,6 +175,7 @@ export interface TicketUpdate {
   note?: string | null;
   operatore?: string | null;
   cliente?: string;
+  cliente_id?: string | null;
   contatto?: string;
   telefono?: string | null;
   email?: string | null;
@@ -402,6 +403,31 @@ export interface ClienteInput {
   cap?: string | null;
   partita_iva?: string | null;
   note?: string | null;
+}
+
+// Corrispondenza locale contatto (email) -> anagrafica Arca (clienti.id).
+// Non modifica Arca: viene salvata solo nel database dell'app.
+export interface ContattoCliente {
+  id: string;
+  cliente_id: string;
+  email: string;
+  nome: string | null;
+  note: string | null;
+  data_creazione: string;
+  data_aggiornamento: string;
+}
+
+export type OrigineCollegamentoCliente =
+  | "cliente_id"
+  | "contatto"
+  | "email"
+  | "dominio";
+
+export interface CollegamentoClienteArca {
+  cliente: Cliente;
+  arca: boolean;
+  origine: OrigineCollegamentoCliente;
+  contatto: ContattoCliente | null;
 }
 
 // ---------------------------------------------------------------------------

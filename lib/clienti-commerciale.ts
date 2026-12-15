@@ -240,7 +240,11 @@ export async function listaClientiPanoramica(opts?: {
          OR lower(COALESCE(c.email, '')) LIKE @q
          OR lower(COALESCE(c.telefono, '')) LIKE @q
          OR lower(COALESCE(c.partita_iva, '')) LIKE @q
-         OR lower(COALESCE(c.arca_cd_cf, '')) LIKE @q)
+         OR lower(COALESCE(c.arca_cd_cf, '')) LIKE @q
+         OR EXISTS (
+           SELECT 1 FROM clienti_contatti cct
+           WHERE cct.cliente_id = c.id AND lower(cct.email) LIKE @q
+         ))
     AND (@stato IS NULL OR COALESCE(cc.stato_cliente, 'attivo') = @stato)
   `;
   const paramsFiltro = {

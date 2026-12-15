@@ -17,6 +17,7 @@ interface SezioneProps {
   onToggle: () => void;
   children: ReactNode;
   className?: string;
+  tono?: "neutro" | "attenzione";
 }
 
 export default function Sezione({
@@ -29,10 +30,15 @@ export default function Sezione({
   onToggle,
   children,
   className = "",
+  tono = "neutro",
 }: SezioneProps) {
   return (
     <section
-      className={`rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl ${className}`}
+      className={`rounded-card border shadow-glass ring-1 backdrop-blur-xl ${
+        tono === "attenzione"
+          ? "border-stato-attesa-bordo bg-stato-attesa-bg/70 ring-stato-attesa-bordo/50"
+          : "border-white/70 bg-white/80 ring-white/50"
+      } ${className}`}
     >
       <div className="flex items-center gap-2 px-5 py-3.5">
         <button

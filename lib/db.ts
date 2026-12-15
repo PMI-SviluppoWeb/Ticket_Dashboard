@@ -161,6 +161,22 @@ CREATE TABLE IF NOT EXISTS clienti (
 CREATE INDEX IF NOT EXISTS idx_clienti_ragione_sociale ON clienti (ragione_sociale);
 CREATE INDEX IF NOT EXISTS idx_clienti_citta           ON clienti (citta);
 
+-- Corrispondenze locali contatto email -> anagrafica Arca (clienti.id).
+-- Non si scrive mai su Arca: serve a riconoscere i ticket che arrivano da
+-- indirizzi di operatori/contatti non presenti nell'anagrafica dell'ERP.
+CREATE TABLE IF NOT EXISTS clienti_contatti (
+  id                 TEXT PRIMARY KEY,
+  cliente_id         TEXT NOT NULL,
+  email              TEXT NOT NULL,
+  nome               TEXT,
+  note               TEXT,
+  data_creazione     TEXT NOT NULL,
+  data_aggiornamento TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_clienti_contatti_email   ON clienti_contatti (email);
+CREATE INDEX IF NOT EXISTS idx_clienti_contatti_cliente ON clienti_contatti (cliente_id);
+
 -- Scheda commerciale del cliente: dati LOCALI (referenti, stato, priorita').
 -- L'anagrafica resta quella sincronizzata da Arca: qui non si scrive nulla.
 CREATE TABLE IF NOT EXISTS clienti_commerciale (

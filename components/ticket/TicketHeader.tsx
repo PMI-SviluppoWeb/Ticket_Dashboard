@@ -63,6 +63,8 @@ interface TicketHeaderProps {
   selectedOperatore: string;
   emailInviabile: boolean;
   emailLogCount: number;
+  statoArca?: "carica" | "collegato" | "locale" | "non_collegato";
+  codiceArca?: string | null;
   confirmChiudi: boolean;
   confirmElimina: boolean;
   onBack: () => void;
@@ -126,6 +128,8 @@ export default function TicketHeader({
   selectedOperatore,
   emailInviabile,
   emailLogCount,
+  statoArca = "carica",
+  codiceArca = null,
   confirmChiudi,
   confirmElimina,
   onBack,
@@ -237,6 +241,21 @@ export default function TicketHeader({
               <span className="inline-flex items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 font-semibold text-lime-testo ring-1 ring-lime/40">
                 {ticket.cliente}
               </span>
+              {statoArca === "collegato" && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-stato-ok-bordo bg-stato-ok-bg px-2.5 py-1 font-semibold text-stato-ok-testo">
+                  Arca{codiceArca ? ` ${codiceArca}` : ""}
+                </span>
+              )}
+              {statoArca === "locale" && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-stato-attesa-bordo bg-stato-attesa-bg px-2.5 py-1 font-semibold text-stato-attesa-testo">
+                  Cliente locale · non in Arca
+                </span>
+              )}
+              {statoArca === "non_collegato" && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg px-2.5 py-1 font-semibold text-stato-urgenza-testo">
+                  Non collegato ad Arca
+                </span>
+              )}
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/70 px-2.5 py-1 font-semibold text-inchiostro ring-1 ring-white/70">
                 <TicketIcon className="h-3 w-3" />
                 {ticket.modulo_software}

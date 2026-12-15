@@ -87,6 +87,10 @@ Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/impostazioni/email-interni | GET, PATCH | `app/api/impostazioni/email-interni/route.ts` |
 | /api/impostazioni/email-ignorati | GET, PATCH | `app/api/impostazioni/email-ignorati/route.ts` |
 | /api/tickets/[id]/ignora-mittente | POST | `app/api/tickets/[id]/ignora-mittente/route.ts` |
+| /api/tickets/[id]/collega-anagrafica | POST | `app/api/tickets/[id]/collega-anagrafica/route.ts` |
+| /api/clienti/collegamento | GET | `app/api/clienti/collegamento/route.ts` |
+| /api/clienti/[id]/contatti | GET, POST | `app/api/clienti/[id]/contatti/route.ts` |
+| /api/clienti/[id]/contatti/[contattoId] | DELETE | `app/api/clienti/[id]/contatti/[contattoId]/route.ts` |
 | /api/impostazioni/worker-polling | GET, PATCH | `app/api/impostazioni/worker-polling/route.ts` |
 | /api/inbox | GET | `app/api/inbox/route.ts` |
 | /api/inbox/[id] | GET | `app/api/inbox/[id]/route.ts` |
