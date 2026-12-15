@@ -5,7 +5,11 @@ import {
   type IncomingMessage,
   type ServerResponse,
 } from "node:http";
-import { postCreateDocument } from "../arca-rapportini-client";
+import {
+  arrotondaQta,
+  postCreateDocument,
+  qtaPerDefaultRiga,
+} from "../arca-rapportini-client";
 import type { ArcaDocumento } from "../arca-rapportini-payload";
 
 const documento: ArcaDocumento = {
@@ -149,6 +153,57 @@ test("API Arca: crea testa + riga e legge numero/esercizio", async () => {
       assert.match(defaultTesta.url, /DataDoc=2026-11-30T00:00:00Z/);
     }
   );
+});
+
+test("API Arca: Qta frazionaria: default con intero, riga con decimali", async () => {
+  let defaultRowUrl = "";
+  let rigaInviata: Record<string, unknown> = {};
+  const documentoFrazionario: ArcaDocumento = {
+    ...documento,
+    set_dorig: [{ cd_ar: "INT", qta: 0.166666, noteriga: "Intervento 10 min" }],
+  };
+
+  await withServer(
+    (req, res, body) => {
+      const url = String(req.url ?? "");
+      if (req.method === "GET" && url.includes("/dbo_DOTes_Defaults(")) {
+        rispondiJson(res, 200, { value: [defaultsTesta] });
+        return;
+      }
+      if (req.method === "POST" && url === "/dbo_DOTes") {
+        rispondiJson(res, 200, [
+          { id_dotes: 900, numerodoc: "99", esanno: "2026" },
+        ]);
+        return;
+      }
+      if (req.method === "GET" && url.startsWith("/dbo_dorig_defaults?")) {
+        defaultRowUrl = url;
+        rispondiJson(res, 200, defaultsRiga);
+        return;
+      }
+      if (req.method === "POST" && url === "/dbo_DORig") {
+        rigaInviata = JSON.parse(body) as Record<string, unknown>;
+        rispondiJson(res, 201, { id_dorig: 901, id_dotes: 900 });
+        return;
+      }
+      rispondiJson(res, 404, { detail: "non atteso" });
+    },
+    async (baseUrl) => {
+      const esito = await postCreateDocument(config(baseUrl), documentoFrazionario);
+      assert.equal(esito.ok, true);
+      assert.match(defaultRowUrl, /[?&]Qta=1(&|$)/);
+      assert.doesNotMatch(defaultRowUrl, /Qta=0\./);
+      assert.equal(rigaInviata.qta, 0.17);
+      assert.equal(rigaInviata.decimali, 2);
+    }
+  );
+});
+
+test("API Arca: helper Qta arrotondata ai decimali della riga", () => {
+  assert.equal(qtaPerDefaultRiga(0.17), 1);
+  assert.equal(qtaPerDefaultRiga(2.5), 3);
+  assert.equal(arrotondaQta(0.166666, 2), 0.17);
+  assert.equal(arrotondaQta(2.5, 2), 2.5);
 });
 
 test("API Arca: errore sulla riga fa rollback della testa", async () => {

@@ -78,6 +78,20 @@ test("payload: una riga per operatore con ore e articolo INT", () => {
   assert.match(doc.notepiede ?? "", /TICK-953983/);
 });
 
+test("payload: 10 minuti diventano 0,17 ore (2 decimali)", () => {
+  const esito = costruisciPayloadArca(
+    base({
+      minuti_totali: 10,
+      voci: [{ operatore: "Mirko Pandolfi", minuti: 10, voci: 1 }],
+    }),
+    opzioni
+  );
+  assert.equal(esito.ok, true);
+  if (!esito.ok) return;
+  assert.equal(esito.documento.set_dorig[0].qta, 0.17);
+  assert.match(esito.documento.set_dorig[0].noteriga ?? "", /Mirko Pandolfi/);
+});
+
 test("payload: prezzo esplicito applicato a tutte le righe", () => {
   const esito = costruisciPayloadArca(base(), { ...opzioni, prezzo: 80 });
   assert.equal(esito.ok, true);

@@ -8,7 +8,7 @@ aliases:
 tags:
   - integrazione
   - area/rapportini
-verificato_al_commit: 4019b80
+verificato_al_commit: 210b8b2
 created: 2026-11-25
 ---
 
@@ -89,6 +89,14 @@ Risposta: `cd_aliquota` (es. `"22 "`), `cd_cgconto` (es. `"07010101004 "`),
 `cd_armisura`, `id_lsarticolo`, `prezzo`, `descrizione`, `decimali`,
 `decimaliprzun`, ecc.
 
+> [!important] `Qta` nella GET defaults è un intero
+> Nello swagger Arca il parametro `Qta` di `dbo_dorig_defaults` è `int32`:
+> passare `0.17` fa rispondere `400 — The value '0.17' is not valid for Qta`.
+> L'app passa `Math.max(1, Math.round(qta))` alla GET dei default; la quantità
+> frazionaria reale viene invece scritta nel campo `qta` di `dbo_DORig`
+> (decimal 18,8). Per l'articolo `INT` (UM `HR`, `decimali=2`) le ore sono
+> decimali: 10 minuti → `0.17` ore.
+
 ### 4. Riga documento
 
 ```http
@@ -163,7 +171,7 @@ automaticamente se un inserimento riga fallisce.
 | `cd_cf` | `clienti.arca_cd_cf`, popolato dalla sync da `dbo_CF.cd_cf` |
 | `datadoc` | data di chiusura del ticket (`rapportino.data_chiusura`) |
 | `notepiede` | numero rapportino + ticket + attività/note |
-| `set_dorig` | una riga per operatore (`voci`), ore = minuti/60 |
+| `set_dorig` | una riga per operatore (`voci`), ore = minuti/60 arrotondate a 2 decimali e poi ai `decimali` restituiti dai default (2 per `HR`); 10 min → `0.17` |
 | `cd_ar` | `ARCA_RAPPORTINO_ARTICOLO`, default `INT` |
 | `prezzounitariov` | `ARCA_RAPPORTINO_PREZZO`; se assente, `prezzo` dei default |
 
@@ -234,6 +242,7 @@ ARCA_WEB_TIMEOUT_MS=30000
 | `API Key non autorizzata` (401) | chiave errata/revocata |
 | `Accesso non consentito all'API dbo_…` (403) | permesso per entità mancante |
 | `Database constraint violation` su `CK_DORig_Omaggio` | `omaggio` diverso da 1 |
+| `The value '0.17' is not valid for Qta` | `Qta` della GET `dbo_dorig_defaults` è intero: passare un intero nella query e il decimale solo in `dbo_DORig` |
 | `codice iva e un conto merce` (trigger) | `cd_aliquota`/`cd_cgconto` mancanti: usare `dbo_dorig_defaults` |
 | `Cliente senza codice Arca (cd_cf)` | cliente non sincronizzato: `npm run sync-clienti` |
 | `Il rapportino non ha ore` | `minuti_totali = 0`: correggere il rapportino |

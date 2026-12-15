@@ -151,6 +151,20 @@ function numeroDa(valore: unknown, fallback: number): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
+// Il parametro Qta di dbo_dorig_defaults e' un intero (int32) lato Arca:
+// passare 0.17 fa fallire la GET con HTTP 400. La quantita' frazionaria vera
+// va poi scritta nel campo qta di dbo_DORig (decimal 18,8).
+export function qtaPerDefaultRiga(qta: number): number {
+  const n = Number.isFinite(qta) ? qta : 1;
+  return Math.max(1, Math.round(n));
+}
+
+export function arrotondaQta(qta: number, decimali: number): number {
+  const d = Math.min(8, Math.max(0, Math.trunc(Number.isFinite(decimali) ? decimali : 2)));
+  const fattore = 10 ** d;
+  return Math.round(qta * fattore) / fattore;
+}
+
 export async function postCreateDocument(
   cfg: ArcaApiConfig,
   documento: ArcaDocumento
@@ -218,7 +232,7 @@ export async function postCreateDocument(
           `&Cd_VL=${encodeURIComponent(vl)}` +
           `&Cambio=${cambio}` +
           `&Cd_AR=${encodeURIComponent(voce.cd_ar ?? "")}` +
-          `&Qta=${voce.qta}`;
+          `&Qta=${qtaPerDefaultRiga(voce.qta)}`;
         const defRiga = await richiesta(cfg, query, { method: "GET" });
         const dr = primoOggetto(defRiga.body);
         if (!dr) {
@@ -236,13 +250,20 @@ export async function postCreateDocument(
         }
 
         const prezzo = numeroDa(voce.prezzounitariov ?? dr.prezzo, 0);
+        const decimali = numeroDa(dr.decimali, 2);
+        const qtaRiga = arrotondaQta(numeroDa(voce.qta, 0), decimali);
+        if (qtaRiga <= 0) {
+          throw new Error(
+            `Quantità non valida per la riga ${riga}: dopo l'arrotondamento a ${decimali} decimali il valore è zero.`
+          );
+        }
         const corpoRiga: Record<string, unknown> = {
           id_dotes: idDotes,
           cd_do: documento.cd_do,
           cd_cf: documento.cd_cf,
           datadoc: documento.datadoc,
           cd_ar: voce.cd_ar ?? testoDa(dr.cd_ar),
-          qta: voce.qta,
+          qta: qtaRiga,
           cd_armisura: testoDa(dr.cd_armisura),
           fattoretoum1: numeroDa(dr.fattoretoum1, 1),
           cd_cgconto: cdCgConto,
@@ -252,7 +273,7 @@ export async function postCreateDocument(
           cd_vl: testoDa(dr.cd_vl) || vl,
           cambio: numeroDa(dr.cambio, cambio),
           id_lsarticolo: dr.id_lsarticolo ?? null,
-          decimali: numeroDa(dr.decimali, 2),
+          decimali,
           decimaliprzun: numeroDa(dr.decimaliprzun, 3),
           prezzounitariov: prezzo,
           prezzoaddizionalev: 0,
