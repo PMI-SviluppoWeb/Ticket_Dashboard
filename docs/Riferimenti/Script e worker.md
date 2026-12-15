@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - runtime
-aggiornato: 2026-12-14
-commit: ef218c5
+aggiornato: 2026-12-15
+commit: d95ed16
 ---
 
 

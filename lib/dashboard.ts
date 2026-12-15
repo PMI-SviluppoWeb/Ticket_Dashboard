@@ -4,6 +4,7 @@ import { memo } from "./cache";
 import { getConfigSla } from "./sla-config";
 import { inScadenza, minutiLavorativiTra, valutaSla } from "./sla";
 import { prioritaEscalation } from "./escalation";
+import { SQL_TICKET_URGENTI, mappaTicketUrgente } from "./ticket-urgenti";
 import type {
   DashboardData,
   DashboardSintesi,
@@ -229,6 +230,7 @@ export async function caricaDashboard(
     settimanaRows,
     ticketCriticiRows,
     inboxRows,
+    ticketUrgentiRows,
   ] = await db.batchRead([
     // 0 — Identità. Se l'id dell'header non esiste più, la route risponde 401.
     {
@@ -377,6 +379,12 @@ export async function caricaDashboard(
               )`,
       params: paramsOperatore,
     },
+
+    // 11 — Ticket urgenti ancora aperti: miei o non ancora presi in carico.
+    {
+      sql: SQL_TICKET_URGENTI,
+      params: paramsOperatore,
+    },
   ]);
 
   const operatore = operatori[0] as
@@ -474,6 +482,7 @@ export async function caricaDashboard(
   };
 
   const mieTask = mappaTask(taskRows as Riga[], c.adessoNaive, c.agendaAl);
+  const ticketUrgenti = (ticketUrgentiRows as Riga[]).map(mappaTicketUrgente);
 
   return {
     operatore,
@@ -481,6 +490,7 @@ export async function caricaDashboard(
     sintesi,
     mie_task: mieTask,
     ticket_critici: ticketCritici,
+    ticket_urgenti: ticketUrgenti,
     inbox_da_verificare: num((inboxRows[0] as Riga | undefined)?.n),
   };
 }

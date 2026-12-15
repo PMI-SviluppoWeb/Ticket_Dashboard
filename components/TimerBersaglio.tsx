@@ -28,6 +28,8 @@ interface TimerBersaglioProps {
   etichetta: string;
   // Variante compatta: dentro una riga di tabella, dove lo spazio e' poco.
   compatto?: boolean;
+  // Con testo ("Avvia timer"/"Ferma") invece del solo icona.
+  conTesto?: boolean;
   // Totale gia' calcolato dal chiamante (la board lo riceve in un solo
   // aggregato). Quando c'e', il componente non chiede nulla: una richiesta per
   // riga sarebbe un N+1 su una lista che puo' avere decine di task.
@@ -39,6 +41,7 @@ export default function TimerBersaglio({
   ticket_id,
   etichetta,
   compatto = false,
+  conTesto = false,
   minutiRegistrati: minutiDalChiamante,
 }: TimerBersaglioProps) {
   // Stato e azioni separati: lo stato cambia solo su start/stop, le azioni mai.
@@ -122,13 +125,26 @@ export default function TimerBersaglio({
               ? `Ferma il timer su ${etichetta}`
               : `Avvia il timer su ${etichetta}`
           }
-          className={`grid h-6 w-6 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:opacity-40 ${
-            inCorso
-              ? "bg-lime text-lime-testo hover:bg-lime-scuro"
-              : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
-          }`}
+          className={
+            conTesto
+              ? `inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:opacity-40 ${
+                  inCorso
+                    ? "bg-lime text-lime-testo hover:bg-lime-scuro"
+                    : "bg-inchiostro text-white hover:bg-inchiostro-profondo"
+                }`
+              : `grid h-6 w-6 shrink-0 place-items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:opacity-40 ${
+                  inCorso
+                    ? "bg-lime text-lime-testo hover:bg-lime-scuro"
+                    : "text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                }`
+          }
         >
-          {inCorso ? <span className="h-2 w-2 rounded-[2px] bg-current" /> : <TimerIcon className="h-3.5 w-3.5" />}
+          {inCorso ? (
+            <span className="h-2 w-2 rounded-[2px] bg-current" />
+          ) : (
+            <TimerIcon className={conTesto ? "h-3 w-3" : "h-3.5 w-3.5"} />
+          )}
+          {conTesto && <span>{inCorso ? "Ferma" : "Avvia timer"}</span>}
         </button>
         {inCorso ? (
           <CronometroLive className="tabular text-[11px] font-semibold text-inchiostro" />

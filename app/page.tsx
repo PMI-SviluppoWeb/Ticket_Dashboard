@@ -9,6 +9,7 @@ import { useOperatore } from "@/lib/operatore-client";
 import type { DashboardData, TicketListRow } from "@/lib/types";
 import AppHeader from "@/components/AppHeader";
 import HeroSintesi from "@/components/dashboard/HeroSintesi";
+import TicketUrgentiBanner from "@/components/dashboard/TicketUrgentiBanner";
 import FiltriDashboard, {
   FILTRI_DASHBOARD_DEFAULT,
   type FiltriDashboardState,
@@ -373,6 +374,7 @@ export default function Dashboard() {
       />
 
       <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
+        <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
         <HeroSintesi
           sintesi={dashboard?.sintesi ?? null}
           generatoIl={dashboard?.generato_il ?? null}

@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - pagine
-aggiornato: 2026-12-14
-commit: ef218c5
+aggiornato: 2026-12-15
+commit: d95ed16
 ---
 
 
@@ -14,7 +14,7 @@ commit: ef218c5
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Elenco delle pagine App Router (28). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
+Elenco delle pagine App Router (29). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
 
 | Route | File |
 | --- | --- |
@@ -29,6 +29,7 @@ Elenco delle pagine App Router (28). Ogni pagina e' protetta dal middleware di s
 | /agenti/attivita | `app/agenti/attivita/page.tsx` |
 | /agenti/proposte | `app/agenti/proposte/page.tsx` |
 | /agenti/proposte/[id] | `app/agenti/proposte/[id]/page.tsx` |
+| /app-desktop | `app/app-desktop/page.tsx` |
 | /calendario | `app/calendario/page.tsx` |
 | /clienti | `app/clienti/page.tsx` |
 | /clienti/[id] | `app/clienti/[id]/page.tsx` |

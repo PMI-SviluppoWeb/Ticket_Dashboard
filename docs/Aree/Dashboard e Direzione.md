@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 1f8f323
+verificato_al_commit: d95ed16
 created: 2026-11-25
 ---
 
@@ -26,9 +26,17 @@ Tre viste diverse, spesso confuse tra loro:
 
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
   `GET /api/tickets`.
-- Layout: **strip compatta** in alto, **barra filtri condivisa**, poi due
-  colonne. Sinistra (4/12): **Ticket in arrivo** e sotto il **calendario**.
-  Destra (8/12): **I miei ticket** (aperti assegnati a me) e sotto le **task**.
+- Layout: **banner ticket urgenti** in cima (se presenti), **strip compatta**,
+  **barra filtri condivisa**, poi due colonne. Sinistra (4/12): **Ticket in
+  arrivo** e sotto il **calendario**. Destra (8/12): **I miei ticket** (aperti
+  assegnati a me) e sotto le **task**.
+- **Ticket urgenti non ancora lavorati** (`components/dashboard/TicketUrgentiBanner.tsx`):
+  banner in alto con i ticket `priorita = 'ALTA'`, stato `NUOVO`/`IN_CORSO`,
+  assegnati all'operatore loggato oppure non ancora presi in carico. Mostra
+  numero, cliente, sommario, badge `Mio`/`Non assegnato`; oltre 9 ticket rimanda
+  alla pagina Notifiche. La stessa lista è riportata nel pannello Ticket di
+  `/notifiche`. Query condivisa in `lib/ticket-urgenti.ts` (inclusa nel
+  `batchRead` della dashboard).
 - **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
   i ticket non assegnati (`operatore=__UNASSIGNED__`), `Del team` mostra i
   ticket già presi in carico da qualsiasi operatore (`operatore=__ASSEGNATI__`,
@@ -46,8 +54,8 @@ Tre viste diverse, spesso confuse tra loro:
 - **Ticket in arrivo** occupa quasi tutta l'altezza della viewport su desktop
   (`h-[calc(100dvh-17rem)]`, minimo 420px): la colonna sinistra scorre e il
   calendario resta sotto. Le righe `mini` sono compatte (due righe: numero,
-  cliente, data breve; sommario, priorità/stato, azioni) e la pagina carica
-  **20** ticket per volta, così il primo schermo è già pieno.
+  cliente, data e ora di arrivo; sommario, priorità/stato, azioni) e la pagina
+  carica **20** ticket per volta, così il primo schermo è già pieno.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
   L'operatore non è un filtro: è lo scope del pannello.

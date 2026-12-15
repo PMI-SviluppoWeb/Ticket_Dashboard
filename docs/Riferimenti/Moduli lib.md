@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-14
-commit: ef218c5
+aggiornato: 2026-12-15
+commit: d95ed16
 ---
 
 
@@ -14,7 +14,7 @@ commit: ef218c5
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (95). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (104). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -23,6 +23,8 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/agenti-tools.ts` | =========================================================================== Strumenti "dati dell'app" per il loop agentico IN-APP.  Il modello (OpenRouter) richiama questi tool con function calling; la ESECUZIONE avviene qui, dentro la nostra app, sul… |
 | `lib/agenti.ts` | Accesso dati e invocazione degli agenti AI.  Un agente = system prompt + modello + (opzionale) strumenti "dati dell'app". L'esecuzione è sincrona e viene loggata integralmente in agenti_esecuzioni (input, output, stato, durata, token, trace) — quel log è… |
 | `lib/ai-provider.ts` | =========================================================================== Provider AI parametrico per l'esecuzione degli agenti.  Due backend con lo STESSO formato di risposta (OpenAI Chat Completions):   - "hermes"    → Hermes Agent (API server… |
+| `lib/allegati-client.ts` | — |
+| `lib/allegati-file.ts` | — |
 | `lib/allegati.ts` | Tipi di allegato ammessi e regole di visualizzazione.  Il MIME NON si prende mai dal client: un file .html dichiarato "image/png" verrebbe servito come immagine, ma alcuni browser lo annusano comunque come HTML ed eseguono lo script. Qui il tipo si deriva… |
 | `lib/api-cache.ts` | =========================================================================== Cache delle risposte GET, in memoria di scheda.  Perche' esiste: ogni pagina fa la propria `fetch` in `useEffect`, e tornare su una pagina gia' visitata significa rifare il giro… |
 | `lib/arca-clienti.ts` | =========================================================================== Scrittura anagrafica cliente sulla API pubblica Arca.  La sync automatica fa Arca → app. Questo modulo fa il verso opposto, su richiesta esplicita dell'admin: un cliente presente… |
@@ -46,16 +48,21 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/chiavi-api.ts` | =========================================================================== Chiavi API macchina (bot WhatsApp su Hermes).  Nel DB vive SOLO l'hash SHA-256 della chiave: il valore in chiaro viene restituito una volta sola alla creazione. La chiave… |
 | `lib/cifratura.ts` | Crittografia AES-256-GCM per le password delle caselle email.  Le credenziali STANNO nel DB (scelta esplicita: configurazione completa dall'applicazione), ma cifrate con una chiave che vive solo in env (ENCRYPTION_KEY): senza quella chiave i valori sono… |
 | `lib/clienti-commerciale.ts` | — |
+| `lib/clienti-contatti.ts` | Corrispondenze locali contatto email -> anagrafica Arca. Non viene mai scritto nulla sul database Arca: tutto vive in clienti_contatti / tickets. |
 | `lib/clienti.ts` | Gli id cliente sono eterogenei: le righe seed sono 'CLI-001'...'CLI-005', quelle sincronizzate da Arca sono stringhe numeriche. Vanno sempre trattati come TEXT opaco, mai parsati. |
 | `lib/contatti.ts` | Contatti del cliente dentro un ticket.  Due modi per riempire email/telefono: il campo dedicato oppure il testo libero (contatto, descrizione). L'agente vocale arriva spuro dal centralino e butta tutto in `contatto`, quindi prima dei campi si prova sempre… |
 | `lib/csv.ts` | Serializzazione di una cella CSV. Modulo puro (niente DB, niente "server-only") cosi' e' testabile direttamente. |
 | `lib/dashboard.ts` | =========================================================================== La home in una richiesta.  La dashboard mostra ticket, task, progetti (solo conteggio) e tempo. Sono poche SELECT indipendenti dentro UN `db.batchRead`, quindi UNA richiesta HTTP.… |
 | `lib/db.ts` | Client condiviso con l'IMAP worker: la creazione vive in lib/turso-client.ts (senza "server-only"), qui resta solo l'inoltro. |
 | `lib/desktop-bridge.ts` | Ponte verso il client Electron. Nel browser `window.ticketDesktop` non esiste: tutte le funzioni restano innocue e l'app web continua a funzionare.  La logica pura sta qui e non nel componente: cosi' il calcolo delle notifiche "nuove" e' testabile senza DOM. |
+| `lib/desktop-release-parse.ts` | Legge il manifest generato da electron-builder senza dipendere da un parser YAML: i campi che servono sono di primo livello e le url stanno in `files`. |
+| `lib/desktop-release.ts` | Stessa cartella servita da /api/desktop/updates/[file]: qui leggiamo il manifest per mostrare nell'app versione, data, peso e link dell'installer. |
 | `lib/direzione.ts` | =========================================================================== Direzione: la vista "oggi" dell'admin.  Non esiste un tracking di sessione: la presenza e' INFERITA.  - voce tempo aperta        -> "al lavoro" (e mostra su cosa)  - ultima azione… |
 | `lib/durata.ts` | =========================================================================== Tempi del progetto e del cronometro.  I progetti non hanno un tempo proprio memorizzato: il tempo reale arriva dalle voci di `voci_tempo` (task, ticket, tempo generico) e, per lo… |
 | `lib/email-classifier.ts` | Triage delle email in arrivo.  Ordine delle decisioni (dalla piu' economica alla piu' costosa):   1. regole sugli header e sul mittente (gratis, deterministiche);   2. modello, con output JSON validato qui (l'AI non puo' inventare esiti);   3. fallback… |
 | `lib/email-headers.ts` | Funzioni pure per gli header di threading (niente DB): testabili da sole. |
+| `lib/email-ignorati-config.ts` | Legge le righe valide salvate (indirizzi e @domini). Fail-open: una configurazione illeggibile non fa ignorare email a caso. |
+| `lib/email-ignorati.ts` | Elenco dei mittenti da ignorare per la creazione dei ticket (es. report automatici del server). Stesso formato dei mittenti interni: indirizzi completi oppure domini con "@" davanti. Modulo puro, testabile. |
 | `lib/email-interni-config.ts` | Regole effettive:  - tutte le caselle ABILITATE (assistenza@..., svilupoweb@...) sono sempre    interne;  - piu' gli indirizzi/domini extra configurati dall'admin. |
 | `lib/email-interni.ts` | Riconoscimento dei mittenti interni: le email inviate dalle nostre caselle non devono creare ticket.  Modulo puro (niente DB) cosi' e' testabile: la configurazione arriva da lib/email-interni-config.ts. |
 | `lib/email-log.ts` | Un'email inviata è attività del ticket: la fa risalire nella dashboard ordinata per ultima attività. Non blocca il log se il touch fallisce. |
@@ -105,10 +112,12 @@ Moduli server/client di `lib/` (95). La descrizione e' il primo commento del fil
 | `lib/task-local.ts` | =========================================================================== Stato LOCALE della board delle task: sezioni, sottoattivita' e commenti.  Questi dati non hanno ancora una tabella sul database: vivono nello stato del componente e si perdono al… |
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
 | `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox). Se l'id diretto non ha un ticket,      si risale la… |
+| `lib/ticket-urgenti.ts` | — |
 | `lib/tickets.ts` | Senza i due testi lunghi (descrizione, note): le liste non li mostrano, e trasportarli costa quanto il resto della riga moltiplicato. Il dettaglio usa ROW_FIELDS. |
 | `lib/tracking.ts` | Tracciamento pubblico del ticket.  Ogni ticket ha un token casuale (tracking_token) che diventa il link inviato al cliente nelle email: /traccia/<token>. Il token e' una capability: chi lo possiede vede la scheda pubblica del ticket, quindi trattarlo come… |
 | `lib/turso-client.ts` | Client Turso condiviso tra l'app Next (lib/db.ts) e l'IMAP worker.  Questo modulo NON importa "server-only": il worker e' un processo Node separato (tsx) dove l'import lancerebbe un errore a runtime. La riga "server-only" vive solo in lib/db.ts, che e' la… |
 | `lib/types.ts` | Allegato arrivato per email, legato al messaggio del ticket. Il file vive in uploads/ e si scarica dalla route del ticket, non da /api/uploads (che serve gli allegati delle note tecniche). |
+| `lib/useAllegatiBozza.ts` | Bozza di allegati per composer (email/nota interna): i file vengono caricati subito come temporanei e collegati al messaggio/email solo al salvataggio. |
 | `lib/useDebounce.ts` | =========================================================================== Debounce di un valore.  Si usa sulla ricerca: senza, ogni carattere digitato e' una richiesta HTTP e quindi una scansione `LIKE '%...%'` sul database remoto. 250 ms e' lo stesso… |
 | `lib/usePolling.ts` | =========================================================================== Polling che sa quando smettere.  Un `setInterval` che continua a scheda nascosta chiede al database anche mentre nessuno guarda: con un DB remoto e' traffico (e CPU) buttato. Qui… |
 | `lib/worker-heartbeat.ts` | Scrittura del battito del worker. Questo modulo NON importa "server-only": gira sia nel processo Next sia nel worker tsx, come lib/turso-client.ts.  La tabella viene creata qui al primo battito: il worker parte prima che il web abbia inizializzato lo… |

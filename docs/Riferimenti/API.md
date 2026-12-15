@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - api
-aggiornato: 2026-12-14
-commit: ef218c5
+aggiornato: 2026-12-15
+commit: d95ed16
 ---
 
 
@@ -14,7 +14,7 @@ commit: ef218c5
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (117). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -33,6 +33,8 @@ Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/agenti/proposte/[id] | GET, PATCH | `app/api/agenti/proposte/[id]/route.ts` |
 | /api/agenti/proposte/[id]/approva | POST | `app/api/agenti/proposte/[id]/approva/route.ts` |
 | /api/agenti/proposte/[id]/rifiuta | POST | `app/api/agenti/proposte/[id]/rifiuta/route.ts` |
+| /api/allegati | GET, POST | `app/api/allegati/route.ts` |
+| /api/allegati/[id] | GET, DELETE | `app/api/allegati/[id]/route.ts` |
 | /api/attivita | GET, POST | `app/api/attivita/route.ts` |
 | /api/attivita/[id] | GET, PATCH, DELETE | `app/api/attivita/[id]/route.ts` |
 | /api/attivita/team | GET | `app/api/attivita/team/route.ts` |
@@ -59,10 +61,13 @@ Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/clienti/[id] | GET | `app/api/clienti/[id]/route.ts` |
 | /api/clienti/[id]/arca | POST | `app/api/clienti/[id]/arca/route.ts` |
 | /api/clienti/[id]/commerciale | GET, PATCH | `app/api/clienti/[id]/commerciale/route.ts` |
+| /api/clienti/[id]/contatti | GET, POST | `app/api/clienti/[id]/contatti/route.ts` |
+| /api/clienti/[id]/contatti/[contattoId] | DELETE | `app/api/clienti/[id]/contatti/[contattoId]/route.ts` |
 | /api/clienti/[id]/questionari | GET, POST | `app/api/clienti/[id]/questionari/route.ts` |
 | /api/clienti/[id]/questionari/[questionarioId] | DELETE | `app/api/clienti/[id]/questionari/[questionarioId]/route.ts` |
 | /api/clienti/[id]/scheda | GET | `app/api/clienti/[id]/scheda/route.ts` |
 | /api/clienti/arca/nuovi | POST | `app/api/clienti/arca/nuovi/route.ts` |
+| /api/clienti/collegamento | GET | `app/api/clienti/collegamento/route.ts` |
 | /api/clienti/panoramica | GET | `app/api/clienti/panoramica/route.ts` |
 | /api/clienti/sync | POST | `app/api/clienti/sync/route.ts` |
 | /api/dashboard | GET | `app/api/dashboard/route.ts` |
@@ -84,13 +89,8 @@ Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/google/verifica | POST | `app/api/google/verifica/route.ts` |
 | /api/health | GET | `app/api/health/route.ts` |
 | /api/hooks/email | POST | `app/api/hooks/email/route.ts` |
-| /api/impostazioni/email-interni | GET, PATCH | `app/api/impostazioni/email-interni/route.ts` |
 | /api/impostazioni/email-ignorati | GET, PATCH | `app/api/impostazioni/email-ignorati/route.ts` |
-| /api/tickets/[id]/ignora-mittente | POST | `app/api/tickets/[id]/ignora-mittente/route.ts` |
-| /api/tickets/[id]/collega-anagrafica | POST | `app/api/tickets/[id]/collega-anagrafica/route.ts` |
-| /api/clienti/collegamento | GET | `app/api/clienti/collegamento/route.ts` |
-| /api/clienti/[id]/contatti | GET, POST | `app/api/clienti/[id]/contatti/route.ts` |
-| /api/clienti/[id]/contatti/[contattoId] | DELETE | `app/api/clienti/[id]/contatti/[contattoId]/route.ts` |
+| /api/impostazioni/email-interni | GET, PATCH | `app/api/impostazioni/email-interni/route.ts` |
 | /api/impostazioni/worker-polling | GET, PATCH | `app/api/impostazioni/worker-polling/route.ts` |
 | /api/inbox | GET | `app/api/inbox/route.ts` |
 | /api/inbox/[id] | GET | `app/api/inbox/[id]/route.ts` |
@@ -125,7 +125,9 @@ Route HTTP dell'app (109). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/tickets/[id] | GET, PATCH, DELETE | `app/api/tickets/[id]/route.ts` |
 | /api/tickets/[id]/allegati-email/[allegatoId] | GET | `app/api/tickets/[id]/allegati-email/[allegatoId]/route.ts` |
 | /api/tickets/[id]/assistente | POST | `app/api/tickets/[id]/assistente/route.ts` |
+| /api/tickets/[id]/collega-anagrafica | POST | `app/api/tickets/[id]/collega-anagrafica/route.ts` |
 | /api/tickets/[id]/email | GET, POST | `app/api/tickets/[id]/email/route.ts` |
+| /api/tickets/[id]/ignora-mittente | POST | `app/api/tickets/[id]/ignora-mittente/route.ts` |
 | /api/tickets/[id]/messages | POST | `app/api/tickets/[id]/messages/route.ts` |
 | /api/tickets/[id]/notes | POST | `app/api/tickets/[id]/notes/route.ts` |
 | /api/tickets/[id]/notes/[noteId] | PATCH, DELETE | `app/api/tickets/[id]/notes/[noteId]/route.ts` |

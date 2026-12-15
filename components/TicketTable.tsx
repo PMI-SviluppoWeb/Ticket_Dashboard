@@ -3,6 +3,25 @@ import type { TicketListRow } from "@/lib/types";
 import { PriorityBadge, StatusBadge } from "@/components/badges";
 import { TicketIcon, TrashIcon, UserPlusIcon, UserMinusIcon, UserIcon } from "@/components/icons";
 
+function dataArrivo(t: TicketListRow): string {
+  const data = String(t.data_creazione ?? "");
+  const giorno = data.slice(0, 5);
+  const orario = /,\s*(\d{1,2}:\d{2})/.exec(data)?.[1];
+  if (orario) return `${giorno} ${orario.padStart(5, "0")}`;
+  if (t.creato_il) {
+    const d = new Date(t.creato_il);
+    if (!Number.isNaN(d.getTime())) {
+      const ora = d.toLocaleTimeString("it-IT", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Europe/Rome",
+      });
+      return `${giorno} ${ora}`;
+    }
+  }
+  return giorno;
+}
+
 interface TicketTableProps {
   tickets: TicketListRow[];
   pagina: number;
@@ -143,7 +162,7 @@ export default function TicketTable({
                     className="tabular ml-auto shrink-0 text-[9px] text-caldo-testo/70"
                     title={t.data_creazione}
                   >
-                    {String(t.data_creazione).slice(0, 5)}
+                    {dataArrivo(t)}
                   </span>
                 </div>
                 <div className="flex min-w-0 items-center gap-1.5">

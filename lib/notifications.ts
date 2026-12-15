@@ -87,7 +87,7 @@ const SELEZIONE = `
     ON l.notification_id = n.id AND l.operatore_id = @operatore_id
 `;
 
-export type TicketScope = "mine" | "team";
+export type TicketScope = "nuovi" | "assegnati" | "team";
 
 export interface FiltriNotifiche {
   operatoreId: string;
@@ -98,20 +98,21 @@ export interface FiltriNotifiche {
   // Include i messaggi inviati dall'operatore (usato dalla pagina Notifiche).
   // La campanella resta sul default: solo ricevuti + broadcast.
   includi_inviati?: boolean;
-  // Solo per categoria "ticket": "mine" = ticket presi in carico
-  // dall'operatore, "team" = tutti i ticket del team.
+  // Solo per categoria "ticket": "nuovi" = notifiche di nuovi ticket arrivati,
+  // "assegnati" = ticket assegnati all'operatore, "team" = tutti i ticket del team.
   ticket_scope?: TicketScope;
   operatore_nome?: string;
   limit?: number;
   offset?: number;
 }
 
-// Filtro sulle notifiche dei ticket: per "mine" include i ticket assegnati
-// all'operatore (per id o, per i dati storici, per nome); per "team" tutti i
-// ticket non eliminati. In entrambi i casi esclude le azioni fatte da lui.
+// Filtro sulle notifiche dei ticket: per "assegnati" include i ticket assegnati
+// all'operatore (per id o, per i dati storici, per nome); per "nuovi" solo le
+// notifiche di tipo nuovo_ticket; per "team" tutti i ticket non eliminati.
+// In tutti i casi esclude le azioni fatte dall'operatore stesso.
 function condizioneTicketScope(scope: TicketScope): string {
   const assegnazione =
-    scope === "mine"
+    scope === "assegnati"
       ? `AND (
            t.operatore_id = @operatore_id
            OR (
@@ -121,8 +122,10 @@ function condizioneTicketScope(scope: TicketScope): string {
            )
          )`
       : "";
+  const soloNuovi = scope === "nuovi" ? "AND n.tipo = 'nuovo_ticket'" : "";
   return `(
     n.ticket_id IS NOT NULL
+    ${soloNuovi}
     AND EXISTS (
       SELECT 1 FROM tickets t
       WHERE t.id = n.ticket_id AND t.eliminato_il IS NULL
@@ -141,7 +144,7 @@ function condizioniNotifiche(f: FiltriNotifiche): { sql: string; params: Params 
       : "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)";
   const condizioni = [visibilita];
   const params: Params = { operatore_id: f.operatoreId };
-  if (perTicket && f.ticket_scope === "mine") {
+  if (perTicket && f.ticket_scope === "assegnati") {
     params.operatore_nome = f.operatore_nome ?? "";
   }
 
@@ -424,7 +427,7 @@ export async function conteggioTicketNonLetteScoped(
   scope: TicketScope
 ): Promise<number> {
   const params: Params = { operatore_id: operatoreId };
-  if (scope === "mine") params.operatore_nome = operatoreNome;
+  if (scope === "assegnati") params.operatore_nome = operatoreNome;
   const row = await db
     .prepare(
       `SELECT COUNT(*) AS n

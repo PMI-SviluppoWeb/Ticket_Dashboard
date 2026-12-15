@@ -7,6 +7,7 @@ import {
   listThreadsMessaggi,
   type TicketScope,
 } from "@/lib/notifications";
+import { listTicketUrgenti } from "@/lib/ticket-urgenti";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -28,7 +29,10 @@ export async function GET(request: Request) {
     const operatoreId = auth.operatore.id;
     const operatoreNome = auth.operatore.nome;
     const ticketScopeRaw = searchParams.get("ticket_scope");
-    const ticketScope: TicketScope = ticketScopeRaw === "team" ? "team" : "mine";
+    const ticketScope: TicketScope =
+      ticketScopeRaw === "team" || ticketScopeRaw === "nuovi" || ticketScopeRaw === "assegnati"
+        ? ticketScopeRaw
+        : "assegnati";
 
     const [
       conteggiBase,
@@ -37,6 +41,7 @@ export async function GET(request: Request) {
       ticketRaw,
       chat,
       ticketNonLette,
+      ticketUrgenti,
     ] = await Promise.all([
       conteggiNotifiche(operatoreId),
       listNotifications({
@@ -54,6 +59,7 @@ export async function GET(request: Request) {
       }),
       listThreadsMessaggi(operatoreId, 50),
       conteggioTicketNonLetteScoped(operatoreId, operatoreNome, ticketScope),
+      listTicketUrgenti(operatoreId),
     ]);
 
     const conteggi = {
@@ -83,6 +89,7 @@ export async function GET(request: Request) {
       notifiche,
       menzioni,
       ticket,
+      ticket_urgenti: ticketUrgenti,
       chat,
     });
   } catch (err) {

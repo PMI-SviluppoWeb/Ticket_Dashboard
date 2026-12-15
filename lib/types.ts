@@ -993,6 +993,20 @@ export interface TicketCriticoDashboard {
   scadenza: string | null;
 }
 
+// Ticket urgente ancora aperto: assegnato all'operatore o non ancora preso in
+// carico. Alimenta il riquadro in cima alla dashboard e la pagina Notifiche.
+export interface TicketUrgenteDashboard {
+  id: string;
+  numero: string;
+  cliente: string;
+  sommario: string;
+  priorita: Priorita;
+  stato: StatoTicket;
+  operatore: string | null;
+  assegnato_a_me: boolean;
+  data_creazione: string;
+}
+
 export interface DashboardSintesi {
   ticket: {
     miei: { aperti: number; nuovi: number; in_corso: number; critici: number };
@@ -1073,6 +1087,8 @@ export interface DashboardData {
   mie_task: TaskScadenzaDashboard[];
   // Ticket ad alta priorità assegnati a me, in scadenza o oltre SLA.
   ticket_critici: TicketCriticoDashboard[];
+  // Ticket urgenti ancora aperti: miei o non ancora presi in carico.
+  ticket_urgenti: TicketUrgenteDashboard[];
   // Email in "Da verificare" visibili all'operatore (admin: tutte).
   inbox_da_verificare: number;
 }

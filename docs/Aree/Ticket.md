@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 41b9fd7
+verificato_al_commit: d95ed16
 created: 2026-11-25
 ---
 
@@ -43,10 +43,13 @@ Il dettaglio è diviso in **header sticky + colonna principale + rail**:
   tutta larghezza **Note Tecniche / Lavoro Svolto** e **Cronologia del Ticket**;
   in fondo l'**Assistente AI** chiuso di default. Il vecchio `Registro Email`
   resta disponibile in fondo, chiuso di default.
-- **Info Cliente**: contatti modificabili, stato collegamento Arca (colorato in
-  attenzione se non collegato), `Apri scheda cliente` e `Dati ERP`.
-- **Gestore Tempo**: timer, inizio lavoro e durata apertura; per i ticket chiusi
-  al suo posto compare la card **Chiusura**.
+- **Info Cliente**: chiusa di default; si apre dal titolo della card. Contiene
+  contatti modificabili, stato collegamento Arca (colorato in attenzione se non
+  collegato), `Apri scheda cliente` e `Dati ERP`.
+- **Gestore Tempo**: chiusa di default; nell'header compatto mostra già il
+  pulsante **Avvia timer** (o **Ferma** con cronometro live se in corso) anche a
+  sezione chiusa. Aperta contiene timer, inizio lavoro e durata apertura; per i
+  ticket chiusi al suo posto compare la card **Chiusura**.
 - **Nuovo Messaggio** (`components/ticket/TicketComposer.tsx`): card dedicata
   nella colonna destra con due modalità: **Email al cliente** (default, invio
   reale via SMTP/Gmail API, casella `Da:`, allegati/copia-incolla) e **Nota

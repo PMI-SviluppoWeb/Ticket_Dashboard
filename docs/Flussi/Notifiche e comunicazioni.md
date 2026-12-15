@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: a13419b
+verificato_al_commit: d95ed16
 created: 2026-12-14
 ---
 
@@ -30,13 +30,16 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
   messaggio → apre il thread nel pannello Chat; su menzione/ticket → ticket.
 - **Centro — Menzioni e Ticket**: Menzioni (ultime 8, anche lette, con pallino
   per le non lette) sopra, Ticket sotto (una riga per ticket, l'ultimo
-  aggiornamento). Il pannello **Ticket** ha lo switch **Miei / Team**:
-  - `Miei` (default) mostra solo le notifiche dei ticket presi in carico
+  aggiornamento). In cima al pannello Ticket compare il blocco **Urgenti non
+  ancora lavorati** (se presenti): ticket `ALTA` aperti, miei o non assegnati,
+  cliccabili. Il pannello **Ticket** ha i filtri **Nuovi / Assegnati / Team**:
+  - `Nuovi` mostra le notifiche dei nuovi ticket arrivati (`tipo='nuovo_ticket'`);
+  - `Assegnati` (default) mostra le notifiche dei ticket presi in carico
     dall'operatore loggato (`tickets.operatore_id`, fallback sul nome per i
     dati storici);
   - `Team` mostra tutte le notifiche dei ticket non eliminati del team,
     compresi gli eventuali ticket non ancora assegnati;
-  - in entrambi i casi sono escluse le notifiche generate dalle azioni
+  - in tutti i casi sono escluse le notifiche generate dalle azioni
     dell'operatore stesso; il contatore `conteggi.ticket` e il KPI Ticket
     seguono lo scope selezionato.
 - **Destra — Chat**: elenco delle conversazioni interne (controparte/comunicato,
@@ -103,14 +106,18 @@ notifica diventa broadcast (`destinatario_id NULL`).
 - Il badge in sidebar/campanella è il conteggio delle non lette, esclusi i
   messaggi scritti dall'operatore.
 - `NotificheProvider` (`components/NotificheProvider.tsx`) fa un solo polling
-  ogni 30 s e alimenta campanella, badge e pagina; in Electron continua anche a
-  finestra minimizzata e invia toast/badge desktop.
+  ogni 30 s e alimenta campanella, badge e pagina; il polling continua anche a
+  scheda in background così pop-up e pallino sulla scheda compaiono mentre si
+  guarda un'altra pagina del browser. Quando arrivano nuove notifiche mostra
+  **pop-up in-app globali** (chiudibili, cliccabili per aprire ticket/thread) e
+  aggiorna titolo e favicon della scheda con pallino e conteggio non letti; in
+  Electron invia anche toast/badge desktop.
 
 ## API
 
 | Route | Metodi | Note |
 | --- | --- | --- |
-| `/api/notifications/panoramica` | GET | una richiesta per pagina Notifiche: `conteggi`, `notifiche` (filtro `filtro=tutte|non_lette`), `menzioni`, `ticket` (deduplicati, filtro `ticket_scope=mine|team`, default `mine`), `chat` (riepilogo thread) |
+| `/api/notifications/panoramica` | GET | una richiesta per pagina Notifiche: `conteggi`, `notifiche` (filtro `filtro=tutte|non_lette`), `menzioni`, `ticket` (deduplicati, filtro `ticket_scope=nuovi|assegnati|team`, default `assegnati`), `ticket_urgenti`, `chat` (riepilogo thread) |
 | `/api/notifications` | GET, PATCH, POST | GET filtra `categoria`, `solo_non_lette`, `ticket_id`, `thread_id`, `includi_inviati`, paginazione; PATCH segna tutte (o per ticket/thread); POST broadcast admin |
 | `/api/notifications/[id]` | PATCH | segna letta una notifica |
 | `/api/messaggi` | POST | invio 1:1 o broadcast (admin) |

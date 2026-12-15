@@ -171,8 +171,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   // Nuovo layout: sezioni richiudibili e segmento delle note.
   const [aiAperta, setAiAperta] = useState(false);
-  const [tempoAperto, setTempoAperto] = useState(true);
-  const [clienteAperto, setClienteAperto] = useState(true);
+  const [tempoAperto, setTempoAperto] = useState(false);
+  const [clienteAperto, setClienteAperto] = useState(false);
   const [attivitaAperto, setAttivitaAperto] = useState(true);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
@@ -1501,6 +1501,17 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   icona={<ClockIcon className="h-4 w-4" />}
                   aperta={tempoAperto}
                   onToggle={() => setTempoAperto((v) => !v)}
+                  azioni={
+                    !tempoAperto ? (
+                      <TimerBersaglio
+                        ticket_id={ticket.id}
+                        etichetta={`ticket ${ticket.numero}`}
+                        compatto
+                        conTesto
+                        minutiRegistrati={0}
+                      />
+                    ) : undefined
+                  }
                 >
                   <div className="space-y-3 text-xs">
                     <TimerBersaglio

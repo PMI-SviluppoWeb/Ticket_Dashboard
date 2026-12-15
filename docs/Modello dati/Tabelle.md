@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-12-14
-commit: ef218c5
+aggiornato: 2026-12-15
+commit: d95ed16
 ---
 
 
@@ -14,7 +14,7 @@ commit: ef218c5
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (40). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (42). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -31,12 +31,12 @@ Indice rapido:
 - `attivita_google`
 - `calendari_sorgente`
 - `caselle_email`
-- `clienti_contatti`
 - `caselle_operatori`
 - `chiavi_api`
 - `chiavi_idempotenza`
 - `clienti`
 - `clienti_commerciale`
+- `clienti_contatti`
 - `email_inbox`
 - `email_log`
 - `etichette`
@@ -154,6 +154,20 @@ Indice rapido:
 | `tipo_mime` | TEXT NOT NULL |
 | `data_creazione` | TEXT NOT NULL |
 
+## allegati_file
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `entita_tipo` | TEXT NOT NULL DEFAULT 'temporaneo' |
+| `entita_id` | TEXT NOT NULL DEFAULT '' |
+| `ticket_id` | TEXT |
+| `nome_file` | TEXT NOT NULL |
+| `nome_originale` | TEXT NOT NULL |
+| `dimensione` | INTEGER NOT NULL |
+| `tipo_mime` | TEXT NOT NULL |
+| `data_creazione` | TEXT NOT NULL |
+
 ## allegati_messaggi
 
 | Colonna | Definizione |
@@ -161,23 +175,6 @@ Indice rapido:
 | `id` | TEXT PRIMARY KEY |
 | `messaggio_id` | TEXT NOT NULL |
 | `ticket_id` | TEXT NOT NULL |
-| `nome_file` | TEXT NOT NULL |
-| `nome_originale` | TEXT NOT NULL |
-| `dimensione` | INTEGER NOT NULL |
-| `tipo_mime` | TEXT NOT NULL |
-| `data_creazione` | TEXT NOT NULL |
-
-## allegati_file
-
-Allegati generici: bozze di invio, note interne, progetti, attivita' ed email
-in uscita (`temporaneo` viene collegato all'entita' al salvataggio).
-
-| Colonna | Definizione |
-| --- | --- |
-| `id` | TEXT PRIMARY KEY |
-| `entita_tipo` | TEXT NOT NULL DEFAULT 'temporaneo' CHECK (entita_tipo IN ('temporaneo','messaggio','progetto','attivita','email')) |
-| `entita_id` | TEXT NOT NULL DEFAULT '' |
-| `ticket_id` | TEXT |
 | `nome_file` | TEXT NOT NULL |
 | `nome_originale` | TEXT NOT NULL |
 | `dimensione` | INTEGER NOT NULL |
@@ -317,21 +314,6 @@ in uscita (`temporaneo` viene collegato all'entita' al salvataggio).
 | `attivo` | INTEGER NOT NULL DEFAULT 1 CHECK (attivo IN (0,1)) |
 | `data_creazione` | TEXT NOT NULL |
 
-## clienti_contatti
-
-Corrispondenze locali contatto email → anagrafica Arca (`clienti.id`). Non
-modifica il database Arca. Indice unico su `email`.
-
-| Colonna | Definizione |
-| --- | --- |
-| `id` | TEXT PRIMARY KEY |
-| `cliente_id` | TEXT NOT NULL |
-| `email` | TEXT NOT NULL |
-| `nome` | TEXT |
-| `note` | TEXT |
-| `data_creazione` | TEXT NOT NULL |
-| `data_aggiornamento` | TEXT NOT NULL |
-
 ## clienti_commerciale
 
 | Colonna | Definizione |
@@ -346,6 +328,18 @@ modifica il database Arca. Indice unico su `email`.
 | `dimensione_aziendale` | TEXT |
 | `priorita_commerciale` | TEXT NOT NULL DEFAULT 'media' |
 | `note_commerciali` | TEXT |
+| `data_aggiornamento` | TEXT NOT NULL |
+
+## clienti_contatti
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `cliente_id` | TEXT NOT NULL |
+| `email` | TEXT NOT NULL |
+| `nome` | TEXT |
+| `note` | TEXT |
+| `data_creazione` | TEXT NOT NULL |
 | `data_aggiornamento` | TEXT NOT NULL |
 
 ## email_inbox
