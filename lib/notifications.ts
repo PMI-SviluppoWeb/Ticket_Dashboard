@@ -87,6 +87,8 @@ const SELEZIONE = `
     ON l.notification_id = n.id AND l.operatore_id = @operatore_id
 `;
 
+export type TicketScope = "mine" | "team";
+
 export interface FiltriNotifiche {
   operatoreId: string;
   solo_non_lette?: boolean;
@@ -96,16 +98,52 @@ export interface FiltriNotifiche {
   // Include i messaggi inviati dall'operatore (usato dalla pagina Notifiche).
   // La campanella resta sul default: solo ricevuti + broadcast.
   includi_inviati?: boolean;
+  // Solo per categoria "ticket": "mine" = ticket presi in carico
+  // dall'operatore, "team" = tutti i ticket del team.
+  ticket_scope?: TicketScope;
+  operatore_nome?: string;
   limit?: number;
   offset?: number;
 }
 
+// Filtro sulle notifiche dei ticket: per "mine" include i ticket assegnati
+// all'operatore (per id o, per i dati storici, per nome); per "team" tutti i
+// ticket non eliminati. In entrambi i casi esclude le azioni fatte da lui.
+function condizioneTicketScope(scope: TicketScope): string {
+  const assegnazione =
+    scope === "mine"
+      ? `AND (
+           t.operatore_id = @operatore_id
+           OR (
+             t.operatore_id IS NULL
+             AND TRIM(COALESCE(@operatore_nome, '')) <> ''
+             AND lower(trim(COALESCE(t.operatore, ''))) = lower(trim(@operatore_nome))
+           )
+         )`
+      : "";
+  return `(
+    n.ticket_id IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM tickets t
+      WHERE t.id = n.ticket_id AND t.eliminato_il IS NULL
+      ${assegnazione}
+    )
+    AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
+  )`;
+}
+
 function condizioniNotifiche(f: FiltriNotifiche): { sql: string; params: Params } {
-  const visibilita = f.includi_inviati
-    ? "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id OR n.mittente_id = @operatore_id)"
-    : "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)";
+  const perTicket = Boolean(f.ticket_scope && f.categoria === "ticket");
+  const visibilita = perTicket
+    ? condizioneTicketScope(f.ticket_scope as TicketScope)
+    : f.includi_inviati
+      ? "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id OR n.mittente_id = @operatore_id)"
+      : "(n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)";
   const condizioni = [visibilita];
   const params: Params = { operatore_id: f.operatoreId };
+  if (perTicket && f.ticket_scope === "mine") {
+    params.operatore_nome = f.operatore_nome ?? "";
+  }
 
   if (f.solo_non_lette) condizioni.push("l.notification_id IS NULL");
   // Nella vista "Non lette" i messaggi scritti da te non devono comparire:
@@ -377,6 +415,28 @@ export async function conteggiNotifiche(
     menzione: Number(row?.menzione ?? 0),
     messaggio: Number(row?.messaggio ?? 0),
   };
+}
+
+// Conteggio non lette delle sole notifiche ticket, filtrate per scope.
+export async function conteggioTicketNonLetteScoped(
+  operatoreId: string,
+  operatoreNome: string,
+  scope: TicketScope
+): Promise<number> {
+  const params: Params = { operatore_id: operatoreId };
+  if (scope === "mine") params.operatore_nome = operatoreNome;
+  const row = await db
+    .prepare(
+      `SELECT COUNT(*) AS n
+       FROM notifications n
+       LEFT JOIN notifications_lette l
+         ON l.notification_id = n.id AND l.operatore_id = @operatore_id
+       WHERE n.categoria = 'ticket'
+         AND ${condizioneTicketScope(scope)}
+         AND l.notification_id IS NULL`
+    )
+    .get(params);
+  return Number(row?.n ?? 0);
 }
 
 export interface ThreadMessaggio {

@@ -2,8 +2,10 @@ import { NextResponse } from "next/server";
 import { richiediOperatore } from "@/lib/auth";
 import {
   conteggiNotifiche,
+  conteggioTicketNonLetteScoped,
   listNotifications,
   listThreadsMessaggi,
+  type TicketScope,
 } from "@/lib/notifications";
 
 export const runtime = "nodejs";
@@ -24,8 +26,18 @@ export async function GET(request: Request) {
       200
     );
     const operatoreId = auth.operatore.id;
+    const operatoreNome = auth.operatore.nome;
+    const ticketScopeRaw = searchParams.get("ticket_scope");
+    const ticketScope: TicketScope = ticketScopeRaw === "team" ? "team" : "mine";
 
-    const [conteggi, notifiche, menzioni, ticketRaw, chat] = await Promise.all([
+    const [
+      conteggiBase,
+      notifiche,
+      menzioni,
+      ticketRaw,
+      chat,
+      ticketNonLette,
+    ] = await Promise.all([
       conteggiNotifiche(operatoreId),
       listNotifications({
         operatoreId,
@@ -33,9 +45,26 @@ export async function GET(request: Request) {
         limit: limite,
       }),
       listNotifications({ operatoreId, categoria: "menzione", limit: 8 }),
-      listNotifications({ operatoreId, categoria: "ticket", limit: 50 }),
+      listNotifications({
+        operatoreId,
+        categoria: "ticket",
+        limit: 50,
+        ticket_scope: ticketScope,
+        operatore_nome: operatoreNome,
+      }),
       listThreadsMessaggi(operatoreId, 50),
+      conteggioTicketNonLetteScoped(operatoreId, operatoreNome, ticketScope),
     ]);
+
+    const conteggi = {
+      ...conteggiBase,
+      ticket: ticketNonLette,
+      totale:
+        conteggiBase.sistema +
+        conteggiBase.menzione +
+        conteggiBase.messaggio +
+        ticketNonLette,
+    };
 
     // Un ticket può avere più notifiche (email, stato, priorità): nel pannello
     // si mostra solo l'aggiornamento più recente per ticket.

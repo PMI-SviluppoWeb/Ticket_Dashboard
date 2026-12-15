@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: 7d5251f
+verificato_al_commit: a13419b
 created: 2026-12-14
 ---
 
@@ -30,7 +30,15 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
   messaggio → apre il thread nel pannello Chat; su menzione/ticket → ticket.
 - **Centro — Menzioni e Ticket**: Menzioni (ultime 8, anche lette, con pallino
   per le non lette) sopra, Ticket sotto (una riga per ticket, l'ultimo
-  aggiornamento).
+  aggiornamento). Il pannello **Ticket** ha lo switch **Miei / Team**:
+  - `Miei` (default) mostra solo le notifiche dei ticket presi in carico
+    dall'operatore loggato (`tickets.operatore_id`, fallback sul nome per i
+    dati storici);
+  - `Team` mostra tutte le notifiche dei ticket non eliminati del team,
+    compresi gli eventuali ticket non ancora assegnati;
+  - in entrambi i casi sono escluse le notifiche generate dalle azioni
+    dell'operatore stesso; il contatore `conteggi.ticket` e il KPI Ticket
+    seguono lo scope selezionato.
 - **Destra — Chat**: elenco delle conversazioni interne (controparte/comunicato,
   ultimo messaggio, non letti) e **+ Nuova chat**. Il thread e il form di nuova
   chat si aprono dentro lo stesso pannello, senza cambio pagina. L'oggetto di
@@ -102,7 +110,7 @@ notifica diventa broadcast (`destinatario_id NULL`).
 
 | Route | Metodi | Note |
 | --- | --- | --- |
-| `/api/notifications/panoramica` | GET | una richiesta per pagina Notifiche: `conteggi`, `notifiche` (filtro `filtro=tutte|non_lette`), `menzioni`, `ticket` (deduplicati), `chat` (riepilogo thread) |
+| `/api/notifications/panoramica` | GET | una richiesta per pagina Notifiche: `conteggi`, `notifiche` (filtro `filtro=tutte|non_lette`), `menzioni`, `ticket` (deduplicati, filtro `ticket_scope=mine|team`, default `mine`), `chat` (riepilogo thread) |
 | `/api/notifications` | GET, PATCH, POST | GET filtra `categoria`, `solo_non_lette`, `ticket_id`, `thread_id`, `includi_inviati`, paginazione; PATCH segna tutte (o per ticket/thread); POST broadcast admin |
 | `/api/notifications/[id]` | PATCH | segna letta una notifica |
 | `/api/messaggi` | POST | invio 1:1 o broadcast (admin) |

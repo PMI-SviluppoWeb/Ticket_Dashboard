@@ -19,6 +19,7 @@ import {
 } from "@/components/icons";
 
 type Filtro = "tutte" | "non_lette";
+type ScopeTicket = "mine" | "team";
 type VistaChat = "lista" | "thread" | "nuova";
 
 interface Conteggi {
@@ -90,6 +91,7 @@ export default function NotifichePage() {
   } = useNotifiche();
 
   const [filtro, setFiltro] = useState<Filtro>("tutte");
+  const [ticketScope, setTicketScope] = useState<ScopeTicket>("mine");
   const [conteggi, setConteggi] = useState<Conteggi>(CONTEGGI_ZERO);
   const [notifiche, setNotifiche] = useState<Notifica[]>([]);
   const [menzioni, setMenzioni] = useState<Notifica[]>([]);
@@ -117,9 +119,10 @@ export default function NotifichePage() {
     setLoading(true);
     setErrore("");
     try {
-      const res = await fetch(`/api/notifications/panoramica?filtro=${filtro}`, {
-        cache: "no-store",
-      });
+      const res = await fetch(
+        `/api/notifications/panoramica?filtro=${filtro}&ticket_scope=${ticketScope}`,
+        { cache: "no-store" }
+      );
       const data = (await res.json()) as Partial<Panorama> & { error?: string };
       if (!res.ok) throw new Error(data.error ?? "Errore nel caricamento.");
       setConteggi(data.conteggi ?? CONTEGGI_ZERO);
@@ -134,7 +137,7 @@ export default function NotifichePage() {
     } finally {
       setLoading(false);
     }
-  }, [filtro]);
+  }, [filtro, ticketScope]);
 
   useEffect(() => {
     void caricaPanorama();
@@ -402,7 +405,7 @@ export default function NotifichePage() {
         />
         <Kpi
           label="Ticket"
-          nota="non letti"
+          nota={ticketScope === "mine" ? "non letti · miei" : "non letti · team"}
           value={conteggi.ticket}
           icona={TicketIcon}
           skin="ok"
@@ -518,10 +521,49 @@ export default function NotifichePage() {
             label="Aggiornamenti ticket"
             className="max-h-[50vh] xl:max-h-none xl:min-h-0 xl:flex-1"
           >
-            <PannelloHeader titolo="Ticket" conteggio={conteggi.ticket} />
+            <PannelloHeader titolo="Ticket" conteggio={conteggi.ticket}>
+              <div
+                className="flex rounded-full bg-crema-scuro p-0.5"
+                role="group"
+                aria-label="Filtro notifiche ticket"
+              >
+                <button
+                  type="button"
+                  aria-pressed={ticketScope === "mine"}
+                  onClick={() => setTicketScope("mine")}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    ticketScope === "mine"
+                      ? "bg-white text-inchiostro shadow-sm"
+                      : "text-caldo-testo hover:text-inchiostro"
+                  }`}
+                >
+                  Miei
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={ticketScope === "team"}
+                  onClick={() => setTicketScope("team")}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    ticketScope === "team"
+                      ? "bg-white text-inchiostro shadow-sm"
+                      : "text-caldo-testo hover:text-inchiostro"
+                  }`}
+                >
+                  Team
+                </button>
+              </div>
+            </PannelloHeader>
             <div className="min-h-0 flex-1 overflow-y-auto">
               {ticketNotifiche.length === 0 ? (
-                <Vuoto icona={TicketIcon} titolo="Nessun aggiornamento" testo="Le nuove email e i cambi di stato dei ticket compaiono qui." />
+                <Vuoto
+                  icona={TicketIcon}
+                  titolo="Nessun aggiornamento"
+                  testo={
+                    ticketScope === "mine"
+                      ? "Le nuove email e i cambi di stato dei tuoi ticket compaiono qui."
+                      : "Le nuove email e i cambi di stato dei ticket del team compaiono qui."
+                  }
+                />
               ) : (
                 <ul>
                   {ticketNotifiche.map((n) => (
