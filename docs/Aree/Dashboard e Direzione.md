@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 1e825fb
+verificato_al_commit: e14a334
 created: 2026-11-25
 ---
 
@@ -52,6 +52,13 @@ Tre viste diverse, spesso confuse tra loro:
 - **Liste ticket** (`components/dashboard/PannelloListaTicket.tsx`): `TicketTable`
   con variante `mini` a sinistra e `compatto` a destra; paginazione separata.
   Prendi in carico a sinistra, rilascia/elimina a destra.
+- **Trascina per prendere in carico**: le righe `mini` non assegnate sono
+  trascinabili (`draggable`, maniglia `GripVerticalIcon`) verso il pannello
+  **I miei ticket**. Durante il trascinamento il pannello mostra l'area di
+  rilascio; al drop parte lo stesso flusso del pulsante Prendi in carico
+  (`aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`), che
+  assegna il ticket all'operatore loggato. Il pulsante resta disponibile per
+  mobile e tastiera.
 - La riga superiore occupa tutta l'altezza rimanente della viewport su desktop
   (`lg:h-[calc(100dvh-17rem)]`, minimo 420px): **Ticket in arrivo** e **I miei
   ticket** riempiono le rispettive colonne (`PannelloListaTicket` con `riempi`),

@@ -1,7 +1,15 @@
+import type { DragEvent } from "react";
 import Link from "next/link";
 import type { TicketListRow } from "@/lib/types";
 import { PriorityBadge, StatusBadge } from "@/components/badges";
-import { TicketIcon, TrashIcon, UserPlusIcon, UserMinusIcon, UserIcon } from "@/components/icons";
+import {
+  GripVerticalIcon,
+  TicketIcon,
+  TrashIcon,
+  UserPlusIcon,
+  UserMinusIcon,
+  UserIcon,
+} from "@/components/icons";
 
 function dataArrivo(t: TicketListRow): string {
   const data = String(t.data_creazione ?? "");
@@ -40,6 +48,13 @@ interface TicketTableProps {
   // stretti della dashboard; "mini" e' la riga essenziale per la colonna
   // stretta "Ticket in arrivo".
   variante?: "tabella" | "compatto" | "mini";
+  // Trascinamento delle righe della coda verso "I miei ticket".
+  canDragTicket?: (ticket: TicketListRow) => boolean;
+  onDragTicketStart?: (
+    ticket: TicketListRow,
+    event: DragEvent<HTMLAnchorElement>
+  ) => void;
+  onDragTicketEnd?: () => void;
 }
 
 export default function TicketTable({
@@ -54,6 +69,9 @@ export default function TicketTable({
   canDelete = false,
   currentOperator = "",
   variante = "tabella",
+  canDragTicket,
+  onDragTicketStart,
+  onDragTicketEnd,
 }: TicketTableProps) {
   const pagine = Math.max(1, Math.ceil(totale / paginaSize));
 
@@ -138,13 +156,32 @@ export default function TicketTable({
         )}
 
         {variante === "mini"
-          ? tickets.map((t) => (
-              <Link
-                key={t.id}
-                href={`/tickets/${t.id}`}
-                className="group mx-2 my-0.5 flex flex-col gap-0.5 rounded-xl border border-transparent px-2.5 py-1.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
-              >
+          ? tickets.map((t) => {
+              const trascinabile = Boolean(canDragTicket?.(t));
+              return (
+                <Link
+                  key={t.id}
+                  href={`/tickets/${t.id}`}
+                  draggable={trascinabile}
+                  onDragStart={
+                    trascinabile
+                      ? (event) => onDragTicketStart?.(t, event)
+                      : undefined
+                  }
+                  onDragEnd={trascinabile ? onDragTicketEnd : undefined}
+                  title={
+                    trascinabile
+                      ? "Trascina su «I miei ticket» per prenderlo in carico"
+                      : undefined
+                  }
+                  className={`group mx-2 my-0.5 flex flex-col gap-0.5 rounded-xl border border-transparent px-2.5 py-1.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
+                    trascinabile ? "cursor-grab active:cursor-grabbing" : ""
+                  }`}
+                >
                 <div className="flex min-w-0 items-center gap-1.5">
+                  {trascinabile && (
+                    <GripVerticalIcon className="h-3 w-3 shrink-0 text-caldo-testo/40 transition group-hover:text-caldo-testo" />
+                  )}
                   <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
                     {t.numero}
                   </span>
@@ -175,8 +212,9 @@ export default function TicketTable({
                   </span>
                   {azioniTicket(t, true)}
                 </div>
-              </Link>
-            ))
+                </Link>
+              );
+            })
           : variante === "compatto"
           ? tickets.map((t) => (
               <Link

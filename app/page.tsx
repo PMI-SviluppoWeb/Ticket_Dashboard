@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
 import Link from "next/link";
 import { useDebounce } from "@/lib/useDebounce";
 import { usePolling } from "@/lib/usePolling";
@@ -38,6 +44,8 @@ export default function Dashboard() {
   const [operatori, setOperatori] = useState<string[]>([]);
   const [showNuovoTicket, setShowNuovoTicket] = useState(false);
   const [erroreAzioni, setErroreAzioni] = useState("");
+  const [ticketTrascinato, setTicketTrascinato] = useState<string | null>(null);
+  const [dropAttivo, setDropAttivo] = useState(false);
 
   // Filtri condivisi dalle due liste. L'operatore non è un filtro: è lo scope
   // del pannello (sinistra = non assegnati, destra = miei).
@@ -310,6 +318,59 @@ export default function Dashboard() {
     [currentOperator, loadDashboard, loadInArrivo, loadMiei]
   );
 
+  const handleDragTicketStart = useCallback(
+    (ticket: TicketListRow, event: DragEvent<HTMLAnchorElement>) => {
+      if (ticket.operatore) {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-ticket-dashboard-id", ticket.id);
+      event.dataTransfer.setData("text/plain", ticket.id);
+      setTicketTrascinato(ticket.id);
+    },
+    []
+  );
+
+  const handleDragTicketEnd = useCallback(() => {
+    setTicketTrascinato(null);
+    setDropAttivo(false);
+  }, []);
+
+  const handleDragOverMiei = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      const tipi = Array.from(event.dataTransfer.types);
+      if (!ticketTrascinato && !tipi.includes("application/x-ticket-dashboard-id")) {
+        return;
+      }
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "move";
+      setDropAttivo(true);
+    },
+    [ticketTrascinato]
+  );
+
+  const handleDragLeaveMiei = useCallback((event: DragEvent<HTMLDivElement>) => {
+    const prossimo = event.relatedTarget as Node | null;
+    if (!event.currentTarget.contains(prossimo)) setDropAttivo(false);
+  }, []);
+
+  const handleDropMiei = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      event.preventDefault();
+      const id =
+        event.dataTransfer.getData("application/x-ticket-dashboard-id") ||
+        event.dataTransfer.getData("text/plain");
+      setDropAttivo(false);
+      setTicketTrascinato(null);
+      if (!id) return;
+      const ticket = inArrivo.find((t) => t.id === id);
+      if (!ticket || ticket.operatore) return;
+      void aggiornaStatoTicket(ticket.id, "IN_CORSO");
+    },
+    [aggiornaStatoTicket, inArrivo]
+  );
+
   const eliminaTicket = useCallback(
     async (id: string) => {
       const conferma = window.confirm(
@@ -441,34 +502,59 @@ export default function Dashboard() {
                 setPaginaInArrivo(1);
               }}
               onRefresh={() => void loadInArrivo(true)}
+              canDragTicket={(ticket) => !ticket.operatore}
+              onDragTicketStart={handleDragTicketStart}
+              onDragTicketEnd={handleDragTicketEnd}
               className="max-h-[70vh] lg:max-h-none"
             />
           </div>
 
           <div className="flex min-w-0 flex-col gap-3 lg:col-span-8 lg:h-[calc(100dvh-17rem)] lg:min-h-[420px]">
             <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
-            <PannelloListaTicket
-              id="miei-ticket"
-              titolo="I miei ticket"
-              icona={UserIcon}
-              tickets={miei}
-              totale={totaleMiei}
-              pagina={paginaMiei}
-              paginaSize={PAGE_SIZE}
-              onPageChange={setPaginaMiei}
-              loading={loadingMiei}
-              error={erroreMiei}
-              variante="compatto"
-              riempi
-              vuotoTitolo="Nessun ticket assegnato a te"
-              vuotoTesto="Prendi in carico un ticket dalla colonna di sinistra."
-              currentOperator={currentOperator}
-              onReleaseTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "NUOVO")}
-              onDeleteTicket={eliminaTicket}
-              canDelete
-              onRefresh={() => void loadMiei(true)}
-              className="max-h-[70vh] lg:max-h-none"
-            />
+            <div
+              className="relative flex flex-col lg:min-h-0 lg:flex-1"
+              onDragOver={handleDragOverMiei}
+              onDragLeave={handleDragLeaveMiei}
+              onDrop={handleDropMiei}
+            >
+              <PannelloListaTicket
+                id="miei-ticket"
+                titolo="I miei ticket"
+                icona={UserIcon}
+                tickets={miei}
+                totale={totaleMiei}
+                pagina={paginaMiei}
+                paginaSize={PAGE_SIZE}
+                onPageChange={setPaginaMiei}
+                loading={loadingMiei}
+                error={erroreMiei}
+                variante="compatto"
+                riempi
+                vuotoTitolo="Nessun ticket assegnato a te"
+                vuotoTesto="Prendi in carico un ticket dalla colonna di sinistra."
+                currentOperator={currentOperator}
+                onReleaseTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "NUOVO")}
+                onDeleteTicket={eliminaTicket}
+                canDelete
+                onRefresh={() => void loadMiei(true)}
+                className="max-h-[70vh] lg:max-h-none"
+              />
+              {ticketTrascinato && (
+                <div
+                  className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-card border-2 border-dashed transition-colors duration-200 ${
+                    dropAttivo
+                      ? "border-lime bg-lime/25"
+                      : "border-lime/60 bg-lime/10"
+                  }`}
+                >
+                  <span className="rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white shadow-glass">
+                    {dropAttivo
+                      ? "Rilascia per prenderlo in carico"
+                      : "Trascina qui per prenderlo in carico"}
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

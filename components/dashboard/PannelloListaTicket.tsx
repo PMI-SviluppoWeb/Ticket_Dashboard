@@ -1,3 +1,4 @@
+import type { DragEvent } from "react";
 import type { TicketListRow } from "@/lib/types";
 import SectionBar from "@/components/SectionBar";
 import TicketTable from "@/components/TicketTable";
@@ -31,6 +32,12 @@ interface Props {
   // da tutto il team.
   vistaTicket?: "arrivo" | "team";
   onCambiaVistaTicket?: (vista: "arrivo" | "team") => void;
+  canDragTicket?: (ticket: TicketListRow) => boolean;
+  onDragTicketStart?: (
+    ticket: TicketListRow,
+    event: DragEvent<HTMLAnchorElement>
+  ) => void;
+  onDragTicketEnd?: () => void;
 }
 
 // Pannello ticket riusabile della nuova dashboard: a sinistra la coda non
@@ -60,6 +67,9 @@ export default function PannelloListaTicket({
   riempi = false,
   vistaTicket,
   onCambiaVistaTicket,
+  canDragTicket,
+  onDragTicketStart,
+  onDragTicketEnd,
 }: Props) {
   return (
     <section
@@ -147,6 +157,9 @@ export default function PannelloListaTicket({
             canDelete={canDelete}
             currentOperator={currentOperator}
             variante={variante}
+            canDragTicket={canDragTicket}
+            onDragTicketStart={onDragTicketStart}
+            onDragTicketEnd={onDragTicketEnd}
           />
         )}
 
