@@ -160,19 +160,20 @@ function PannelloCalendarioDashboard({
         </Link>
       </SectionBar>
 
-      <div className="border-b border-crema-bordo px-4 pb-3 pt-4">
+      <div className="border-b border-crema-bordo px-4 pb-2 pt-3">
         <MiniMese
           riferimento={riferimento}
           oggiChiave={oggiChiave}
           giorniConEventi={giorniConEventi}
           onSeleziona={setRiferimento}
+          compatto
         />
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-caldo-testo">
-            {etichettaData}
+            Eventi · {etichettaData}
           </p>
           {error && (
             <button

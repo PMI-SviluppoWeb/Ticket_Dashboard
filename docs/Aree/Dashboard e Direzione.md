@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: d64109b
+verificato_al_commit: 1e825fb
 created: 2026-11-25
 ---
 
@@ -59,8 +59,11 @@ Tre viste diverse, spesso confuse tra loro:
   cliente, data e ora di arrivo; sommario, priorità/stato, azioni) e la pagina
   carica **20** ticket per volta, così il primo schermo è già pieno.
 - **Calendario** e **Le mie task** stanno nella riga inferiore, affiancati a
-  pari larghezza (`lg:col-span-6`, altezza `lg:h-[34vh]`); su mobile si
-  impilano.
+  pari larghezza (`lg:col-span-6`, altezza `lg:h-[50vh]`, minimo 430px); su
+  mobile si impilano. Nel pannello Calendario il mini-mese usa la variante
+  `compatto` e lascia sempre spazio sotto per **Eventi · giorno selezionato**
+  (lista scorrevole), così i pallini sui giorni corrispondono a eventi
+  effettivamente visibili.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
   L'operatore non è un filtro: è lo scope del pannello.

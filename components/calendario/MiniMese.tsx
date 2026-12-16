@@ -10,6 +10,9 @@ export interface MiniMeseProps {
   oggiChiave: string;
   giorniConEventi: Set<string>;
   onSeleziona: (giorno: Date) => void;
+  // Versione piu' bassa per il pannello della dashboard, dove sotto il mese
+  // devono restare visibili gli eventi del giorno.
+  compatto?: boolean;
 }
 
 // Mini-calendario del pannello: stessa griglia a 42 celle della vista Mese,
@@ -19,6 +22,7 @@ export default function MiniMese({
   oggiChiave,
   giorniConEventi,
   onSeleziona,
+  compatto = false,
 }: MiniMeseProps) {
   const celle = grigliaMese(riferimento);
   const mese = riferimento.getMonth();
@@ -61,11 +65,11 @@ export default function MiniMese({
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-y-0.5">
+      <div className={`grid grid-cols-7 ${compatto ? "gap-y-0" : "gap-y-0.5"}`}>
         {GIORNI.map((g, i) => (
           <span
             key={`${g}-${i}`}
-            className="flex h-5 items-center justify-center text-[9px] font-semibold uppercase text-caldo-testo"
+            className={`flex ${compatto ? "h-4" : "h-5"} items-center justify-center text-[9px] font-semibold uppercase text-caldo-testo`}
             aria-hidden="true"
           >
             {g}
@@ -90,7 +94,9 @@ export default function MiniMese({
                 year: "numeric",
               })}
               aria-pressed={attivo}
-              className={`relative mx-auto flex h-7 w-7 cursor-pointer flex-col items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro ${
+              className={`relative mx-auto flex cursor-pointer flex-col items-center justify-center rounded-full font-semibold tabular-nums transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro ${
+                compatto ? "h-6 w-6 text-[10px]" : "h-7 w-7 text-[11px]"
+              } ${
                 attivo
                   ? "bg-inchiostro text-white"
                   : oggi

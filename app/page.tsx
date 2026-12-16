@@ -473,9 +473,9 @@ export default function Dashboard() {
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <PannelloCalendarioDashboard className="h-[42vh] lg:col-span-6 lg:h-[34vh]" />
+          <PannelloCalendarioDashboard className="h-[56vh] min-h-[400px] lg:col-span-6 lg:h-[50vh] lg:min-h-[430px]" />
           <PannelloTask
-            className="h-[42vh] lg:col-span-6 lg:h-[34vh]"
+            className="h-[56vh] min-h-[400px] lg:col-span-6 lg:h-[50vh] lg:min-h-[430px]"
             task={dashboard?.mie_task ?? []}
             caricamento={caricamentoSintesi}
             isAdmin={isAdmin}
