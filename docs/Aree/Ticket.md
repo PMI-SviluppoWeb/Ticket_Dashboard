@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: d60cacf
+verificato_al_commit: 66810e7
 created: 2026-11-25
 ---
 
@@ -19,8 +19,9 @@ alla chiusura con rapportino.
 | Cosa | Dove |
 | --- | --- |
 | Dettaglio pagina | `app/tickets/[id]/page.tsx` → `components/TicketPage.tsx` |
-| Header sticky | `components/ticket/TicketHeader.tsx` |
-| Command bar sticky | `components/ticket/TicketCommandBar.tsx` |
+| Info cliente (popup) | `components/ticket/InfoClienteModal.tsx` |
+| Header unico e azioni | `components/ticket/TicketHeader.tsx` |
+| Barra comandi sticky | `components/ticket/TicketCommandBar.tsx` |
 | Conversazione | `components/ticket/TicketConversazione.tsx` |
 | Timeline attività | `components/ticket/TicketAttivita.tsx` |
 | Chiusura (ticket chiusi) | `components/ticket/TicketChiusura.tsx` |
@@ -31,50 +32,40 @@ alla chiusura con rapportino.
 
 ## Layout del dettaglio
 
-Il dettaglio è diviso in **header sticky + colonna principale + rail**:
+La pagina usa **tutta la larghezza disponibile** (nessun `max-w` centrale) con
+gutter ridotti, e si legge in un'unica colonna:
 
-- **Header**: numero, titolo, stato, priorità, SLA, azioni (`Rispondi`,
-  `Chiudi ticket`, `Riapri ticket`, **Elimina** con conferma, menu `⋯` con
-  dettagli sistema). La modifica di **stato / priorità / operatore** sta qui,
-  con un solo `Salva`.
-- **Layout (reference 2026-12)**: griglia unica a 12 colonne su desktop e una
-  colonna su mobile. In alto **Info Cliente** (sinistra) e **Gestore Tempo**
-  (destra); sotto **Conversazione** (8/12) e **Nuovo Messaggio** (4/12); poi a
-  tutta larghezza **Note Tecniche / Lavoro Svolto** e **Cronologia del Ticket**;
-  in fondo l'**Assistente AI** chiuso di default. Il vecchio `Registro Email`
-  resta disponibile in fondo, chiuso di default.
-- **Info Cliente**: chiusa di default; si apre dal titolo della card. Contiene
-  contatti modificabili, stato collegamento Arca (colorato in attenzione se non
-  collegato), `Apri scheda cliente` e `Dati ERP`.
-- **Gestore Tempo**: chiusa di default; nell'header compatto mostra già il
-  pulsante **Avvia timer** (o **Ferma** con cronometro live se in corso) anche a
-  sezione chiusa. Aperta contiene timer, inizio lavoro e durata apertura; per i
-  ticket chiusi al suo posto compare la card **Chiusura**.
-- **Nuovo Messaggio** (`components/ticket/TicketComposer.tsx`): card dedicata
-  nella colonna destra con due modalità: **Email al cliente** (default, invio
-  reale via SMTP/Gmail API, casella `Da:`, allegati/copia-incolla) e **Nota
-  interna** (menzioni). Sui ticket chiusi mostra un avviso e non invia.
-- **Conversazione**: la **Richiesta originale** è un blocco selezionabile
-  (chiuso di default se ci sono altri messaggi, aperto se è l'unico). Sopra la
-  timeline compare in evidenza, in colore blu distinto dalle email/note
-  dell'operatore (scuro), l'**Ultimo messaggio dal cliente**. La timeline è
-  ordinata dal più recente, mostra email ricevute, email inviate (`email_log`,
-  cliccabili per il corpo completo) e note interne; sono presenti il contatore
-  delle conversazioni, la paginazione (Prec/Succ, 1/3/5 per pagina) e il
-  selettore `Vai a` per aprire una singola conversazione. Allegati scaricabili
-  dal ticket. Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
-- **Note Tecniche / Lavoro Svolto**: card a tutta larghezza con due segmenti:
-  *Interne* (nota libera) e *Tecniche* (form + elenco + allegati); il form si
-  apre solo su richiesta.
-- **Cronologia del Ticket**: timeline degli eventi a tutta larghezza in fondo.
-- **Command bar sticky**: compare quando l'header esce dallo schermo; sub-nav
-  (Cliente, Conversazione, Nuovo messaggio, Note tecniche, Cronologia) e azioni
-  rapide (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`).
-
-**Ticket chiuso**: header in sola lettura con `Riapri ticket`; il rail mostra
-la card **Chiusura** (data, tempo effettivo, rapportino e stato invio Arca) al
-posto di Lavorazione; composer, form note ed email restano disponibili solo in
-lettura o nascosti. I contatti si possono ancora correggere.
+1. **Blocco superiore unico** (`TicketHeader`): breadcrumb/numerazione e badge
+   (stato, priorità, SLA); titolo; **cliente cliccabile** che apre il popup
+   `InfoClienteModal` (referente, email, telefono, stato Arca, link alla scheda
+   cliente, Dati ERP); comandi rapidi (`Prendi in carico`, `Rispondi`, `Ignora
+   mittente`, `Chiudi ticket`/`Riapri ticket`, `Elimina`, menu `⋯` dettagli
+   sistema); riga di lavorazione compatta con **Stato**, **Priorità**,
+   **Operatore** e **Salva**. Sui ticket chiusi la riga di lavorazione sparisce
+   e resta `Riapri ticket`; `Rispondi` non viene mostrato.
+2. **Nuovo Messaggio** (`TicketComposer`) a tutta larghezza: modalità *Email al
+   cliente* (default, invio reale via SMTP/Gmail API, casella `Da:`,
+   allegati/copia-incolla) o *Nota interna* (menzioni). Sui ticket chiusi mostra
+   l'avviso e non invia.
+3. **Conversazione** (`TicketConversazione`) a tutta larghezza sotto il
+   composer: richiesta originale, ultimo messaggio dal cliente in evidenza,
+   timeline di email ricevute/inviate e note interne, allegati scaricabili,
+   paginazione e selettore `Vai a`. Le email inviate restano cliccabili
+   (`EmailInviataModal`). Sotto la conversazione:
+   - **Gestore Tempo** (`TimerBersaglio`, date di lavorazione) oppure
+     **Chiusura** (`TicketChiusura`) sui ticket chiusi;
+   - **Note Tecniche / Lavoro Svolto** con segmenti *Interne* e *Tecniche*;
+   - **Cronologia del Ticket** (`TicketAttivita`);
+   - **Registro Email**;
+   - **Assistente AI** (`AssistenteTicket`, chiuso di default).
+- La **Command bar sticky** (`TicketCommandBar`) compare quando il blocco
+  superiore esce dallo schermo e resta a tutta larghezza: comandi rapidi
+  (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`) e ancore a *Nuovo
+  messaggio*, *Conversazione*, *Note tecniche*, *Cronologia*.
+- **Ticket chiuso**: header in sola lettura con `Riapri ticket`; composer
+  bloccato; la card **Chiusura** mostra data, tempo effettivo, rapportino e
+  stato invio Arca al posto del Gestore Tempo. I contatti si possono ancora
+  correggere dal popup cliente.
 
 ## Salvataggi
 

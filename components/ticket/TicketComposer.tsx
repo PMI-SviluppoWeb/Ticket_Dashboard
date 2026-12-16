@@ -251,13 +251,13 @@ export default function TicketComposer({
             onPaste={(e) => {
               if (incollaAllegati(e.clipboardData)) e.preventDefault();
             }}
-            rows={5}
+            rows={3}
             placeholder={
               modalita === "email"
                 ? "Scrivi la risposta al cliente..."
                 : "Scrivi una nota interna..."
             }
-            className="min-h-[120px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
+            className="min-h-[76px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
           />
 
           <div className="border-t border-crema-bordo/70 px-4 py-2.5">

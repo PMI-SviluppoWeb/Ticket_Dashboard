@@ -74,7 +74,7 @@ export default function TicketCommandBar({
   return (
     <div className="sticky top-0 z-30 h-0 print:hidden" aria-hidden={!visible}>
       <div
-        className={`mx-auto max-w-[1500px] px-1 pt-1 transition-all duration-300 ${
+        className={`w-full px-1 pt-1 transition-all duration-300 ${
           visible
             ? "visible translate-y-0 opacity-100"
             : "invisible pointer-events-none -translate-y-[130%] opacity-0"
@@ -114,7 +114,7 @@ export default function TicketCommandBar({
                   <span className="hidden sm:inline">Prendi</span>
                 </button>
               )}
-              {emailInviabile && (
+              {!isClosed && emailInviabile && (
                 <button
                   type="button"
                   onClick={onRispondi}

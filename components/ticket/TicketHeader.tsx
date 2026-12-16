@@ -14,9 +14,11 @@ import {
   BanIcon,
   CalendarIcon,
   CheckCircleIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
   MailIcon,
   MoreHorizontalIcon,
+  PlusIcon,
   TicketIcon,
   TrashIcon,
   UserIcon,
@@ -38,7 +40,7 @@ const STATUS_OPTIONS: StatoTicket[] = ["NUOVO", "IN_CORSO", "RISOLTO", "CHIUSO"]
 const PRIORITY_OPTIONS: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
 
 const SELECT_CLASS =
-  "mt-1 w-full cursor-pointer rounded-full border border-white/70 bg-white/80 px-3 py-2 text-xs font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:bg-white focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+  "mt-1 w-full cursor-pointer rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:bg-white focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
 function iniziali(nome: string): string {
   const parti = nome.trim().split(/\s+/).slice(0, 2);
@@ -68,6 +70,7 @@ interface TicketHeaderProps {
   confirmChiudi: boolean;
   confirmElimina: boolean;
   onBack: () => void;
+  onApriCliente: () => void;
   onStato: (v: StatoTicket) => void;
   onPriorita: (v: Priorita) => void;
   onOperatore: (v: string) => void;
@@ -109,7 +112,7 @@ function Bottone({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
     >
       {children}
     </button>
@@ -133,6 +136,7 @@ export default function TicketHeader({
   confirmChiudi,
   confirmElimina,
   onBack,
+  onApriCliente,
   onStato,
   onPriorita,
   onOperatore,
@@ -186,7 +190,7 @@ export default function TicketHeader({
       </div>
 
       {/* Riga 1: percorso + badge */}
-      <div className="relative flex flex-wrap items-center gap-2 px-5 py-3 text-xs">
+      <div className="relative flex flex-wrap items-center gap-2 px-5 py-2.5 text-xs">
         <button
           type="button"
           onClick={onBack}
@@ -206,16 +210,16 @@ export default function TicketHeader({
         </button>
 
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
-          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${STATUS_STYLES[ticket.stato]}`}>
+          <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_STYLES[ticket.stato]}`}>
             <span className={`h-1.5 w-1.5 rounded-full ${STATI_DOT[ticket.stato]}`} />
             {STATUS_LABELS[ticket.stato]}
           </span>
-          <span className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold ${PRIORITY_STYLES[ticket.priorita]}`}>
+          <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${PRIORITY_STYLES[ticket.priorita]}`}>
             {PRIORITY_LABELS[ticket.priorita]}
           </span>
           {ticket.sla_evidenza && (
             <span
-              className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
                 ticket.sla_evidenza === "scaduto"
                   ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
                   : "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
@@ -227,20 +231,28 @@ export default function TicketHeader({
         </div>
       </div>
 
-      {/* Riga 2: titolo + cliente + azioni */}
-      <div className="relative flex flex-col gap-4 px-5 pb-4 md:flex-row md:items-start md:justify-between">
+      {/* Riga 2: titolo + cliente (clic per popup) + meta e azioni rapide */}
+      <div className="relative flex flex-col gap-3 px-5 pb-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)]">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)]">
             {iniziali(ticket.cliente)}
           </span>
           <div className="min-w-0">
-            <h1 className="break-words font-display text-2xl font-semibold leading-tight tracking-tight text-inchiostro sm:text-3xl">
+            <h1 className="break-words font-display text-xl font-semibold leading-tight tracking-tight text-inchiostro sm:text-2xl xl:text-[26px]">
               {ticket.sommario_problema}
             </h1>
-            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-caldo-testo">
-              <span className="inline-flex items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 font-semibold text-lime-testo ring-1 ring-lime/40">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[11px] text-caldo-testo">
+              <button
+                type="button"
+                onClick={onApriCliente}
+                aria-haspopup="dialog"
+                title="Clicca per aprire i dati del cliente"
+                className="group inline-flex cursor-pointer items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 font-semibold text-lime-testo ring-1 ring-lime/40 transition-colors duration-200 hover:bg-lime/45 hover:ring-lime-scuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+              >
+                <UserIcon className="h-3 w-3" />
                 {ticket.cliente}
-              </span>
+                <ChevronDownIcon className="h-3 w-3 opacity-60 transition-transform duration-200 group-hover:translate-y-0.5" />
+              </button>
               {statoArca === "collegato" && (
                 <span className="inline-flex items-center gap-1 rounded-full border border-stato-ok-bordo bg-stato-ok-bg px-2.5 py-1 font-semibold text-stato-ok-testo">
                   Arca{codiceArca ? ` ${codiceArca}` : ""}
@@ -288,7 +300,7 @@ export default function TicketHeader({
               Prendi in carico
             </Bottone>
           )}
-          {emailInviabile && (
+          {!isClosed && emailInviabile && (
             <Bottone onClick={onRispondi}>
               <MailIcon className="h-3.5 w-3.5" />
               Rispondi
@@ -296,7 +308,7 @@ export default function TicketHeader({
           )}
           {emailInviabile &&
             (mittenteIgnorato ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-stato-neutro-bordo bg-stato-neutro-bg px-3.5 py-2 text-xs font-semibold text-stato-neutro-testo">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-stato-neutro-bordo bg-stato-neutro-bg px-3 py-1.5 text-[11px] font-semibold text-stato-neutro-testo">
                 <CheckCircleIcon className="h-3.5 w-3.5" />
                 Mittente ignorato
               </span>
@@ -330,14 +342,14 @@ export default function TicketHeader({
                   type="button"
                   onClick={onConfermaChiudi}
                   disabled={saving}
-                  className="cursor-pointer rounded-full bg-inchiostro px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:opacity-50"
+                  className="cursor-pointer rounded-full bg-inchiostro px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo disabled:opacity-50"
                 >
                   {saving ? "Chiusura…" : "Conferma chiusura"}
                 </button>
                 <button
                   type="button"
                   onClick={onAnnullaChiudi}
-                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-2 text-xs font-medium text-caldo-testo hover:bg-white"
+                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-medium text-caldo-testo hover:bg-white"
                 >
                   Annulla
                 </button>
@@ -345,7 +357,12 @@ export default function TicketHeader({
             ) : (
               <Bottone onClick={onRichiediChiudi}>Chiudi ticket</Bottone>
             ))}
-          {isClosed && <Bottone onClick={onRiapri}>Riapri ticket</Bottone>}
+          {isClosed && (
+            <Bottone tono="primario" onClick={onRiapri}>
+              <PlusIcon className="h-3.5 w-3.5" />
+              Riapri ticket
+            </Bottone>
+          )}
 
           {/* Eliminazione definitiva: azione distruttiva, sempre in evidenza
               con conferma in due passi. Prima era nascosta nel menu "⋯". */}
@@ -402,7 +419,7 @@ export default function TicketHeader({
 
       {/* Riga 3: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
       {!isClosed && (
-        <div className="relative grid grid-cols-2 gap-2 rounded-b-card border-t border-white/60 bg-white/40 px-5 py-3 lg:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="relative grid grid-cols-2 items-end gap-2.5 rounded-b-card border-t border-white/60 bg-white/45 px-5 py-2.5 lg:grid-cols-[minmax(125px,1fr)_minmax(125px,1fr)_minmax(180px,1.35fr)_auto]">
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
             Stato
             <select
@@ -451,7 +468,7 @@ export default function TicketHeader({
                 ))}
               </select>
             ) : (
-              <span className="mt-1 flex h-[34px] items-center justify-between gap-2 rounded-full border border-white/70 bg-white/70 px-3 text-xs font-semibold text-inchiostro">
+              <span className="mt-1 flex h-[30px] items-center justify-between gap-2 rounded-full border border-white/70 bg-white/70 px-3 text-[11px] font-semibold text-inchiostro">
                 <span className="truncate">
                   {assegnatoATe ? "Assegnato a te" : ticket.operatore || "Non assegnato"}
                 </span>
@@ -472,7 +489,7 @@ export default function TicketHeader({
             type="button"
             onClick={onSalvaLavorazione}
             disabled={saving}
-            className="col-span-2 mt-auto inline-flex h-[34px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-inchiostro px-5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50 lg:col-span-1"
+            className="col-span-2 inline-flex h-[30px] cursor-pointer items-center justify-center gap-1.5 rounded-full bg-inchiostro px-5 text-[11px] font-semibold text-white transition hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50 lg:col-span-1"
           >
             {saving ? "Salvo…" : saved ? "Salvato" : "Salva"}
           </button>

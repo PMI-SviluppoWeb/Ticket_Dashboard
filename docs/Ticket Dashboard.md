@@ -19,6 +19,7 @@ agenti AI.
 > - **Una funzione specifica**: scegli l'area qui sotto
 > - **Un percorso completo**: [[Flussi/Email a ticket|Email a ticket]], [[Flussi/Chiusura e rapportino|Chiusura e rapportino]], [[Flussi/Proposta agente a progetto|Proposta agente a progetto]]
 > - **Cercare un file o una route**: [[Riferimenti/Pagine|Pagine]], [[Riferimenti/API|API]], [[Modello dati/Tabelle|Tabelle]]
+> - **Formare un operatore**: [[Guida operatori|Guida operatori]] — manuale pratico con schermate (HTML e PDF)
 
 ## Aree dell'app
 

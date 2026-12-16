@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import type {
   CasellaVisibile,
   CollegamentoClienteArca,
@@ -22,7 +21,6 @@ import TicketAttivita from "./ticket/TicketAttivita";
 import Modal from "@/components/ui/Modal";
 import MenzionePicker from "@/components/MenzionePicker";
 import {
-  ArrowRightIcon,
   AlertCircleIcon,
   CheckCircleIcon,
   ChevronDownIcon,
@@ -31,7 +29,6 @@ import {
   BookIcon,
   MailIcon,
   ClockIcon,
-  FolderIcon,
   XIcon,
   SendIcon,
   SparklesIcon,
@@ -39,6 +36,7 @@ import {
 import TimerBersaglio from "@/components/TimerBersaglio";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
 import EmailInviataModal from "@/components/ticket/EmailInviataModal";
+import InfoClienteModal from "@/components/ticket/InfoClienteModal";
 import TicketComposer from "@/components/ticket/TicketComposer";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
@@ -67,19 +65,9 @@ interface TicketPageProps {
   onDeleted: () => void;
 }
 
-function getInitials(name: string): string {
-  return name
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-}
-
 const SUBNAV = [
-  { id: "cliente", label: "Cliente" },
-  { id: "conversazione", label: "Conversazione" },
   { id: "email", label: "Nuovo messaggio" },
+  { id: "conversazione", label: "Conversazione" },
   { id: "note", label: "Note tecniche" },
   { id: "attivita", label: "Cronologia" },
 ] as const;
@@ -172,7 +160,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   // Nuovo layout: sezioni richiudibili e segmento delle note.
   const [aiAperta, setAiAperta] = useState(false);
   const [tempoAperto, setTempoAperto] = useState(false);
-  const [clienteAperto, setClienteAperto] = useState(false);
+  const [mostraInfoCliente, setMostraInfoCliente] = useState(false);
   const [attivitaAperto, setAttivitaAperto] = useState(true);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
@@ -438,7 +426,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setNoteSegmento("tecniche");
     setAiAperta(false);
     setTempoAperto(false);
-    setClienteAperto(false);
+    setMostraInfoCliente(false);
     setShowEmailForm(false);
     setIgnorandoMittente(false);
     setMittenteIgnoratoMsg("");
@@ -847,8 +835,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   if (loading && !ticket) {
     return (
-      <main className="flex-1 overflow-y-auto px-6 py-6">
-        <div className="mx-auto max-w-[1500px] space-y-4">
+      <main className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-5">
+        <div className="w-full space-y-4">
           <div className="skeleton h-40 rounded-card border border-white/70" />
           <div className="skeleton h-14 rounded-card border border-white/70" />
           <div className="grid gap-4 xl:grid-cols-12">
@@ -891,13 +879,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         : schedaCliente
           ? "locale"
           : "non_collegato";
-  const pannelloClienteNonCollegato =
-    schedaStato !== "carica" && statoArcaCliente !== "collegato";
 
   return (
     <div className="flex h-full flex-col">
-      <main className="flex-1 overflow-y-auto px-6 py-6 print:h-auto print:overflow-visible lg:px-8">
-        <div className="mx-auto max-w-[1500px] space-y-4">
+      <main className="flex-1 overflow-y-auto px-4 py-4 print:h-auto print:overflow-visible sm:px-6 lg:px-8 lg:py-5">
+        <div className="w-full space-y-4">
           <TicketCommandBar
             ticket={ticket}
             isClosed={isClosed}
@@ -959,6 +945,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             confirmChiudi={confirmClose}
             confirmElimina={confirmDelete}
             onBack={onBack}
+            onApriCliente={() => setMostraInfoCliente(true)}
             onStato={setSelectedStato}
             onPriorita={setSelectedPriorita}
             onOperatore={setSelectedOperatore}
@@ -979,37 +966,110 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           />
           </div>
 
-          <div className="grid w-full grid-cols-1 items-start gap-4 xl:grid-cols-12">
-            {/* I due contenitori storici diventano `contents`: le sezioni
-                sotto sono figli diretti della griglia e vengono riordinate
-                con order/col-span come nella reference. */}
-            <div className="contents">
-              <div
-                id="conversazione"
-                className="order-3 scroll-mt-28 xl:col-span-8"
-              >
-                <TicketConversazione
-                  ticket={ticket}
-                  isClosed={isClosed}
-                  emailInviabile={emailInviabile}
-                  emailLog={emailLog}
-                  operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
-                  operatoreCorrenteId={sessione?.id ?? null}
-                  caselleInvio={caselleInvio}
-                  casellaInvioId={casellaInvioId}
-                  onCambiaCasellaInvio={setCasellaInvioId}
-                  onInviaEmail={inviaEmailCliente}
-                  onInviaInterno={inviaMessaggioInterno}
-                  onApriEmail={setEmailSelezionata}
-                  mostraComposer={false}
-                />
-              </div>
+          <div ref={composerRef} id="email" className="w-full scroll-mt-28">
+            <TicketComposer
+              ticket={ticket}
+              isClosed={isClosed}
+              emailInviabile={emailInviabile}
+              operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+              operatoreCorrenteId={sessione?.id ?? null}
+              caselleInvio={caselleInvio}
+              casellaInvioId={casellaInvioId}
+              onCambiaCasellaInvio={setCasellaInvioId}
+              onInviaEmail={inviaEmailCliente}
+              onInviaInterno={inviaMessaggioInterno}
+            />
+          </div>
 
-              {/* Note interne + note tecniche in un'unica card */}
-              <section
-                id="note"
-                className="order-5 scroll-mt-28 rounded-panel border border-crema-contorno bg-white xl:col-span-12"
+          <div id="conversazione" className="w-full scroll-mt-28">
+            <TicketConversazione
+              ticket={ticket}
+              isClosed={isClosed}
+              emailInviabile={emailInviabile}
+              emailLog={emailLog}
+              operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+              operatoreCorrenteId={sessione?.id ?? null}
+              caselleInvio={caselleInvio}
+              casellaInvioId={casellaInvioId}
+              onCambiaCasellaInvio={setCasellaInvioId}
+              onInviaEmail={inviaEmailCliente}
+              onInviaInterno={inviaMessaggioInterno}
+              onApriEmail={setEmailSelezionata}
+              mostraComposer={false}
+            />
+          </div>
+
+          <div className="w-full">
+            {isClosed ? (
+              <TicketChiusura
+                ticket={ticket}
+                rapportino={rapportino}
+                rapportinoLoading={rapportinoLoading}
+                generando={generandoRapportino}
+                onGenera={generaRapportino}
+                tempoEffettivo={tempoEffettivo}
+                onTempo={setTempoEffettivo}
+                savingTempo={saving}
+                onSalvaTempo={saveTempoEffettivo}
+              />
+            ) : (
+              <Sezione
+                id="tempo"
+                titolo="Gestore Tempo"
+                sottotitolo="Cronometro e date di lavorazione"
+                icona={<ClockIcon className="h-4 w-4" />}
+                aperta={tempoAperto}
+                onToggle={() => setTempoAperto((v) => !v)}
+                azioni={
+                  !tempoAperto ? (
+                    <TimerBersaglio
+                      ticket_id={ticket.id}
+                      etichetta={`ticket ${ticket.numero}`}
+                      compatto
+                      conTesto
+                      minutiRegistrati={0}
+                    />
+                  ) : undefined
+                }
               >
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-xs">
+                  <TimerBersaglio
+                    ticket_id={ticket.id}
+                    etichetta={`ticket ${ticket.numero}`}
+                  />
+                  {ticket.data_inizio_lavoro && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-caldo-testo">Inizio lavoro</span>
+                      <span className="tabular font-semibold text-inchiostro">
+                        {ticket.data_inizio_lavoro}
+                      </span>
+                    </div>
+                  )}
+                  {ticket.tempo_stimato_minuti !== null &&
+                    ticket.tempo_stimato_minuti !== undefined && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-caldo-testo">Durata apertura</span>
+                        <span className="tabular font-semibold text-inchiostro">
+                          {Math.floor(ticket.tempo_stimato_minuti / 60)}h{" "}
+                          {ticket.tempo_stimato_minuti % 60}m
+                        </span>
+                      </div>
+                    )}
+                  {!ticket.data_inizio_lavoro && !isClosed && (
+                    <p className="text-[11px] italic text-caldo-testo">
+                      Il timer parte quando il ticket viene preso in carico.
+                    </p>
+                  )}
+                </div>
+              </Sezione>
+            )}
+          </div>
+
+          {/* Note interne + note tecniche in un'unica card */}
+          <section
+            id="note"
+            className="w-full scroll-mt-28 rounded-panel border border-crema-contorno bg-white"
+          >
                 <div className="flex flex-wrap items-center gap-2 border-b border-crema-bordo px-5 py-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
                     <BookIcon className="h-4 w-4" />
@@ -1443,309 +1503,24 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                     </div>
                   )}
                 </div>
-              </section>
+          </section>
 
-              <Sezione
-                id="attivita"
-                titolo="Cronologia del Ticket"
-                sottotitolo="Storico completo delle attività e dei cambi di stato"
-                icona={<ClockIcon className="h-4 w-4" />}
-                aperta={attivitaAperto}
-                onToggle={() => setAttivitaAperto((v) => !v)}
-                className="order-6 scroll-mt-28 xl:col-span-12"
-              >
-                <TicketAttivita ticket={ticket} emailLog={emailLog} />
-              </Sezione>
-            </div>
-
-            {/* Colonna destra: composer + registro email; anche questa
-                diventa `contents` per partecipare alla griglia unica. */}
-            <div className="contents">
-              <div
-                ref={composerRef}
-                id="email"
-                className="order-4 scroll-mt-28 xl:col-span-4"
-              >
-                <TicketComposer
-                  ticket={ticket}
-                  isClosed={isClosed}
-                  emailInviabile={emailInviabile}
-                  operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
-                  operatoreCorrenteId={sessione?.id ?? null}
-                  caselleInvio={caselleInvio}
-                  casellaInvioId={casellaInvioId}
-                  onCambiaCasellaInvio={setCasellaInvioId}
-                  onInviaEmail={inviaEmailCliente}
-                  onInviaInterno={inviaMessaggioInterno}
-                />
-              </div>
-
-              <div className="order-2 xl:col-span-6">
-              {isClosed ? (
-                <TicketChiusura
-                  ticket={ticket}
-                  rapportino={rapportino}
-                  rapportinoLoading={rapportinoLoading}
-                  generando={generandoRapportino}
-                  onGenera={generaRapportino}
-                  tempoEffettivo={tempoEffettivo}
-                  onTempo={setTempoEffettivo}
-                  savingTempo={saving}
-                  onSalvaTempo={saveTempoEffettivo}
-                />
-              ) : (
-                <Sezione
-                  id="tempo"
-                  titolo="Gestore Tempo"
-                  sottotitolo="Cronometro e date di lavorazione"
-                  icona={<ClockIcon className="h-4 w-4" />}
-                  aperta={tempoAperto}
-                  onToggle={() => setTempoAperto((v) => !v)}
-                  azioni={
-                    !tempoAperto ? (
-                      <TimerBersaglio
-                        ticket_id={ticket.id}
-                        etichetta={`ticket ${ticket.numero}`}
-                        compatto
-                        conTesto
-                        minutiRegistrati={0}
-                      />
-                    ) : undefined
-                  }
-                >
-                  <div className="space-y-3 text-xs">
-                    <TimerBersaglio
-                      ticket_id={ticket.id}
-                      etichetta={`ticket ${ticket.numero}`}
-                    />
-                    {ticket.data_inizio_lavoro && (
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="text-caldo-testo">Inizio lavoro</span>
-                        <span className="tabular font-semibold text-inchiostro">
-                          {ticket.data_inizio_lavoro}
-                        </span>
-                      </div>
-                    )}
-                    {ticket.tempo_stimato_minuti !== null &&
-                      ticket.tempo_stimato_minuti !== undefined && (
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-caldo-testo">Durata apertura</span>
-                          <span className="tabular font-semibold text-inchiostro">
-                            {Math.floor(ticket.tempo_stimato_minuti / 60)}h{" "}
-                            {ticket.tempo_stimato_minuti % 60}m
-                          </span>
-                        </div>
-                      )}
-                    {!ticket.data_inizio_lavoro && !isClosed && (
-                      <p className="text-[11px] italic text-caldo-testo">
-                        Il timer parte quando il ticket viene preso in carico.
-                      </p>
-                    )}
-                  </div>
-                </Sezione>
-              )}
-              </div>
-
-              <div
-                id="cliente"
-                className="order-1 scroll-mt-28 xl:col-span-6"
-              >
-              <Sezione
-                id="cliente"
-                titolo="Info Cliente"
-                sottotitolo={ticket.cliente}
-                icona={<FolderIcon className="h-4 w-4" />}
-                aperta={clienteAperto}
-                onToggle={() => setClienteAperto((v) => !v)}
-                tono={pannelloClienteNonCollegato ? "attenzione" : "neutro"}
-              >
-                <div className="space-y-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-stato-info-bg text-xs font-bold text-stato-info-testo">
-                      {getInitials(ticket.cliente)}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-inchiostro">
-                        {ticket.cliente}
-                      </p>
-                      <p className="truncate text-[11px] text-caldo-testo">
-                        {ticket.contatto || "Referente non specificato"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div
-                    className={`rounded-control border p-2.5 text-[11px] leading-relaxed ${
-                      statoArcaCliente === "collegato"
-                        ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
-                        : statoArcaCliente === "carica"
-                          ? "border-crema-contorno bg-white/70 text-caldo-testo"
-                          : "border-stato-attesa-bordo bg-stato-attesa-bg/70 text-stato-attesa-testo"
-                    }`}
-                  >
-                    {statoArcaCliente === "carica" ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
-                        Verifico collegamento Arca...
-                      </span>
-                    ) : statoArcaCliente === "collegato" && schedaCliente ? (
-                      <p>
-                        <strong>Collegato ad Arca:</strong> {schedaCliente.ragione_sociale}{" "}
-                        <span className="tabular font-semibold">
-                          ({schedaCliente.arca_cd_cf})
-                        </span>
-                      </p>
-                    ) : statoArcaCliente === "locale" && schedaCliente ? (
-                      <p>
-                        <strong>Cliente locale:</strong> {schedaCliente.ragione_sociale} —
-                        non presente nell&apos;anagrafica Arca.
-                      </p>
-                    ) : (
-                      <p>
-                        <strong>Non collegato ad un&apos;anagrafica Arca.</strong> Collega il
-                        ticket scegliendo un&apos;anagrafica esistente.
-                      </p>
-                    )}
-                    {statoArcaCliente !== "carica" && (
-                      <button
-                        type="button"
-                        onClick={() => setMostraCollegaCliente(true)}
-                        className="mt-2 inline-flex cursor-pointer items-center gap-1 rounded-full border border-current/40 bg-white/70 px-2.5 py-1 text-[10px] font-semibold text-inchiostro transition hover:bg-white"
-                      >
-                        {statoArcaCliente === "collegato"
-                          ? "Cambia anagrafica"
-                          : "Collega ad anagrafica Arca"}
-                      </button>
-                    )}
-                  </div>
-
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
-                    Referente
-                    <input
-                      value={contatto}
-                      onChange={(e) => setContatto(e.target.value)}
-                      placeholder="Nome del referente"
-                      className="mt-1 w-full rounded-control border border-crema-contorno bg-white px-3 py-2 text-xs font-medium normal-case tracking-normal text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-                    />
-                  </label>
-
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
-                    Email
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="nome@cliente.it"
-                      className="mt-1 w-full rounded-control border border-crema-contorno bg-white px-3 py-2 text-xs font-medium normal-case tracking-normal text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-                    />
-                  </label>
-
-                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
-                    Telefono
-                    <input
-                      type="tel"
-                      value={telefono}
-                      onChange={(e) => setTelefono(e.target.value)}
-                      placeholder="+39 000 0000000"
-                      className="tabular mt-1 w-full rounded-control border border-crema-contorno bg-white px-3 py-2 text-xs font-medium normal-case tracking-normal text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-                    />
-                  </label>
-
-                  {!emailInviabile && (
-                    <p className="text-[11px] leading-relaxed text-stato-attesa-testo">
-                      Nessun indirizzo email: aggiungilo per poter rispondere al cliente
-                      dalla pagina ticket.
-                    </p>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={handleSalvaContatti}
-                    disabled={saving}
-                    className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-control border border-crema-contorno bg-white px-4 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {saving ? "Salvataggio..." : saved ? "Salvato!" : "Salva contatti"}
-                  </button>
-
-                  {schedaCliente && (
-                    <Link
-                      href={`/clienti/${schedaCliente.id}`}
-                      className="flex w-full items-center justify-center gap-2 rounded-full border border-white/70 bg-white/70 px-4 py-2 text-xs font-semibold text-inchiostro transition-colors duration-200 hover:bg-white"
-                    >
-                      Apri scheda cliente
-                      <ArrowRightIcon className="h-3.5 w-3.5" />
-                    </Link>
-                  )}
-
-                  <details className="rounded-control border border-crema-contorno bg-white">
-                    <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[11px] font-semibold text-caldo-testo [&::-webkit-details-marker]:hidden">
-                      <FolderIcon className="h-3.5 w-3.5" />
-                      Dati ERP
-                      {schedaStato === "carica" && (
-                        <span className="ml-auto h-3 w-3 animate-spin rounded-full border-2 border-crema-contorno border-t-inchiostro" />
-                      )}
-                      {schedaStato === "assente" && (
-                        <span className="ml-auto text-[10px] font-normal">non disponibili</span>
-                      )}
-                    </summary>
-                    <div className="space-y-1.5 border-t border-crema-bordo px-3 py-2.5">
-                      {schedaStato === "ok" && schedaCliente ? (
-                        <>
-                          {[
-                            { k: "Ragione sociale", v: schedaCliente.ragione_sociale },
-                            { k: "Codice Arca", v: schedaCliente.arca_cd_cf },
-                            { k: "Referente", v: schedaCliente.nome_contatto },
-                            { k: "Email", v: schedaCliente.email },
-                            { k: "Telefono", v: schedaCliente.telefono },
-                            { k: "Indirizzo", v: schedaCliente.indirizzo },
-                            {
-                              k: "Città",
-                              v: [
-                                schedaCliente.citta,
-                                schedaCliente.provincia,
-                                schedaCliente.cap,
-                              ]
-                                .filter(Boolean)
-                                .join(" "),
-                            },
-                            { k: "P. IVA", v: schedaCliente.partita_iva },
-                            { k: "Note", v: schedaCliente.note },
-                          ].map(({ k, v }) =>
-                            v ? (
-                              <div
-                                key={k}
-                                className="flex justify-between gap-3 border-b border-crema-bordo py-1 last:border-0"
-                              >
-                                <span className="shrink-0 text-caldo-testo">{k}</span>
-                                <span className="break-all text-right font-medium text-inchiostro">
-                                  {v}
-                                </span>
-                              </div>
-                            ) : null
-                          )}
-                          <p className="pt-1 text-[10px] italic text-caldo-testo">
-                            {schedaCliente.arca_cd_cf
-                              ? "Anagrafica aggiornata dall'ERP: le modifiche si fanno lì."
-                              : "Cliente locale: non ancora presente in Arca."}
-                          </p>
-                        </>
-                      ) : (
-                        <p className="text-[11px] text-caldo-testo">
-                          {schedaStato === "carica"
-                            ? "Verifico collegamento Arca..."
-                            : "Nessuna anagrafica collegata: usa «Collega ad anagrafica Arca»."}
-                        </p>
-                      )}
-                    </div>
-                  </details>
-                </div>
-              </Sezione>
-              </div>
+          <Sezione
+            id="attivita"
+            titolo="Cronologia del Ticket"
+            sottotitolo="Storico completo delle attività e dei cambi di stato"
+            icona={<ClockIcon className="h-4 w-4" />}
+            aperta={attivitaAperto}
+            onToggle={() => setAttivitaAperto((v) => !v)}
+            className="w-full scroll-mt-28"
+          >
+            <TicketAttivita ticket={ticket} emailLog={emailLog} />
+          </Sezione>
 
               <div
                 ref={emailRef}
                 id="email-registro"
-                className="order-7 scroll-mt-28 xl:col-span-12"
+                className="w-full scroll-mt-28"
               >
                 <Sezione
                   id="email-registro"
@@ -1869,8 +1644,6 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   </div>
                 </Sezione>
               </div>
-            </div>
-          </div>
 
           <Sezione
             id="ai"
@@ -1955,6 +1728,29 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       <EmailInviataModal
         email={emailSelezionata}
         onClose={() => setEmailSelezionata(null)}
+      />
+
+      <InfoClienteModal
+        open={mostraInfoCliente && Boolean(ticket)}
+        onClose={() => setMostraInfoCliente(false)}
+        ticket={ticket}
+        contatto={contatto}
+        telefono={telefono}
+        email={email}
+        onContatto={setContatto}
+        onTelefono={setTelefono}
+        onEmail={setEmail}
+        saving={saving}
+        saved={saved}
+        emailInviabile={emailInviabile}
+        statoArcaCliente={statoArcaCliente}
+        schedaCliente={schedaCliente}
+        schedaStato={schedaStato}
+        onSalvaContatti={handleSalvaContatti}
+        onCollegaAnagrafica={() => {
+          setMostraInfoCliente(false);
+          setMostraCollegaCliente(true);
+        }}
       />
 
       <CollegaAnagraficaModal
