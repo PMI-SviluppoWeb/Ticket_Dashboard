@@ -11,7 +11,7 @@ import CopilotTrigger from "@/components/copilot/CopilotTrigger";
 
 // Le rotte pubbliche non devono mostrare la chrome dell'app (sidebar, Copilot,
 // tab bar): chi accede o compila il questionario non ha una sessione.
-const PUBBLICHE = ["/questionario", "/login"];
+const PUBBLICHE = ["/questionario", "/login", "/registrati"];
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";

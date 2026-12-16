@@ -19,10 +19,12 @@ const ALLOWED_ORIGINS = new Set(
 // pubblica per sbaglio. Ora una route e' pubblica solo se compare qui.
 const PUBLIC_PATHS = new Set([
   "/login",
+  "/registrati",
   "/api/auth/login",
   "/api/auth/logout",
   "/api/auth/me",
   "/api/auth/register",
+  "/api/auth/registrazione",
   // Healthcheck docker e monitoraggio: non espone dati, solo stato sintetico.
   "/api/health",
   // Questionario cliente: link pubblico con token, nessuna sessione.

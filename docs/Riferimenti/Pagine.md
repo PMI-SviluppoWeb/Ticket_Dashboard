@@ -6,7 +6,7 @@ tags:
   - riferimento
   - pagine
 aggiornato: 2026-12-16
-commit: 0d4858c
+commit: e21791c
 ---
 
 
@@ -14,7 +14,7 @@ commit: 0d4858c
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Elenco delle pagine App Router (29). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
+Elenco delle pagine App Router (30). Ogni pagina e' protetta dal middleware di sessione salvo quelle pubbliche elencate in [Autenticazione e ruoli](../Architettura/Autenticazione%20e%20ruoli.md).
 
 | Route | File |
 | --- | --- |
@@ -44,6 +44,7 @@ Elenco delle pagine App Router (29). Ogni pagina e' protetta dal middleware di s
 | /questionario | `app/questionario/page.tsx` |
 | /rapportini | `app/rapportini/page.tsx` |
 | /rapportini/[id] | `app/rapportini/[id]/page.tsx` |
+| /registrati | `app/registrati/page.tsx` |
 | /report | `app/report/page.tsx` |
 | /tickets/[id] | `app/tickets/[id]/page.tsx` |
 | /traccia/[token] | `app/traccia/[token]/page.tsx` |

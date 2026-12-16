@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-16
-commit: 0d4858c
+commit: e21791c
 ---
 
 
@@ -14,7 +14,7 @@ commit: 0d4858c
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (105). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (106). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -98,6 +98,7 @@ Moduli server/client di `lib/` (105). La descrizione e' il primo commento del fi
 | `lib/questionari.ts` | — |
 | `lib/rapportini.ts` | =========================================================================== Rapportini di chiusura ticket.  Un rapportino e' generato alla chiusura del ticket e contiene:  - i dati del CLIENTE (snapshot: non un join, cosi' il documento non cambia    se… |
 | `lib/redirect.ts` | Il parametro ?redirect= arriva dall'esterno (URL del middleware o link forgiato): accettiamo SOLO path interni. Senza questo controllo, ?redirect=https://evil.example porta via l'utente appena fa login. Regole:  - deve iniziare con "/" (niente URL… |
+| `lib/registrazione.ts` | Validazione condivisa tra registrazione pubblica e creazione operatori da admin. Funzioni pure, senza accesso al DB: coperte da lib/__tests__. |
 | `lib/registro.ts` | Registro unico delle mutazioni. Ogni scrittura "di business" (ticket, note, ore, agenti, API macchina) lascia una riga: chi, cosa, su quale entita'.  Regola: il registro non deve MAI far fallire l'operazione principale. Se la scrittura del registro… |
 | `lib/report-ore.ts` | =========================================================================== Report ore (fatturazione agenzia).  Risponde a "quante ore su questo cliente a ottobre?": le voci di tempo (voci_tempo) vengono agganciate al cliente attraverso i due bersagli… |
 | `lib/sla-config.ts` | — |

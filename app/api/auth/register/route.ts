@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { richiediOperatore, createOperator } from "@/lib/auth";
+import { richiediOperatore, createOperator, getOperatorByEmail } from "@/lib/auth";
+import { validaRegistrazione } from "@/lib/registrazione";
 
 export async function POST(request: Request) {
   try {
@@ -8,34 +9,23 @@ export async function POST(request: Request) {
 
     const body = await request.json();
     const { nome, email, password, ruolo } = body as {
-      nome?: string;
-      email?: string;
-      password?: string;
-      ruolo?: "admin" | "operatore";
+      nome?: unknown;
+      email?: unknown;
+      password?: unknown;
+      ruolo?: unknown;
     };
 
-    if (!nome || !email || !password) {
-      return NextResponse.json(
-        { error: "Nome, email e password sono obbligatori." },
-        { status: 400 }
-      );
+    const esito = validaRegistrazione({ nome, email, password });
+    if (!esito.ok) {
+      return NextResponse.json({ error: esito.error }, { status: 400 });
     }
 
-    if (password.length < 8) {
-      return NextResponse.json(
-        { error: "La password deve essere di almeno 8 caratteri." },
-        { status: 400 }
-      );
-    }
-    // Cap superiore: PBKDF2 su una password enorme brucia CPU e apre un DoS.
-    if (password.length > 500) {
-      return NextResponse.json(
-        { error: "La password è troppo lunga (massimo 500 caratteri)." },
-        { status: 400 }
-      );
+    const ruoloScelto = ruolo === undefined ? "operatore" : ruolo;
+    if (ruoloScelto !== "admin" && ruoloScelto !== "operatore") {
+      return NextResponse.json({ error: "Ruolo non valido." }, { status: 400 });
     }
 
-    const existing = await getOperatorByEmail(email);
+    const existing = await getOperatorByEmail(esito.dati.email);
     if (existing) {
       return NextResponse.json(
         { error: "Email già registrata." },
@@ -43,7 +33,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const operator = await createOperator(nome, email, password, ruolo ?? "operatore");
+    const operator = await createOperator(
+      esito.dati.nome,
+      esito.dati.email,
+      esito.dati.password,
+      ruoloScelto
+    );
 
     return NextResponse.json({
       operator: {
@@ -54,6 +49,9 @@ export async function POST(request: Request) {
       },
     }, { status: 201 });
   } catch (err) {
+    if (err instanceof Error && err.message.toLowerCase().includes("unique")) {
+      return NextResponse.json({ error: "Email già registrata." }, { status: 409 });
+    }
     if (err instanceof Error && err.message.includes("autenticato")) {
       return NextResponse.json({ error: "Non autorizzato." }, { status: 401 });
     }
@@ -63,10 +61,4 @@ export async function POST(request: Request) {
     console.error("POST /api/auth/register", err);
     return NextResponse.json({ error: "Errore interno del server." }, { status: 500 });
   }
-}
-
-async function getOperatorByEmail(email: string) {
-  const { db } = await import("@/lib/db");
-  const row = await db.prepare(`SELECT id FROM operatori WHERE email = ?`).get(email);
-  return row ? true : false;
 }

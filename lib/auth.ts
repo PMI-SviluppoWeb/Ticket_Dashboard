@@ -223,6 +223,8 @@ export async function createOperator(
   password: string,
   ruolo: "admin" | "operatore" = "operatore"
 ): Promise<Operator> {
+  const nomePulito = nome.trim();
+  const emailPulita = email.trim().toLowerCase();
   const password_hash = await hashPassword(password);
   const id = crypto.randomUUID();
   const ts = nowISO();
@@ -231,14 +233,18 @@ export async function createOperator(
       `INSERT INTO operatori (id, nome, email, password_hash, ruolo, attivo, data_creazione)
        VALUES (@id, @nome, @email, @password_hash, @ruolo, 1, @data_creazione)`
     )
-    .run({ id, nome, email, password_hash, ruolo, data_creazione: ts });
-  return { id, nome, email, ruolo, attivo: true };
+    .run({ id, nome: nomePulito, email: emailPulita, password_hash, ruolo, data_creazione: ts });
+  return { id, nome: nomePulito, email: emailPulita, ruolo, attivo: true };
 }
 
 export async function getOperatorByEmail(email: string): Promise<OperatorWithHash | null> {
+  // Confronto case-insensitive: l'email viene salvata in minuscolo, ma gli
+  // account storici potrebbero avere maiuscole. Il login non deve fallire per
+  // una differenza di maiuscole.
+  const emailPulita = email.trim().toLowerCase();
   const row = await db
-    .prepare(`SELECT id, nome, email, password_hash, ruolo, attivo, versione_sessione, data_creazione, ultimo_accesso FROM operatori WHERE email = ?`)
-    .get(email);
+    .prepare(`SELECT id, nome, email, password_hash, ruolo, attivo, versione_sessione, data_creazione, ultimo_accesso FROM operatori WHERE lower(email) = ?`)
+    .get(emailPulita);
   if (!row) return null;
   return row as unknown as OperatorWithHash;
 }
@@ -495,11 +501,11 @@ export async function updateOperator(
 
   if (data.nome !== undefined) {
     fields.push("nome = @nome");
-    params.nome = data.nome;
+    params.nome = data.nome.trim();
   }
   if (data.email !== undefined) {
     fields.push("email = @email");
-    params.email = data.email;
+    params.email = data.email.trim().toLowerCase();
   }
   if (data.ruolo !== undefined) {
     fields.push("ruolo = @ruolo");

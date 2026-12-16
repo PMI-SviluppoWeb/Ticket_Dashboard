@@ -5,7 +5,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 1f8f323
+verificato_al_commit: e21791c
 created: 2026-11-25
 ---
 
@@ -82,6 +82,7 @@ o quelli non-API (`created_by_key_id` nullo). Le regole pure sono coperte da
 | Ambito | Limite | Storage |
 | --- | --- | --- |
 | Login | 5 tentativi / 15 min per email+IP | DB (`tentativi_login`) |
+| Registrazione pubblica | 20 tentativi / ora per IP | memoria del processo |
 | API macchina | 120 richieste / min per chiave | memoria del processo |
 | Questionario pubblico | 20 richieste / min per IP+token | memoria del processo |
 | Tracciamento ticket pubblico | 60 richieste / min per IP+token | memoria del processo |

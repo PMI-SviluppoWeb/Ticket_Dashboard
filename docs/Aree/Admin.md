@@ -5,7 +5,7 @@ aliases:
   - Admin
 tags:
   - area/admin
-verificato_al_commit: 0d4858c
+verificato_al_commit: e21791c
 created: 2026-11-25
 ---
 
@@ -39,8 +39,12 @@ admin (`lib/nav.ts`), ma ogni API ricontrolla il ruolo.
 
 ## Operatori
 
-- Creazione: `POST /api/auth/register` — **pubblico nel middleware ma richiede
-  admin**; valida nome, email univoca, password minima 8.
+- Autoregistrazione: `POST /api/auth/registrazione` (pagina `/registrati`,
+  pubblica) crea sempre un account `operatore` attivo e apre subito la sessione.
+  Vedi [[Architettura/Autenticazione e ruoli|Autenticazione e ruoli]].
+- Creazione da admin: `POST /api/auth/register` — **pubblico nel middleware ma
+  richiede admin**; valida nome, email univoca e normalizzata in minuscolo,
+  password 8–500 caratteri; può creare anche un admin.
 - Modifica: `PATCH /api/operatori/[id]`.
 - Disattiva: `DELETE /api/operatori/[id]` (senza body) → `attivo=0` e
   `versione_sessione` incrementata.

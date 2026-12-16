@@ -5,7 +5,7 @@ aliases:
   - Sviluppo locale
 tags:
   - operativita
-verificato_al_commit: 81b3f92
+verificato_al_commit: e21791c
 created: 2026-11-25
 ---
 
@@ -65,6 +65,8 @@ node scripts/init-operatori.js
 
 In produzione il primo admin si crea dal pannello admin
 (`POST /api/auth/register`, che richiede admin) o con un inserimento controllato.
+Gli operatori possono invece autoregistrarsi dalla pagina pubblica `/registrati`
+(`POST /api/auth/registrazione`, crea solo ruolo `operatore`).
 Gli hash dei seed usano 100k iterazioni: accettati al login e ricalcolati a 600k.
 
 ## 4. Verifiche rapide

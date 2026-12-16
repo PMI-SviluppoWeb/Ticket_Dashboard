@@ -140,7 +140,17 @@ function LoginForm() {
           </form>
 
           <p className="mt-6 text-center text-xs text-caldo-testo">
-            Non hai un account? Contatta l&apos;amministratore.
+            Non hai un account?{" "}
+            <a
+              href={
+                redirect !== "/"
+                  ? `/registrati?redirect=${encodeURIComponent(redirect)}`
+                  : "/registrati"
+              }
+              className="font-semibold text-inchiostro underline-offset-2 hover:underline"
+            >
+              Registrati
+            </a>
           </p>
         </div>
       </div>

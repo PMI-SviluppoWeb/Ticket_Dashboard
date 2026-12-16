@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-16
-commit: 0d4858c
+commit: e21791c
 ---
 
 
@@ -14,7 +14,7 @@ commit: 0d4858c
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (117). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (118). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -42,6 +42,7 @@ Route HTTP dell'app (117). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/auth/logout | POST | `app/api/auth/logout/route.ts` |
 | /api/auth/me | GET | `app/api/auth/me/route.ts` |
 | /api/auth/register | POST | `app/api/auth/register/route.ts` |
+| /api/auth/registrazione | POST | `app/api/auth/registrazione/route.ts` |
 | /api/calendari-sorgente | GET, POST | `app/api/calendari-sorgente/route.ts` |
 | /api/calendari-sorgente/[id] | PATCH, DELETE | `app/api/calendari-sorgente/[id]/route.ts` |
 | /api/calendari-sorgente/[id]/oauth/start | GET | `app/api/calendari-sorgente/[id]/oauth/start/route.ts` |

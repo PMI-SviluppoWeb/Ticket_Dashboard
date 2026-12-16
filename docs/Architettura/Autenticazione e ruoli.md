@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - sicurezza
-verificato_al_commit: 7bf03a3
+verificato_al_commit: e21791c
 created: 2026-11-25
 ---
 
@@ -31,10 +31,33 @@ created: 2026-11-25
 5. Redirect: admin → `/direzione`, operatore → `/`; il parametro `redirect` è
    sanitizzato contro open redirect (`lib/redirect.ts`).
 
+## Registrazione pubblica
+
+1. Chi non ha un account apre `/registrati` (link dalla pagina di login) e
+   inserisce nome, email e password (conferma password lato client).
+2. `POST /api/auth/registrazione` valida i dati con `lib/registrazione.ts`
+   (nome 2–100 caratteri, email valida e normalizzata in minuscolo, password
+   8–500 caratteri), rifiuta email già registrate (`409`) e crea **sempre** un
+   account con ruolo `operatore` e `attivo = 1`.
+3. La route imposta subito la sessione (`createSession`) e restituisce
+   l'operatore: la pagina porta alla dashboard operatore (`/`), rispettando
+   l'eventuale `?redirect=` sanitizzato.
+4. La registrazione viene tracciata nel registro attività con azione
+   `operatore.registrato` e canale `registrazione_pubblica`.
+5. Rate limit in memoria: 20 tentativi/ora per IP (stessa finestra per tutte le
+   richieste dallo stesso indirizzo). La route pubblica rifiuta corpi oltre
+   8 KB prima di leggerli (`lib/http-guard.ts`).
+
+> [!info] Admin e operatori
+> Gli admin **non** possono autoregistrarsi: il ruolo è forzato a `operatore`.
+> Un admin continua a creare/modificare account dal pannello (`/admin`) via
+> `POST /api/auth/register`, che richiede sessione admin e può assegnare anche
+> il ruolo `admin`.
+
 ## Middleware (`middleware.ts`)
 
-- Elenco **esplicito** di path pubblici: login, questionario, webhook email,
-  callback Gmail, `/api/auth/*`.
+- Elenco **esplicito** di path pubblici: login, registrazione, questionario,
+  webhook email, callback Gmail, `/api/auth/*`.
 - `/api/esterni/*` è pubblico a livello middleware: l'autenticazione è la
   **chiave API** (vedi [[Flussi/API macchina Hermes|API macchina Hermes]]).
 - Tutto il resto: senza cookie valido → API `401`, pagine redirect a `/login`.
@@ -64,7 +87,7 @@ created: 2026-11-25
 
 | Path | Protezione |
 | --- | --- |
-| `/login`, `/api/auth/*` | nessuna sessione (login/registrazione) |
+| `/login`, `/registrati`, `/api/auth/*` | nessuna sessione (login/registrazione) |
 | `/questionario`, `/api/questionario` | token del questionario + scadenza + rate limit |
 | `/traccia/<token>`, `/api/tracking` | token del ticket + rate limit |
 | `/api/hooks/email` | header `x-webhook-secret` (fail-closed in produzione) |
