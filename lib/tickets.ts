@@ -4,6 +4,7 @@ import { completaContatti, EMAIL_PLACEHOLDER } from "./contatti";
 import { registra } from "./registro";
 import { getConfigSla } from "./sla-config";
 import { inScadenza, valutaSla } from "./sla";
+import { dataOraMs, formattaDataOraItaliana } from "./tempo";
 import { memo } from "./cache";
 import { join } from "path";
 import { unlink } from "fs/promises";
@@ -48,13 +49,8 @@ const ROW_FIELDS_LIST = `
 `;
 
 function now(): string {
-  return new Date().toLocaleString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  // Ora di Roma esplicita: il processo in Docker gira in UTC.
+  return formattaDataOraItaliana(new Date());
 }
 
 // Segna il ticket come "mosso" senza cambiare stato/campi: è ciò che fa
@@ -717,24 +713,9 @@ export async function sanificaContatti(ticket: Ticket): Promise<Ticket> {
 }
 
 // Accetta ENTRAMBI i formati: "14/09/2026, 17:30" (quello scritto da `now()`) e
-// ISO. Serve perche' in tabella convivono: le righe vecchie sono italiane, e il
-// giorno in cui si passera' a scrivere ISO questa funzione deve continuare a
-// funzionare invece di restituire null e saltare il calcolo in silenzio.
+// ISO. Le date di parete sono ora di Roma, non del fuso del processo.
 function parseItalianDate(dateStr: string): number | null {
-  const iso = Date.parse(dateStr);
-  if (Number.isFinite(iso)) return iso;
-
-  try {
-    // Format: "14/09/2026, 17:30"
-    const [datePart, timePart] = dateStr.split(", ");
-    if (!datePart || !timePart) return null;
-    const [day, month, year] = datePart.split("/").map(Number);
-    const [hour, minute] = timePart.split(":").map(Number);
-    if ([day, month, year, hour, minute].some((n) => !Number.isFinite(n))) return null;
-    return new Date(year, month - 1, day, hour, minute).getTime();
-  } catch {
-    return null;
-  }
+  return dataOraMs(dateStr);
 }
 
 // Eliminazione definitiva. Le foreign key non sono applicate dal DB (attivarle

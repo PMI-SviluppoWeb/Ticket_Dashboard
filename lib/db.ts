@@ -1,6 +1,7 @@
 import { type InArgs, type Client } from "@libsql/client";
 import "server-only";
 import { getTursoClient } from "./turso-client";
+import { dataOraMs } from "./tempo";
 
 // Client condiviso con l'IMAP worker: la creazione vive in lib/turso-client.ts
 // (senza "server-only"), qui resta solo l'inoltro.
@@ -1305,21 +1306,8 @@ async function migraIdempotenzaPerChiave(client: Client): Promise<void> {
 // riconosce la data: meglio una colonna vuota che una data inventata.
 function dataOraIso(valore: unknown): string | null {
   if (typeof valore !== "string") return null;
-  const s = valore.trim();
-  if (!s) return null;
-
-  const isoDiretto = Date.parse(s);
-  if (Number.isFinite(isoDiretto)) return new Date(isoDiretto).toISOString();
-
-  const m = s.match(
-    /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/
-  );
-  if (m) {
-    const [, g, me, a, o = "0", mi = "0", se = "0"] = m;
-    const dt = new Date(Number(a), Number(me) - 1, Number(g), Number(o), Number(mi), Number(se));
-    if (!Number.isNaN(dt.getTime())) return dt.toISOString();
-  }
-  return null;
+  const ms = dataOraMs(valore);
+  return ms === null ? null : new Date(ms).toISOString();
 }
 
 async function backfillStrutturato(client: Client): Promise<void> {

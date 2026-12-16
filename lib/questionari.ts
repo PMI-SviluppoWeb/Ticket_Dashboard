@@ -7,6 +7,7 @@ import { registra } from "./registro";
 import { sendEmail } from "./email";
 import { emailQuestionario } from "./email-templates";
 import { emailValida } from "./contatti";
+import { formattaDataItaliana } from "./tempo";
 import { validaRisposte } from "./questionari-schema";
 import type {
   Questionario,
@@ -209,7 +210,7 @@ export async function creaQuestionario(opts: {
         titolo,
         messaggio,
         link,
-        scadenza: scadenza.toLocaleDateString("it-IT"),
+        scadenza: formattaDataItaliana(scadenza),
       }),
       autoSubmitted: "auto-generated",
     });

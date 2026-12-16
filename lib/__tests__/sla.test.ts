@@ -7,6 +7,7 @@ import {
   valutaSla,
   type ConfigSla,
 } from "../sla";
+import { romaWallMs } from "../tempo";
 
 // Orario di prova: lun-ven 09:00-18:00 con pausa 13:00-14:00 = 8 ore/giorno.
 const CFG: ConfigSla = {
@@ -14,10 +15,10 @@ const CFG: ConfigSla = {
   festivi: ["2026-12-25"],
 };
 
-// Costruisce una data LOCALE (niente "Z"), cosi' il test non dipende dal
-// fuso della macchina.
+// Costruisce l'istante UTC corrispondente a un'ora di parete di Roma: il
+// risultato non dipende dal fuso del processo (in Docker e' UTC).
 function d(anno: number, mese: number, giorno: number, h: number, min = 0): number {
-  return new Date(anno, mese - 1, giorno, h, min).getTime();
+  return romaWallMs(anno, mese, giorno, h, min);
 }
 
 test("un intervallo dentro la stessa giornata conta solo le ore lavorative", () => {
@@ -82,4 +83,33 @@ test("un ticket ancora aperto oltre la scadenza risulta scaduto", () => {
   );
   assert.equal(esito?.presaScaduta, true);
   assert.equal(esito?.presaEntro, null);
+});
+
+test("SLA tra venerdì e lunedì attraversa il cambio dell'ora", () => {
+  // 29 marzo 2026: ora legale. Venerdì 17:30 + 120' -> lunedì 10:30 a Roma.
+  const scadenza = aggiungiMinutiLavorativi(d(2026, 3, 27, 17, 30), 120, CFG);
+  assert.equal(scadenza, d(2026, 3, 30, 10, 30));
+});
+
+test("SLA ancora l'orario d'ufficio a Roma con istanti UTC (anche d'estate)", () => {
+  // 15 luglio 2026: Roma e' UTC+2. 07:00Z = 09:00, 16:00Z = 18:00.
+  const inizio = Date.parse("2026-07-15T07:00:00.000Z");
+  const fine = Date.parse("2026-07-15T16:00:00.000Z");
+  // 9 ore di ufficio meno 1 ora di pausa pranzo = 480 minuti.
+  assert.equal(minutiLavorativiTra(inizio, fine, CFG), 480);
+  // +60 minuti lavorativi dalle 09:00 = 10:00 Roma = 08:00Z.
+  assert.equal(
+    aggiungiMinutiLavorativi(inizio, 60, CFG),
+    Date.parse("2026-07-15T08:00:00.000Z")
+  );
+
+  // D'inverno (UTC+1): 08:00Z = 09:00, 17:00Z = 18:00.
+  assert.equal(
+    minutiLavorativiTra(
+      Date.parse("2026-01-15T08:00:00.000Z"),
+      Date.parse("2026-01-15T17:00:00.000Z"),
+      CFG
+    ),
+    480
+  );
 });

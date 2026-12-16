@@ -1,6 +1,11 @@
 import "server-only";
 import { db } from "./db";
 import { cellaCsv } from "./csv";
+import {
+  aggiungiGiorniChiave,
+  chiaveGiornoRoma,
+  formattaDataOraItaliana,
+} from "./tempo";
 
 // ===========================================================================
 // Report ore (fatturazione agenzia).
@@ -52,19 +57,16 @@ export interface ReportOre {
   dettaglio: VoceReport[];
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-// Data locale (YYYY-MM-DD) di un timestamp ISO.
+// Data di Roma (YYYY-MM-DD) di un timestamp ISO.
 function dataLocale(iso: string): string {
   const d = new Date(iso);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  if (Number.isNaN(d.getTime())) return "";
+  return chiaveGiornoRoma(d);
 }
 
 // Sposta una data YYYY-MM-DD di +/- giorni (per la finestra SQL larga).
 function spostaData(data: string, giorni: number): string {
-  const [y, m, d] = data.split("-").map(Number);
-  const dt = new Date(y, (m || 1) - 1, (d || 1) + giorni);
-  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  return aggiungiGiorniChiave(data, giorni);
 }
 
 function minutiTra(inizio: string, fine: string | null, adessoMs: number): number {
@@ -191,7 +193,8 @@ export function reportCsv(report: ReportOre): string {
   const quando = (iso: string | null): string => {
     if (!iso) return "";
     const d = new Date(iso);
-    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    if (Number.isNaN(d.getTime())) return "";
+    return formattaDataOraItaliana(d).replace(",", "");
   };
 
   const header = [

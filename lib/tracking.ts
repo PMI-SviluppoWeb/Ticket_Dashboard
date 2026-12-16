@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "crypto";
 import { db } from "./db";
+import { dataOraMs } from "./tempo";
 import type {
   Priorita,
   StatoTicket,
@@ -103,19 +104,7 @@ const SELECT_TRACKING = `
 // "gg/mm/aaaa, hh:mm" (colonne storiche). Il sort della timeline deve
 // funzionare con entrambi.
 function aMs(valore?: string | null): number {
-  if (!valore) return 0;
-  const iso = Date.parse(valore);
-  if (Number.isFinite(iso)) return iso;
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/.exec(valore);
-  if (!m) return 0;
-  const [, giorno, mese, anno, ora = "0", minuto = "0"] = m;
-  return new Date(
-    Number(anno),
-    Number(mese) - 1,
-    Number(giorno),
-    Number(ora),
-    Number(minuto)
-  ).getTime();
+  return dataOraMs(valore) ?? 0;
 }
 
 const TITOLI_STATO: Record<string, string> = {

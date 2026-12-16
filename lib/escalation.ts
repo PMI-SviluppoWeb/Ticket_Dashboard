@@ -8,6 +8,7 @@ import {
   valutaSla,
   type ConfigSla,
 } from "./sla";
+import { dataOraMs } from "./tempo";
 import type { Priorita } from "./types";
 
 // ===========================================================================
@@ -56,21 +57,10 @@ function formattaMinuti(minuti: number): string {
 }
 
 // Le date del ticket convivono in due formati (ISO strutturato e "gg/mm/aaaa,
-// hh:mm" storico). Il calcolo SLA deve funzionare con entrambi.
+// hh:mm" storico). Il calcolo SLA deve funzionare con entrambi, leggendo lo
+// storico come ora di parete a Roma.
 function dataMs(valore: string | null | undefined): number | null {
-  if (!valore) return null;
-  const iso = Date.parse(valore);
-  if (Number.isFinite(iso)) return iso;
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/.exec(valore);
-  if (!m) return null;
-  const [, giorno, mese, anno, ora = "0", minuto = "0"] = m;
-  return new Date(
-    Number(anno),
-    Number(mese) - 1,
-    Number(giorno),
-    Number(ora),
-    Number(minuto)
-  ).getTime();
+  return dataOraMs(valore);
 }
 
 interface RigaEscalation {

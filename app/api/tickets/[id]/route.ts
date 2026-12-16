@@ -19,6 +19,7 @@ import { completaContatti, emailValida, EMAIL_PLACEHOLDER } from "@/lib/contatti
 import { casellaPerTicket } from "@/lib/caselle";
 import { createNotification, listaAdminAttivi } from "@/lib/notifications";
 import { generaRapportinoDaTicket, getRapportinoPerTicket } from "@/lib/rapportini";
+import { formattaDataOraItaliana } from "@/lib/tempo";
 import type { Priorita, StatoTicket, Ticket, TicketUpdate, TechnicalNote } from "@/lib/types";
 
 const UPLOADS_DIR = join(process.cwd(), "uploads");
@@ -374,7 +375,7 @@ async function inviaNotifica(
     numero: ticket.numero,
     cliente: ticket.cliente,
     sommario: ticket.sommario_problema,
-    dataChiusura: ticket.data_chiusura ?? new Date().toLocaleString("it-IT"),
+    dataChiusura: ticket.data_chiusura ?? formattaDataOraItaliana(new Date()),
     noteTecniche: noteTecniche.map((n) => ({
       titolo: n.titolo,
       soluzione: n.soluzione,

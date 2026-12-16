@@ -1,19 +1,11 @@
 import { NextResponse } from "next/server";
 import { richiediOperatore } from "@/lib/auth";
 import { reportOre, reportCsv, type FiltroReport } from "@/lib/report-ore";
+import { meseCorrenteRoma } from "@/lib/tempo";
 
 export const dynamic = "force-dynamic";
 
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
-
-function meseCorrente(): { da: string; a: string } {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const da = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-01`;
-  const ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-  const a = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(ultimo)}`;
-  return { da, a };
-}
 
 export async function GET(request: Request) {
   try {
@@ -21,7 +13,7 @@ export async function GET(request: Request) {
     if (!auth.ok) return auth.risposta;
 
     const { searchParams } = new URL(request.url);
-    const predefinito = meseCorrente();
+    const predefinito = meseCorrenteRoma();
     const da = searchParams.get("da") ?? predefinito.da;
     const a = searchParams.get("a") ?? predefinito.a;
 

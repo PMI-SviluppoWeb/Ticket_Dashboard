@@ -6,7 +6,7 @@ aliases:
   - Cronometro
 tags:
   - area/report
-verificato_al_commit: 81b3f92
+verificato_al_commit: 0d4858c
 created: 2026-11-25
 ---
 
@@ -64,7 +64,7 @@ globale agganciabile a ticket, task o tempo generico.
 ### Report
 
 `GET /api/report/ore?da&a&cliente&operatore` legge le voci, risolve
-cliente/progetto/bersaglio con LEFT JOIN, filtra per data locale, aggrega per
+cliente/progetto/bersaglio con LEFT JOIN, filtra per data di Roma (Europe/Rome), aggrega per
 cliente e operatore. Le voci aperte contano fino ad adesso e sono marcate
 "in corso". Il CSV contiene tutte le righe; la UI ne mostra 300.
 
@@ -93,7 +93,7 @@ cliente e operatore. Le voci aperte contano fino ad adesso e sono marcate
 > - `progetti_tickets` può duplicare righe se un ticket è collegato a più
 >   progetti: verificare i totali in quel caso.
 > - La finestra SQL è larga ±1 giorno e il filtro preciso è in JS per rispettare
->   la data locale.
+>   la data di Roma (`Europe/Rome`), anche nel CSV e per il mese predefinito.
 > - Una sola voce aperta per operatore è una regola applicativa, non un vincolo
 >   DB.
 > - Le voci non hanno FK: un bersaglio cancellato lascia la voce e il tempo

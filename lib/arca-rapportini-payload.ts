@@ -1,3 +1,4 @@
+import { chiaveGiornoRoma } from "./tempo";
 import type { Rapportino } from "./types";
 
 // ===========================================================================
@@ -73,7 +74,7 @@ export function dataDocumentoArca(r: Rapportino): string {
   }
   const iso = (r.data_creazione ?? "").slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return `${iso}T00:00:00`;
-  return `${new Date().toISOString().slice(0, 10)}T00:00:00`;
+  return `${chiaveGiornoRoma(new Date())}T00:00:00`;
 }
 
 export function notePiedeArca(r: Rapportino): string {

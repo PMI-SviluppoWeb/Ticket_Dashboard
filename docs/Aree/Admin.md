@@ -5,7 +5,7 @@ aliases:
   - Admin
 tags:
   - area/admin
-verificato_al_commit: 81b3f92
+verificato_al_commit: 0d4858c
 created: 2026-11-25
 ---
 
@@ -55,7 +55,8 @@ admin (`lib/nav.ts`), ma ogni API ricontrolla il ruolo.
 
 - Configurazione in `impostazioni.sla_config`, salvata con `PATCH /api/sla`.
 - Obiettivi per priorità in minuti lavorativi, giorni lavorativi, orario,
-  pausa pranzo e festivi.
+  pausa pranzo e festivi. L'orario d'ufficio è sempre valutato nell'ora di
+  Roma (`Europe/Rome`), indipendentemente dal fuso del processo.
 - Validazione lato API; il calcolo vive in `lib/sla.ts` ed è usato anche dal
   cruscotto e dalla direzione.
 

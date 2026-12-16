@@ -3,6 +3,12 @@ import { db } from "@/lib/db";
 import { richiediOperatore } from "@/lib/auth";
 import { getConfigSla } from "@/lib/sla-config";
 import { valutaSla, type TicketSlaInput } from "@/lib/sla";
+import {
+  chiaveGiornoRoma,
+  giornoDopoRomaIso,
+  inizioGiornoRomaIso,
+  meseCorrenteRoma,
+} from "@/lib/tempo";
 import type { Priorita } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -10,23 +16,18 @@ export const dynamic = "force-dynamic";
 
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
 
-function inizioGiorno(data: string): string {
-  const [y, m, d] = data.split("-").map(Number);
-  return new Date(y, m - 1, d, 0, 0, 0).toISOString();
-}
-
-function giornoDopo(data: string): string {
-  const [y, m, d] = data.split("-").map(Number);
-  return new Date(y, m - 1, d + 1, 0, 0, 0).toISOString();
-}
-
-function meseCorrente(): { da: string; a: string } {
-  const oggi = new Date();
-  const p = (n: number) => String(n).padStart(2, "0");
-  const da = `${oggi.getFullYear()}-${p(oggi.getMonth() + 1)}-01`;
-  const ultimo = new Date(oggi.getFullYear(), oggi.getMonth() + 1, 0).getDate();
-  const a = `${oggi.getFullYear()}-${p(oggi.getMonth() + 1)}-${p(ultimo)}`;
-  return { da, a };
+function contaPerGiornoRoma(valori: Array<string | null>): Array<{ giorno: string; n: number }> {
+  const mappa = new Map<string, number>();
+  for (const valore of valori) {
+    if (!valore) continue;
+    const ms = Date.parse(valore);
+    if (!Number.isFinite(ms)) continue;
+    const giorno = chiaveGiornoRoma(new Date(ms));
+    mappa.set(giorno, (mappa.get(giorno) ?? 0) + 1);
+  }
+  return Array.from(mappa.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([giorno, n]) => ({ giorno, n }));
 }
 
 interface RigaTicket {
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
   if (!auth.ok) return auth.risposta;
 
   const { searchParams } = new URL(request.url);
-  const predefinito = meseCorrente();
+  const predefinito = meseCorrenteRoma();
   const da = searchParams.get("da") ?? predefinito.da;
   const a = searchParams.get("a") ?? predefinito.a;
 
@@ -59,8 +60,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const daIso = inizioGiorno(da);
-  const aIso = giornoDopo(a);
+  const daIso = inizioGiornoRomaIso(da);
+  const aIso = giornoDopoRomaIso(a);
   const adesso = Date.now();
   const config = await getConfigSla();
 
@@ -68,8 +69,6 @@ export async function GET(request: Request) {
     const [
       ticketPeriodo,
       chiusiCount,
-      trendAperti,
-      trendChiusi,
       perModulo,
       perCanale,
       oreOperatore,
@@ -94,21 +93,6 @@ export async function GET(request: Request) {
         sql: `SELECT COUNT(*) AS n FROM tickets
               WHERE eliminato_il IS NULL AND chiuso_il >= @da AND chiuso_il < @aIso
                 AND stato IN ('CHIUSO','RISOLTO')`,
-        params: { da: daIso, aIso },
-      },
-      {
-        sql: `SELECT substr(creato_il, 1, 10) AS giorno, COUNT(*) AS n
-              FROM tickets
-              WHERE eliminato_il IS NULL AND creato_il >= @da AND creato_il < @aIso
-              GROUP BY giorno ORDER BY giorno`,
-        params: { da: daIso, aIso },
-      },
-      {
-        sql: `SELECT substr(chiuso_il, 1, 10) AS giorno, COUNT(*) AS n
-              FROM tickets
-              WHERE eliminato_il IS NULL AND chiuso_il >= @da AND chiuso_il < @aIso
-                AND stato IN ('CHIUSO','RISOLTO')
-              GROUP BY giorno ORDER BY giorno`,
         params: { da: daIso, aIso },
       },
       {
@@ -182,6 +166,10 @@ export async function GET(request: Request) {
         t.chiuso_il < aIso &&
         (t.stato === "CHIUSO" || t.stato === "RISOLTO")
     );
+    // Trend aggregato per giorno di Roma (non UTC): substr(creato_il, 1, 10)
+    // sposterebbe al giorno prima le righe create tra mezzanotte e le 2.
+    const trendAperti = contaPerGiornoRoma(creatiPeriodo.map((t) => t.creato_il));
+    const trendChiusi = contaPerGiornoRoma(chiusiPeriodo.map((t) => t.chiuso_il));
 
     let presaEntro = 0;
     let presaValutabili = 0;
@@ -253,8 +241,8 @@ export async function GET(request: Request) {
           chiusi > 0 ? Math.round((riaperte / chiusi) * 100) : 0,
       },
       trend: {
-        aperti: trendAperti.map((r) => ({ giorno: String(r.giorno), n: Number(r.n) })),
-        chiusi: trendChiusi.map((r) => ({ giorno: String(r.giorno), n: Number(r.n) })),
+        aperti: trendAperti,
+        chiusi: trendChiusi,
       },
       perModulo: perModulo.map((r) => ({ nome: String(r.nome), n: Number(r.n) })),
       perCanale: perCanale.map((r) => ({ nome: String(r.nome), n: Number(r.n) })),

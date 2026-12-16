@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-16
-commit: 9a82cbd
+commit: 0d4858c
 ---
 
 
@@ -14,7 +14,7 @@ commit: 9a82cbd
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (104). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (105). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -101,7 +101,7 @@ Moduli server/client di `lib/` (104). La descrizione e' il primo commento del fi
 | `lib/registro.ts` | Registro unico delle mutazioni. Ogni scrittura "di business" (ticket, note, ore, agenti, API macchina) lascia una riga: chi, cosa, su quale entita'.  Regola: il registro non deve MAI far fallire l'operazione principale. Se la scrittura del registro… |
 | `lib/report-ore.ts` | =========================================================================== Report ore (fatturazione agenzia).  Risponde a "quante ore su questo cliente a ottobre?": le voci di tempo (voci_tempo) vengono agganciate al cliente attraverso i due bersagli… |
 | `lib/sla-config.ts` | — |
-| `lib/sla.ts` | =========================================================================== SLA: obiettivi in MINUTI LAVORATIVI, calcolati sull'orario d'ufficio.  Modulo puro (niente DB) cosi' i conti sono testabili: un errore qui sposta le scadenze di ore o di giorni. Il… |
+| `lib/sla.ts` | =========================================================================== SLA: obiettivi in MINUTI LAVORATIVI, calcolati sull'orario d'ufficio.  Modulo puro (niente DB) cosi' i conti sono testabili: un errore qui sposta le scadenze di ore o di giorni.… |
 | `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Se la sorgente non e' configurata, il… |
 | `lib/sync/config.ts` | ────────────────────────────────────────────────────────────── MODIFICA QUI I CAMPI SEGUENTI: ────────────────────────────────────────────────────────────── |
 | `lib/sync/db.ts` | Lettura lazy delle env: gli import vengono hoistati prima di dotenv.config(), quindi non leggere process.env a livello di modulo. |
@@ -111,6 +111,7 @@ Moduli server/client di `lib/` (104). La descrizione e' il primo commento del fi
 | `lib/sync/sync-clienti.ts` | Fornitori restituiti da Arca ma esclusi dall'import (solo clienti). |
 | `lib/task-local.ts` | =========================================================================== Stato LOCALE della board delle task: sezioni, sottoattivita' e commenti.  Questi dati non hanno ancora una tabella sul database: vivono nello stato del componente e si perdono al… |
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
+| `lib/tempo.ts` | =========================================================================== Fuso orario dell'applicazione (Europe/Rome).  Il server in produzione gira in UTC, mentre gli orari di ufficio, i confini di giornata, le date "naive" del calendario e le stringhe… |
 | `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox). Se l'id diretto non ha un ticket,      si risale la… |
 | `lib/ticket-urgenti.ts` | — |
 | `lib/tickets.ts` | Senza i due testi lunghi (descrizione, note): le liste non li mostrano, e trasportarli costa quanto il resto della riga moltiplicato. Il dettaglio usa ROW_FIELDS. |

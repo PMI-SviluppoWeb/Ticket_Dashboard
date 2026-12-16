@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { richiediOperatore } from "@/lib/auth";
+import {
+  aggiungiGiorniChiave,
+  chiaveGiornoRoma,
+  dataOraMs,
+  isoLocaleRoma,
+} from "@/lib/tempo";
 
 export const dynamic = "force-dynamic";
 
@@ -69,28 +75,18 @@ const ISO_DATA_CHIUSURA = `(CASE WHEN data_chiusura LIKE '__/__/____, __:__'
        ||substr(data_chiusura,1,2)||'T'||substr(data_chiusura,13,5)
   ELSE data_chiusura END)`;
 
-// Soglia nello STESSO orologio delle stringhe salvate (ora locale del
-// processo). Con `toISOString()` sarebbe UTC: in un container con TZ diversa da
-// UTC la soglia sballerebbe di qualche ora.
+// Soglia nello STESSO orologio delle stringhe salvate (ora di parete a Roma).
+// Le stringhe storiche del ticket sono "YYYY-MM-DDTHH:mm" senza fuso: il
+// confronto SQL e' testuale, quindi la soglia va generata a Roma.
 function isoLocale(ms: number): string {
-  const d = new Date(ms);
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return isoLocaleRoma(new Date(ms));
 }
 
 // Giorni trascorsi da una data del DB, leggendo sia il formato italiano sia
-// l'ISO. Restituisce 0 se la data non e' interpretabile: meglio "appena
-// aggiornato" di "NaN giorni".
+// l'ISO (con lo storico italiano interpretato come ora di Roma).
 function giorniDa(valore: string, adesso: number): number {
-  let ms = NaN;
-  const iso = Date.parse(valore);
-  if (Number.isFinite(iso)) {
-    ms = iso;
-  } else {
-    const m = valore.match(/^(\d{2})\/(\d{2})\/(\d{4}),?\s+(\d{2}):(\d{2})/);
-    if (m) ms = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]).getTime();
-  }
-  if (!Number.isFinite(ms)) return 0;
+  const ms = dataOraMs(valore);
+  if (ms === null) return 0;
   return Math.max(0, Math.floor((adesso - ms) / 86_400_000));
 }
 
@@ -112,14 +108,15 @@ export async function GET(request: Request) {
     const adesso = Date.now();
     const soglia = isoLocale(adesso - GIORNI_SOGGIA * 86_400_000);
 
-    // Inizio settimana corrente (lunedì, 00:00 ora locale): serve per il
+    // Inizio settimana corrente (lunedì, 00:00 ora di Roma): serve per il
     // conteggio "chiusi questa settimana", che prima era il totale di sempre
     // etichettato male nella UI.
-    const oggi = new Date(adesso);
-    const giornoSettimana = (oggi.getDay() + 6) % 7; // 0 = lunedì
-    const inizioSettimana = isoLocale(
-      new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - giornoSettimana).getTime()
-    );
+    const oggiChiave = chiaveGiornoRoma(new Date(adesso));
+    const [annoOggi, meseOggi, giornoOggi] = oggiChiave.split("-").map(Number);
+    const giornoSettimana =
+      (new Date(Date.UTC(annoOggi, meseOggi - 1, giornoOggi)).getUTCDay() + 6) % 7;
+    const lunedi = aggiungiGiorniChiave(oggiChiave, -giornoSettimana);
+    const inizioSettimana = `${lunedi}T00:00`;
 
     const [operatori, stats, recenti, arretrati] = await db.batchRead([
       { sql: `SELECT id, nome, email, ruolo, attivo, ultimo_accesso FROM operatori ORDER BY nome` },

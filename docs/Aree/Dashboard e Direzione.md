@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 9a82cbd
+verificato_al_commit: 0d4858c
 created: 2026-11-25
 ---
 
@@ -111,13 +111,15 @@ Tre viste diverse, spesso confuse tra loro:
   media, % SLA presa/risoluzione, riaperture.
 - Trend aperti/chiusi (SVG), barre per modulo e canale, ore per operatore,
   qualità del triage email, consumo token AI.
-- L'API fa un `batchRead` con ~12 query e calcola SLA/triage/AI.
+- L'API fa un `batchRead` con ~10 query e calcola SLA/triage/AI.
 
-> [!warning] Confini giornalieri
-> `lib/dashboard.ts` usa esplicitamente `Europe/Rome`, mentre
-> `app/api/admin/dashboard/route.ts` costruisce inizio/fine giorno nel fuso del
-> processo (in Docker: UTC). I due cruscotti possono contare in modo diverso le
-> righe tra mezzanotte e le 2.
+> [!info] Confini giornalieri e fusi orari
+> Tutte le schermate server (dashboard, direzione, cruscotto admin, report ore,
+> SLA) usano esplicitamente **Europe/Rome** tramite `lib/tempo.ts`: i confini
+> giorno/settimana/mese e i trend sono calcolati sull'ora di Roma, non sul fuso
+> del processo (in Docker: UTC). Anche l'orario d'ufficio SLA è valutato a Roma.
+> Le stringhe storiche `dd/mm/yyyy, HH:mm` vengono scritte e interpretate come
+> ora di Roma; i timestamp ISO restano UTC.
 
 ## Tabelle e file
 

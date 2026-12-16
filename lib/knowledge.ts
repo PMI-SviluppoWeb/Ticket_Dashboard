@@ -1,17 +1,12 @@
 import { db } from "./db";
+import { formattaDataOraItaliana } from "./tempo";
 import type { KnowledgeDoc, KnowledgeDocInput, KnowledgeDocRow, KnowledgeLink } from "./types";
 
 const ROW_FIELDS = `id, nome_file, dimensione, pagine, links, data_creazione`;
 const FULL_FIELDS = `id, nome_file, dimensione, pagine, testo, links, data_creazione`;
 
 function now(): string {
-  return new Date().toLocaleString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formattaDataOraItaliana(new Date());
 }
 
 function parseLinks(links: unknown): KnowledgeLink[] {

@@ -4,6 +4,7 @@ import { memo } from "./cache";
 import { getConfigSla } from "./sla-config";
 import { inScadenza, minutiLavorativiTra, valutaSla } from "./sla";
 import { prioritaEscalation } from "./escalation";
+import { dataOraMs } from "./tempo";
 import { SQL_TICKET_URGENTI, mappaTicketUrgente } from "./ticket-urgenti";
 import type {
   DashboardData,
@@ -158,21 +159,10 @@ function testo(v: unknown): string | null {
   return typeof v === "string" && v.length > 0 ? v : null;
 }
 
-// Date del dominio in due formati (ISO strutturato e "gg/mm/aaaa, hh:mm").
+// Date del dominio in due formati (ISO strutturato e "gg/mm/aaaa, hh:mm"):
+// l'eventuale formato storico italiano e' ora di parete a Roma.
 function dataMs(valore: string | null): number | null {
-  if (!valore) return null;
-  const iso = Date.parse(valore);
-  if (Number.isFinite(iso)) return iso;
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/.exec(valore);
-  if (!m) return null;
-  const [, giorno, mese, anno, ora = "0", minuto = "0"] = m;
-  return new Date(
-    Number(anno),
-    Number(mese) - 1,
-    Number(giorno),
-    Number(ora),
-    Number(minuto)
-  ).getTime();
+  return dataOraMs(valore);
 }
 
 type Riga = Record<string, unknown>;

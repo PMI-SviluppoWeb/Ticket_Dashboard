@@ -1,12 +1,14 @@
 import type { Priorita } from "./types";
+import { aggiungiGiorniChiave, chiaveGiornoRoma, romaWallMs } from "./tempo";
 
 // ===========================================================================
 // SLA: obiettivi in MINUTI LAVORATIVI, calcolati sull'orario d'ufficio.
 //
 // Modulo puro (niente DB) cosi' i conti sono testabili: un errore qui sposta
-// le scadenze di ore o di giorni. Il fuso usato e' quello del processo
-// (l'app gira in Europa/Rome); i test costruiscono date locali senza "Z" per
-// non dipendere dalla macchina.
+// le scadenze di ore o di giorni. L'orario d'ufficio e' sempre nell'ora di
+// Roma (Europe/Rome), indipendentemente dal fuso del processo: in produzione
+// il container gira in UTC, quindi usare i getter locali di Date sposterebbe
+// l'inizio/fine ufficio di 1-2 ore.
 // ===========================================================================
 
 export interface ObiettivoSla {
@@ -92,29 +94,38 @@ function minutiDaHHMM(valore: string): number {
   return Math.max(0, h * 60 + Math.min(59, Math.max(0, m)));
 }
 
-function ymd(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+function partiChiave(chiave: string): { anno: number; mese: number; giorno: number } {
+  const [anno, mese, giorno] = chiave.split("-").map(Number);
+  return { anno, mese, giorno };
 }
 
-function isGiornoLavorativo(giorno: Date, cfg: ConfigSla): boolean {
-  if (!cfg.orario.giorni.includes(giorno.getDay())) return false;
-  return !cfg.festivi.includes(ymd(giorno));
+// Istante UTC di un orario di ufficio ("HH:mm") in un giorno di Roma.
+function orarioRomaMs(chiave: string, hhmm: string): number {
+  const { anno, mese, giorno } = partiChiave(chiave);
+  const minuti = minutiDaHHMM(hhmm);
+  return romaWallMs(anno, mese, giorno, Math.floor(minuti / 60), minuti % 60);
 }
 
-// Segmenti lavorativi di un giorno, in epoch ms. La pausa spezza la giornata
-// in due; una pausa fuori dall'orario viene ignorata.
-function segmentiGiorno(giorno: Date, cfg: ConfigSla): Array<[number, number]> {
-  const base = new Date(giorno.getFullYear(), giorno.getMonth(), giorno.getDate()).getTime();
-  const inizio = base + minutiDaHHMM(cfg.orario.inizio) * 60_000;
-  const fine = base + minutiDaHHMM(cfg.orario.fine) * 60_000;
+function isGiornoLavorativo(chiave: string, cfg: ConfigSla): boolean {
+  const { anno, mese, giorno } = partiChiave(chiave);
+  const dow = new Date(Date.UTC(anno, mese - 1, giorno)).getUTCDay();
+  if (!cfg.orario.giorni.includes(dow)) return false;
+  return !cfg.festivi.includes(chiave);
+}
+
+// Segmenti lavorativi di un giorno, in epoch ms. I limiti sono calcolati
+// come ora di parete a Roma (non somma di minuti alla mezzanotte UTC): cosi'
+// anche nei giorni di cambio dell'ora l'ufficio resta 09:00-18:00 locali.
+function segmentiGiorno(chiave: string, cfg: ConfigSla): Array<[number, number]> {
+  const inizio = orarioRomaMs(chiave, cfg.orario.inizio);
+  const fine = orarioRomaMs(chiave, cfg.orario.fine);
   if (fine <= inizio) return [];
 
   const pausa = cfg.orario.pausa;
   if (!pausa) return [[inizio, fine]];
 
-  const pInizio = base + minutiDaHHMM(pausa.inizio) * 60_000;
-  const pFine = base + minutiDaHHMM(pausa.fine) * 60_000;
+  const pInizio = orarioRomaMs(chiave, pausa.inizio);
+  const pFine = orarioRomaMs(chiave, pausa.fine);
   const segmenti: Array<[number, number]> = [];
   if (pInizio > inizio) segmenti.push([inizio, Math.min(pInizio, fine)]);
   if (pFine < fine) segmenti.push([Math.max(pFine, inizio), fine]);
@@ -131,18 +142,19 @@ export function minutiLavorativiTra(
     return 0;
   }
   let totale = 0;
-  const giorno = new Date(inizioMs);
-  giorno.setHours(0, 0, 0, 0);
-  const ultimoGiorno = new Date(fineMs);
-  ultimoGiorno.setHours(0, 0, 0, 0);
+  let chiave = chiaveGiornoRoma(new Date(inizioMs));
+  const ultimaChiave = chiaveGiornoRoma(new Date(fineMs));
 
-  for (const d = new Date(giorno); d <= ultimoGiorno; d.setDate(d.getDate() + 1)) {
-    if (!isGiornoLavorativo(d, cfg)) continue;
-    for (const [s, e] of segmentiGiorno(d, cfg)) {
-      const a = Math.max(s, inizioMs);
-      const b = Math.min(e, fineMs);
-      if (b > a) totale += (b - a) / 60_000;
+  // Limite difensivo: 10 anni di giorni.
+  for (let i = 0; i < 3660 && chiave <= ultimaChiave; i++) {
+    if (isGiornoLavorativo(chiave, cfg)) {
+      for (const [s, e] of segmentiGiorno(chiave, cfg)) {
+        const a = Math.max(s, inizioMs);
+        const b = Math.min(e, fineMs);
+        if (b > a) totale += (b - a) / 60_000;
+      }
     }
+    chiave = aggiungiGiorniChiave(chiave, 1);
   }
   return Math.round(totale);
 }
@@ -157,14 +169,13 @@ export function aggiungiMinutiLavorativi(
   if (minuti <= 0) return inizioMs;
 
   let rimanenti = minuti;
-  const giorno = new Date(inizioMs);
-  giorno.setHours(0, 0, 0, 0);
+  let chiave = chiaveGiornoRoma(new Date(inizioMs));
 
   // Limite difensivo: 10 anni di giorni. Evita un loop infinito con una
   // configurazione senza giorni lavorativi.
   for (let i = 0; i < 3660; i++) {
-    if (isGiornoLavorativo(giorno, cfg)) {
-      for (const [s, e] of segmentiGiorno(giorno, cfg)) {
+    if (isGiornoLavorativo(chiave, cfg)) {
+      for (const [s, e] of segmentiGiorno(chiave, cfg)) {
         const a = Math.max(s, inizioMs);
         if (e <= a) continue;
         const capacita = (e - a) / 60_000;
@@ -172,7 +183,7 @@ export function aggiungiMinutiLavorativi(
         rimanenti -= capacita;
       }
     }
-    giorno.setDate(giorno.getDate() + 1);
+    chiave = aggiungiGiorniChiave(chiave, 1);
   }
   // Configurazione degenere: fallback in minuti di calendario.
   return inizioMs + minuti * 60_000;

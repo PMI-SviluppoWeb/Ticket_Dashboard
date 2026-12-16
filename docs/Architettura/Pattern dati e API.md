@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: 756d748
+verificato_al_commit: 0d4858c
 created: 2026-11-25
 ---
 
@@ -51,6 +51,12 @@ risparmiano round-trip verso il DB remoto. Esempi: `lib/dashboard.ts`,
 - ID `TEXT` opachi (UUID o id Arca).
 - Date di audit in **ISO 8601 UTC**; le date di calendario sono stringhe
   "naive" `YYYY-MM-DDTHH:mm` (ora di parete) e non vanno mai convertite in UTC.
+- Tutte le date di parete e i confini giorno/settimana/mese sono **Europe/Rome**
+  anche lato server (il container Docker gira in UTC): usare `lib/tempo.ts`
+  (`partiRoma`, `romaWallMs`, `chiaveGiornoRoma`, `dataOraMs`, ...). Le
+  stringhe storiche `dd/mm/yyyy, HH:mm` vengono generate con
+  `formattaDataOraItaliana` e lette come ora di Roma, mai con i getter locali
+  di `Date`.
 - Colonne JSON (`persone`, `payload`, `strumenti`, `links`, `voci`) decodificate
   nel data layer, mai passate grezze alla UI.
 - Nessuna FK applicata: la pulizia è esplicita nel codice (es. `deleteProgetto`).
@@ -63,7 +69,7 @@ risparmiano round-trip verso il DB remoto. Esempi: `lib/dashboard.ts`,
   Component li importa, la build fallisce subito.
 - I moduli condivisibili col client sono **puri**: `lib/api-cache.ts`,
   `lib/calendario.ts`, `lib/calendario-griglia.ts`, `lib/progetto-card.ts`,
-  `lib/persone.ts`, `lib/task-local.ts`, `lib/useDebounce.ts`.
+  `lib/persone.ts`, `lib/task-local.ts`, `lib/tempo.ts`, `lib/useDebounce.ts`.
 - I worker e gli script **non** possono importare `server-only`: usano
   `lib/turso-client.ts`, `lib/caselle-worker.ts`, `lib/sync/db.ts`.
 

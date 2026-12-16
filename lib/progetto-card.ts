@@ -1,3 +1,4 @@
+import { isoLocaleRoma } from "./tempo";
 import type { ProgettoListRow } from "./types";
 
 // ===========================================================================
@@ -44,16 +45,14 @@ export function hashTinta(id: string, n: number): number {
   return h;
 }
 
-// "YYYY-MM-DDTHH:mm" dell'ora LOCALE, nello stesso formato naive di data_fine.
+// "YYYY-MM-DDTHH:mm" dell'ora di Roma, nello stesso formato naive di data_fine.
 //
 // Perche' non toISOString(): quella e' UTC, quindi a Roma (UTC+1/+2) un
 // progetto che scade fra un'ora risulterebbe gia' scaduto e la card in
-// evidenza finirebbe sul progetto sbagliato. I getter locali danno l'ora da
-// parete, l'unica comparabile con data_fine.
+// evidenza finirebbe sul progetto sbagliato. L'ora di parete di Roma e'
+// l'unica comparabile con data_fine, anche in un browser con un altro fuso.
 export function adessoNaive(): string {
-  const d = new Date();
-  const p = (x: number) => String(x).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  return isoLocaleRoma(new Date());
 }
 
 // Percentuale di completamento, o null se non c'e' nulla da completare.

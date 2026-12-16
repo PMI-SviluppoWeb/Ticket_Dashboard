@@ -1,6 +1,7 @@
 import "server-only";
 import { db } from "./db";
 import { caricaDashboard, confini } from "./dashboard";
+import { chiaveGiornoRoma, inizioGiornoRomaIso, ultimiGiorniRoma } from "./tempo";
 import { getConfigSla } from "./sla-config";
 import { inScadenza, valutaSla, type TicketSlaInput } from "./sla";
 import type {
@@ -58,18 +59,18 @@ function entroMinuti(
   return Number.isFinite(t) && adessoMs - t <= minuti * 60000;
 }
 
-function ultimiGiorni(adessoMs: number, n: number): string[] {
-  const base = new Date(adessoMs);
-  const giorno = new Date(
-    Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate())
-  );
-  const out: string[] = [];
-  for (let i = n - 1; i >= 0; i--) {
-    const d = new Date(giorno.getTime());
-    d.setUTCDate(d.getUTCDate() - i);
-    out.push(d.toISOString().slice(0, 10));
+function contaTrendRoma(rows: unknown): Map<string, number> {
+  const mappa = new Map<string, number>();
+  if (!Array.isArray(rows)) return mappa;
+  for (const r of rows as Array<{ ts?: unknown }>) {
+    const ts = testo(r.ts);
+    if (!ts) continue;
+    const ms = Date.parse(ts);
+    if (!Number.isFinite(ms)) continue;
+    const giorno = chiaveGiornoRoma(new Date(ms));
+    mappa.set(giorno, (mappa.get(giorno) ?? 0) + 1);
   }
-  return out;
+  return mappa;
 }
 
 interface OperatoreRow {
@@ -159,7 +160,8 @@ export async function caricaDirezione(
   const adessoMs = adesso.getTime();
   const adessoIso = adesso.toISOString();
   const c = confini(adesso);
-  const primoGiornoTrend = `${ultimiGiorni(adessoMs, GIORNI_TREND)[0]}T00:00:00.000Z`;
+  const giorniTrend = ultimiGiorniRoma(adessoMs, GIORNI_TREND);
+  const primoGiornoTrend = inizioGiornoRomaIso(giorniTrend[0]);
 
   const [base, righe, config] = await Promise.all([
     caricaDashboard(adminId),
@@ -255,21 +257,19 @@ export async function caricaDirezione(
               WHERE stato_triage = 'da_verificare'`,
         params: {},
       },
-      // 9 — Trend: ticket creati per giorno.
+      // 9 — Trend: timestamp di creazione; il giorno di Roma si calcola in JS.
       {
-        sql: `SELECT substr(creato_il, 1, 10) AS giorno, COUNT(*) AS n
+        sql: `SELECT creato_il AS ts
               FROM tickets
-              WHERE eliminato_il IS NULL AND creato_il >= @da
-              GROUP BY giorno`,
+              WHERE eliminato_il IS NULL AND creato_il >= @da`,
         params: { da: primoGiornoTrend },
       },
-      // 10 — Trend: ticket chiusi per giorno.
+      // 10 — Trend: timestamp di chiusura; il giorno di Roma si calcola in JS.
       {
-        sql: `SELECT substr(chiuso_il, 1, 10) AS giorno, COUNT(*) AS n
+        sql: `SELECT chiuso_il AS ts
               FROM tickets
               WHERE eliminato_il IS NULL AND chiuso_il >= @da
-                AND stato IN ('CHIUSO','RISOLTO')
-              GROUP BY giorno`,
+                AND stato IN ('CHIUSO','RISOLTO')`,
         params: { da: primoGiornoTrend },
       },
     ]),
@@ -412,23 +412,13 @@ export async function caricaDirezione(
       (a.creato_il ?? "").localeCompare(b.creato_il ?? "")
   );
 
-  const trendCreati = new Map<string, number>();
-  for (const r of trendCreatiRows) {
-    const g = testo(r.giorno);
-    if (g) trendCreati.set(g, num(r.n));
-  }
-  const trendChiusi = new Map<string, number>();
-  for (const r of trendChiusiRows) {
-    const g = testo(r.giorno);
-    if (g) trendChiusi.set(g, num(r.n));
-  }
-  const trend: DirezioneTrendPunto[] = ultimiGiorni(adessoMs, GIORNI_TREND).map(
-    (giorno) => ({
-      giorno,
-      creati: trendCreati.get(giorno) ?? 0,
-      chiusi: trendChiusi.get(giorno) ?? 0,
-    })
-  );
+  const trendCreati = contaTrendRoma(trendCreatiRows);
+  const trendChiusi = contaTrendRoma(trendChiusiRows);
+  const trend: DirezioneTrendPunto[] = giorniTrend.map((giorno) => ({
+    giorno,
+    creati: trendCreati.get(giorno) ?? 0,
+    chiusi: trendChiusi.get(giorno) ?? 0,
+  }));
 
   const voceAdmin = vocePerOperatore.get(adminId) ?? null;
   const attivitaApertaAdmin: VoceApertaDashboard | null = voceAdmin

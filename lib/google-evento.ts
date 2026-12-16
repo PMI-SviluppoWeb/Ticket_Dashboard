@@ -1,4 +1,5 @@
 import { RE_DATETIME_LOCAL, pad } from "./calendario";
+import { chiaveGiornoRoma } from "./tempo";
 import type { AttivitaRow, ConfigGoogle, OrigineEvento } from "./types";
 
 // Funzioni PURE per la sincronizzazione Google Calendar: nessun accesso al DB,
@@ -74,8 +75,7 @@ export function piuGiorni(naive: string, giorni: number): string {
 // lessicograficamente con data_scadenza). `null` se la finestra e' disattivata.
 export function sogliaFinestra(giorni: number, adesso?: Date): string | null {
   if (!Number.isFinite(giorni) || giorni <= 0) return null;
-  const d = adesso ?? new Date();
-  const oggi = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T00:00`;
+  const oggi = `${chiaveGiornoRoma(adesso ?? new Date())}T00:00`;
   return piuGiorni(oggi, -giorni);
 }
 

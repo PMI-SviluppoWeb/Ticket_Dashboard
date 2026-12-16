@@ -1,14 +1,9 @@
 import { db } from "./db";
+import { formattaDataOraItaliana } from "./tempo";
 import type { KnowledgeLinkItem, KnowledgeLinkInput } from "./types";
 
 function now(): string {
-  return new Date().toLocaleString("it-IT", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formattaDataOraItaliana(new Date());
 }
 
 export async function listKnowledgeLinks(q?: string, categoria?: string): Promise<KnowledgeLinkItem[]> {
