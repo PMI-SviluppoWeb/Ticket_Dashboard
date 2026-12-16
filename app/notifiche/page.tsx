@@ -1,14 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
 import { useOperatore } from "@/lib/operatore-client";
 import type { TicketUrgenteDashboard } from "@/lib/types";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
+import TicketUrgentiBanner from "@/components/dashboard/TicketUrgentiBanner";
 import {
-  AlertTriangleIcon,
   BellIcon,
   ChevronLeftIcon,
   LoaderIcon,
@@ -511,8 +510,9 @@ export default function NotifichePage() {
           )}
         </Pannello>
 
-        {/* Menzioni + Ticket */}
+        {/* Urgenti + Menzioni + Ticket */}
         <div className="flex flex-col gap-4 xl:col-span-4 xl:h-[70vh]">
+          <TicketUrgentiBanner urgenti={ticketUrgenti} eyebrow="Notifiche" />
           <Pannello
             id="pannello-menzioni"
             label="Menzioni"
@@ -563,9 +563,6 @@ export default function NotifichePage() {
               </div>
             </PannelloHeader>
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {ticketUrgenti.length > 0 && (
-                <BloccoTicketUrgenti urgenti={ticketUrgenti} />
-              )}
               {ticketNotifiche.length === 0 ? (
                 <Vuoto
                   icona={TicketIcon}
@@ -900,51 +897,6 @@ function Kpi({
         <span className="block text-[10px] text-caldo-testo">{nota}</span>
       </span>
     </button>
-  );
-}
-
-function BloccoTicketUrgenti({ urgenti }: { urgenti: TicketUrgenteDashboard[] }) {
-  return (
-    <div className="border-b border-stato-urgenza-bordo/70 bg-stato-urgenza-bg/50">
-      <div className="flex items-center gap-1.5 px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-stato-urgenza-testo">
-        <AlertTriangleIcon className="h-3.5 w-3.5 shrink-0" />
-        Urgenti non ancora lavorati
-        <span className="tabular ml-auto rounded-full border border-stato-urgenza-bordo bg-white/80 px-1.5 py-0.5 text-[10px]">
-          {urgenti.length}
-        </span>
-      </div>
-      <ul>
-        {urgenti.map((t) => (
-          <li key={t.id}>
-            <Link
-              href={`/tickets/${t.id}`}
-              className="flex items-start gap-2.5 border-t border-stato-urgenza-bordo/30 px-4 py-2 transition hover:bg-white/60"
-            >
-              <span className="tabular shrink-0 text-[10px] font-bold text-caldo-testo">
-                {t.numero}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-semibold text-inchiostro">
-                  {t.cliente}
-                </span>
-                <span className="mt-0.5 block truncate text-[11px] text-caldo-testo">
-                  {t.sommario}
-                </span>
-              </span>
-              <span
-                className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide ring-1 ${
-                  t.assegnato_a_me
-                    ? "bg-stato-info-bg text-stato-info-testo ring-stato-info-bordo"
-                    : "bg-white text-caldo-testo ring-crema-contorno"
-                }`}
-              >
-                {t.assegnato_a_me ? "Mio" : "Non assegnato"}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }
 

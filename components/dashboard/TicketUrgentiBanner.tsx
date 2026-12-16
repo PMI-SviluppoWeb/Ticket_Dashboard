@@ -8,8 +8,10 @@ import { AlertTriangleIcon, ChevronRightIcon } from "@/components/icons";
 
 export default function TicketUrgentiBanner({
   urgenti,
+  eyebrow = "Dashboard",
 }: {
   urgenti: TicketUrgenteDashboard[];
+  eyebrow?: string;
 }) {
   const [aperto, setAperto] = useState(false);
   if (urgenti.length === 0) return null;
@@ -43,7 +45,7 @@ export default function TicketUrgentiBanner({
         open={aperto}
         onClose={() => setAperto(false)}
         title="Ticket urgenti non ancora lavorati"
-        eyebrow="Dashboard"
+        eyebrow={eyebrow}
         icon={<AlertTriangleIcon className="h-5 w-5" />}
         size="lg"
       >

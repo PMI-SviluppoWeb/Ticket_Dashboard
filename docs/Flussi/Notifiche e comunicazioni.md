@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: d95ed16
+verificato_al_commit: 9a82cbd
 created: 2026-12-14
 ---
 
@@ -28,11 +28,13 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
   menzioni, messaggi) con filtro **Tutte / Non lette**, “Segna tutte” e
   caricamento progressivo (“Carica altre”, 100 alla volta). Click su un
   messaggio → apre il thread nel pannello Chat; su menzione/ticket → ticket.
-- **Centro — Menzioni e Ticket**: Menzioni (ultime 8, anche lette, con pallino
-  per le non lette) sopra, Ticket sotto (una riga per ticket, l'ultimo
-  aggiornamento). In cima al pannello Ticket compare il blocco **Urgenti non
-  ancora lavorati** (se presenti): ticket `ALTA` aperti, miei o non assegnati,
-  cliccabili. Il pannello **Ticket** ha i filtri **Nuovi / Assegnati / Team**:
+- **Centro — Urgenti, Menzioni e Ticket**: in cima compare il riquadro chiuso
+  **Ticket urgenti non ancora lavorati** (se presenti): ticket `ALTA` aperti,
+  miei o non assegnati; al clic si apre un **pop-up** con l'elenco e ogni riga
+  apre il ticket (stesso componente della dashboard, `TicketUrgentiBanner`).
+  Sotto, Menzioni (ultime 8, anche lette, con pallino per le non lette) e
+  Ticket (una riga per ticket, l'ultimo aggiornamento). Il pannello **Ticket**
+  contiene solo le notifiche ticket e ha i filtri **Nuovi / Assegnati / Team**:
   - `Nuovi` mostra le notifiche dei nuovi ticket arrivati (`tipo='nuovo_ticket'`);
   - `Assegnati` (default) mostra le notifiche dei ticket presi in carico
     dall'operatore loggato (`tickets.operatore_id`, fallback sul nome per i

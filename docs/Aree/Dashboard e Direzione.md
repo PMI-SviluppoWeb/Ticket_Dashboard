@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: e14a334
+verificato_al_commit: 9a82cbd
 created: 2026-11-25
 ---
 
@@ -35,9 +35,10 @@ Tre viste diverse, spesso confuse tra loro:
   **pop-up** con l'elenco dei ticket `priorita = 'ALTA'`, stato
   `NUOVO`/`IN_CORSO`, assegnati all'operatore loggato oppure non ancora presi in
   carico. Ogni riga mostra numero, cliente, sommario, badge `Mio`/`Non
-  assegnato` ed è cliccabile verso il ticket. La stessa lista è riportata nel
-  pannello Ticket di `/notifiche`. Query condivisa in `lib/ticket-urgenti.ts`
-  (inclusa nel `batchRead` della dashboard).
+  assegnato` ed è cliccabile verso il ticket. Lo stesso riquadro-pop-up è
+  disponibile nella pagina `/notifiche` (sopra Menzioni/Ticket). Query
+  condivisa in `lib/ticket-urgenti.ts` (inclusa nel `batchRead` della
+  dashboard).
 - **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
   i ticket non assegnati (`operatore=__UNASSIGNED__`), `Del team` mostra i
   ticket già presi in carico da qualsiasi operatore (`operatore=__ASSEGNATI__`,
