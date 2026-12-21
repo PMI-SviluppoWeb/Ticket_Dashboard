@@ -169,6 +169,11 @@ export default function ProgettiPage() {
   const [filtroCliente, setFiltroCliente] = useState("");
 
   const [clienti, setClienti] = useState<Cliente[]>([]);
+  // Risultati della ricerca clienti lato server per la combobox della modale:
+  // l'elenco iniziale e' limitato, quindi filtrare solo in locale non trova i
+  // clienti fuori dai primi risultati.
+  const [clientiRicerca, setClientiRicerca] = useState<Cliente[]>([]);
+  const [cercandoClienti, setCercandoClienti] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -241,7 +246,7 @@ export default function ProgettiPage() {
 
   const loadClienti = useCallback(async () => {
     try {
-      const data = await caricaApi<{ clienti: Cliente[] }>("/api/clienti");
+      const data = await caricaApi<{ clienti: Cliente[] }>("/api/clienti?limit=200");
       setClienti(data.clienti ?? []);
     } catch {
       // Ignora
@@ -396,13 +401,40 @@ export default function ProgettiPage() {
   const clienteSel = clienti.find((c) => c.id === form.cliente_id) ?? null;
 
   const qCliente = testoCliente.trim().toLowerCase();
-  const clientiFiltrati = qCliente
-    ? clienti.filter(
-        (c) =>
-          c.ragione_sociale.toLowerCase().includes(qCliente) ||
-          (c.partita_iva ?? "").includes(qCliente)
-      )
-    : clienti;
+  const qClienteDebounce = useDebounce(testoCliente.trim(), 250);
+
+  // Ricerca diretta sul database: la combobox interroga /api/clienti con il
+  // testo digitato, cosi' trova anche clienti oltre il limite dell'elenco
+  // iniziale (es. PMI Software).
+  useEffect(() => {
+    if (!showForm) return;
+    const q = qClienteDebounce.trim();
+    if (!q) {
+      setClientiRicerca([]);
+      setCercandoClienti(false);
+      return;
+    }
+    let vivo = true;
+    setCercandoClienti(true);
+    fetch(`/api/clienti?q=${encodeURIComponent(q)}&limit=50`, {
+      cache: "no-store",
+    })
+      .then(async (res) => (res.ok ? ((await res.json()) as { clienti?: Cliente[] }) : null))
+      .then((data) => {
+        if (vivo) setClientiRicerca(data?.clienti ?? []);
+      })
+      .catch(() => {
+        if (vivo) setClientiRicerca([]);
+      })
+      .finally(() => {
+        if (vivo) setCercandoClienti(false);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [qClienteDebounce, showForm]);
+
+  const clientiFiltrati = qCliente ? clientiRicerca : clienti;
 
   const qResponsabile = testoResponsabile.trim().toLowerCase();
   const responsabiliFiltrati = operatori.filter((o) =>
@@ -420,6 +452,9 @@ export default function ProgettiPage() {
   const scegliCliente = (c: Cliente) => {
     setForm({ ...form, cliente_id: c.id });
     setTestoCliente(c.ragione_sociale);
+    // Tiene il cliente scelto anche nell'elenco base: se arriva dalla ricerca
+    // server-side (fuori dai primi 200) deve restare risolvibile al blur.
+    setClienti((prev) => (prev.some((x) => x.id === c.id) ? prev : [...prev, c]));
     setDropdownCliente(false);
   };
 
@@ -722,7 +757,11 @@ export default function ProgettiPage() {
                         aria-label="Clienti"
                         className="absolute left-0 right-0 top-full z-40 mt-1 max-h-44 overflow-y-auto rounded-control border border-crema-contorno bg-white py-1 shadow-soft"
                       >
-                        {clientiFiltrati.length === 0 ? (
+                        {qCliente && cercandoClienti ? (
+                          <li className="px-3 py-2 text-xs text-caldo-testo">
+                            Ricerca clienti…
+                          </li>
+                        ) : clientiFiltrati.length === 0 ? (
                           <li className="px-3 py-2 text-xs text-caldo-testo">
                             Nessun cliente trovato.
                           </li>

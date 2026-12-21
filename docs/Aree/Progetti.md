@@ -73,7 +73,9 @@ scadenze, task, ticket collegati e tempi.
 ### Creazione
 
 Modale → `POST /api/progetti` → validazione → `insertProgetto` → ricarica
-lista/kanban.
+lista/kanban. La combobox **Cliente** della modale interroga direttamente
+`/api/clienti?q=...` (ricerca SQL su tutte le anagrafiche, non solo sui primi
+risultati caricati), così trova anche clienti fuori dall'elenco iniziale.
 
 ### Persone
 
