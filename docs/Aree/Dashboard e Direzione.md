@@ -27,12 +27,15 @@ Tre viste diverse, spesso confuse tra loro:
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
   `GET /api/tickets`, progetti in lavorazione da `GET /api/progetti`, eventi da
   `GET /api/calendario`, email da `GET /api/inbox`.
-- Layout: `AppHeader` (saluto, data, timer globale, stato sync, azioni e
-  campanella), barra ricerca/filtri condivisa (`FiltriDashboard`), strip KPI
-  (`DashboardKpiStrip`) con **Ticket in arrivo**, **In scadenza**, **Progetti
-  attivi**, **Task da lavorare**, **Email da verificare** e orario di
-  aggiornamento. Sotto, tre colonne (`xl:grid-cols-3`):
-  - sinistra: **Ticket in arrivo** + **Progetti in lavorazione**
+- Layout: niente `AppHeader` nero sulla dashboard (resta sulle altre pagine);
+  in cima c'è il `DashboardCockpit` con ricerca, filtri, data piccola, refresh
+  e campanella compatti, e i KPI (`DashboardKpiStrip` embedded) con **Ticket in
+  arrivo**, **In scadenza**, **Progetti attivi**, **Task da lavorare**, **Email
+  da verificare** e orario di aggiornamento. Il timer globale dell'header non è
+  duplicato: basta il widget **Gestione dei tempi**. Sotto, tre colonne
+  (`xl:grid-cols-3`):
+  - sinistra: **Ticket in arrivo** (con `+ Nuovo ticket` nell'header del
+    pannello) + **Progetti in lavorazione**
     (`ProgettiLavorazioneCard`, prime 3 card con avanzamento);
   - centro: **I miei ticket** + **Task da lavorare** (`TaskLavorareCard`);
   - destra: **Gestione dei tempi** (`TimerDashboardCard`), **Email da

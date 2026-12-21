@@ -8,7 +8,7 @@ import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
 // Campanella dell'header: la UI è solo una vista sul NotificheProvider, che
 // gestisce polling, badge desktop e toast. Così sidebar, campanella e pagina
 // /notifiche condividono lo stesso stato.
-export default function NotificationBell() {
+export default function NotificationBell({ compatta = false }: { compatta?: boolean }) {
   const { notifications, count, loading, refresh, markRead, markAllRead } =
     useNotifiche();
   const [open, setOpen] = useState(false);
@@ -65,13 +65,23 @@ export default function NotificationBell() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-haspopup="true"
-        className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full bg-white text-inchiostro shadow-soft ring-1 ring-crema-contorno duration-200 hover:bg-lime"
+        className={`relative grid cursor-pointer place-items-center rounded-full bg-white text-inchiostro duration-200 ${
+          compatta
+            ? "h-9 w-9 border border-crema-contorno shadow-sm hover:bg-crema-scuro"
+            : "h-11 w-11 shadow-soft ring-1 ring-crema-contorno hover:bg-lime"
+        }`}
         title="Notifiche"
         aria-label={count > 0 ? `Notifiche, ${count} non lette` : "Notifiche"}
       >
-        <BellIcon className="h-5 w-5" />
+        <BellIcon className={compatta ? "h-4 w-4" : "h-5 w-5"} />
         {count > 0 && (
-          <span className="tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-inchiostro px-1 text-[10px] font-bold text-white">
+          <span
+            className={`tabular absolute flex items-center justify-center rounded-full bg-inchiostro px-1 font-bold text-white ${
+              compatta
+                ? "-right-0.5 -top-0.5 h-3.5 min-w-3.5 text-[9px]"
+                : "-right-0.5 -top-0.5 h-4 min-w-4 text-[10px]"
+            }`}
+          >
             {count > 99 ? "99+" : count}
           </span>
         )}

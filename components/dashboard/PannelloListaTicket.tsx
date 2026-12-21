@@ -3,7 +3,7 @@ import type { TicketListRow } from "@/lib/types";
 import SectionBar from "@/components/SectionBar";
 import TicketTable from "@/components/TicketTable";
 import Pannello from "./Pannello";
-import { LoaderIcon, RefreshIcon } from "@/components/icons";
+import { LoaderIcon, PlusIcon, RefreshIcon } from "@/components/icons";
 
 interface Props {
   id?: string;
@@ -26,6 +26,7 @@ interface Props {
   onAssignTicket?: (ticket: TicketListRow) => void;
   canDelete?: boolean;
   onRefresh?: () => void;
+  onNuovoTicket?: () => void;
   className?: string;
   // Su desktop riempie in altezza la colonna che lo contiene.
   riempi?: boolean;
@@ -68,6 +69,7 @@ export default function PannelloListaTicket({
   onAssignTicket,
   canDelete,
   onRefresh,
+  onNuovoTicket,
   className = "",
   riempi = false,
   vistaTicket,
@@ -150,6 +152,16 @@ export default function PannelloListaTicket({
                 </button>
               ))}
             </div>
+          )}
+          {onNuovoTicket && (
+            <button
+              type="button"
+              onClick={onNuovoTicket}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-inchiostro px-2.5 py-1 text-[10px] font-semibold text-white shadow-sm transition hover:bg-inchiostro-profondo"
+            >
+              <PlusIcon className="h-3 w-3" />
+              Nuovo ticket
+            </button>
           )}
           {onRefresh && (
             <button

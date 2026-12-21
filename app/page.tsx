@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
-import Link from "next/link";
 import { useDebounce } from "@/lib/useDebounce";
 import { usePolling } from "@/lib/usePolling";
 import { caricaApi, datoImmediato } from "@/lib/api-cache";
@@ -13,10 +12,9 @@ import type {
   TaskScadenzaDashboard,
   TicketListRow,
 } from "@/lib/types";
-import AppHeader from "@/components/AppHeader";
-import DashboardKpiStrip from "@/components/dashboard/DashboardKpiStrip";
+import DashboardCockpit from "@/components/dashboard/DashboardCockpit";
 import TicketUrgentiBanner from "@/components/dashboard/TicketUrgentiBanner";
-import FiltriDashboard, {
+import {
   FILTRI_DASHBOARD_DEFAULT,
   type FiltriDashboardState,
 } from "@/components/dashboard/FiltriDashboard";
@@ -28,13 +26,7 @@ import EmailDaVerificareCard from "@/components/dashboard/EmailDaVerificareCard"
 import EventiSettimanaCard from "@/components/dashboard/EventiSettimanaCard";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
-import {
-  EyeIcon,
-  PlusIcon,
-  RefreshIcon,
-  TicketIcon,
-  UserIcon,
-} from "@/components/icons";
+import { TicketIcon, UserIcon } from "@/components/icons";
 
 const PAGE_SIZE = 8;
 // La coda "Ticket in arrivo" è il pannello più alto della dashboard: carica
@@ -84,9 +76,7 @@ export default function Dashboard() {
   const seqMiei = useRef(0);
 
   const { operatore } = useOperatore();
-  const ruoloCorrente = operatore?.ruolo ?? dashboard?.operatore.ruolo;
   const currentOperator = operatore?.nome ?? dashboard?.operatore.nome ?? "";
-  const isAdmin = ruoloCorrente === "admin";
   const caricamentoSintesi = dashboard === null && erroreDashboard === "";
   const caricamentoListe = loadingInArrivo || loadingMiei;
 
@@ -537,47 +527,13 @@ export default function Dashboard() {
 
   return (
     <div className="flex h-full flex-col">
-      <AppHeader
-        azioni={
-          <>
-            {isAdmin && (
-              <Link
-                href="/direzione"
-                className="flex items-center gap-1.5 rounded-full border border-crema-contorno bg-white px-4 py-2 text-sm font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro"
-              >
-                <EyeIcon className="h-3.5 w-3.5" />
-                Direzione
-              </Link>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowNuovoTicket(true)}
-              className="flex items-center gap-1.5 rounded-full border border-crema-contorno bg-white px-4 py-2 text-sm font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro"
-            >
-              <PlusIcon className="h-3.5 w-3.5" />
-              Nuovo Ticket
-            </button>
-            <button
-              type="button"
-              onClick={refresh}
-              disabled={caricamentoListe}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshIcon className="h-3.5 w-3.5" />
-              Aggiorna
-            </button>
-          </>
-        }
-      />
-
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-1 sm:px-6">
-        <FiltriDashboard
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
+        <DashboardCockpit
           filtri={filtri}
           onChange={handleFiltersChange}
           onAzzera={azzeraFiltri}
-        />
-
-        <DashboardKpiStrip
+          onRefresh={refresh}
+          refreshing={caricamentoListe}
           sintesi={dashboard?.sintesi ?? null}
           ticketUrgenti={dashboard?.ticket_urgenti.length ?? 0}
           ticketCritici={dashboard?.ticket_critici.length ?? 0}
@@ -644,6 +600,7 @@ export default function Dashboard() {
                 setPaginaInArrivo(1);
               }}
               onRefresh={() => void loadInArrivo(true)}
+              onNuovoTicket={() => setShowNuovoTicket(true)}
               canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}

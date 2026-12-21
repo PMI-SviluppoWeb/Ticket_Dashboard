@@ -12,6 +12,7 @@ interface DashboardKpiStripProps {
   progettiMedia: number | null;
   inboxDaVerificare: number;
   generatoIl: string | null;
+  embedded?: boolean;
 }
 
 interface KpiProps {
@@ -61,6 +62,7 @@ export default function DashboardKpiStrip({
   progettiMedia,
   inboxDaVerificare,
   generatoIl,
+  embedded = false,
 }: DashboardKpiStripProps) {
   const loading = !sintesi;
   const daPrendere = sintesi?.ticket.tutti.da_prendere ?? 0;
@@ -75,7 +77,11 @@ export default function DashboardKpiStrip({
   return (
     <section
       aria-label="Panoramica di oggi"
-      className="mt-3 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/75 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+      className={
+        embedded
+          ? "flex flex-wrap items-center gap-2"
+          : "mt-3 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/75 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+      }
     >
       <Kpi
         href="#ticket-in-arrivo"
