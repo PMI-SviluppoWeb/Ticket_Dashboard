@@ -75,12 +75,19 @@ export default function TicketTable({
 }: TicketTableProps) {
   const pagine = Math.max(1, Math.ceil(totale / paginaSize));
 
-  const isAssignedToMe = (ticket: TicketListRow) => ticket.operatore === currentOperator;
-  const isUnassigned = (ticket: TicketListRow) => !ticket.operatore;
+  const nomiAssegnatari = (ticket: TicketListRow): string[] => {
+    if (ticket.assegnatari && ticket.assegnatari.length > 0) {
+      return ticket.assegnatari.map((a) => a.nome);
+    }
+    return ticket.operatore ? [ticket.operatore] : [];
+  };
+  const isAssignedToMe = (ticket: TicketListRow) =>
+    nomiAssegnatari(ticket).some((nome) => nome === currentOperator);
+  const isUnassigned = (ticket: TicketListRow) => nomiAssegnatari(ticket).length === 0;
 
   const azioniTicket = (t: TicketListRow, mini = false) => {
-    const puoPrendere = isUnassigned(t) && Boolean(onTakeTicket);
-    const puoRilasciare = isAssignedToMe(t) && Boolean(onReleaseTicket);
+    const puoPrendere = isUnassigned(t) && t.stato !== "CHIUSO" && Boolean(onTakeTicket);
+    const puoRilasciare = isAssignedToMe(t) && t.stato !== "CHIUSO" && Boolean(onReleaseTicket);
     const puoEliminare = canDelete && Boolean(onDeleteTicket);
     if (!puoPrendere && !puoRilasciare && !puoEliminare) return null;
     const dimBtn = mini ? "h-6 w-6" : "h-7 w-7";
@@ -261,6 +268,9 @@ export default function TicketTable({
                     assegnatoAMe={isAssignedToMe(t)}
                     nonAssegnato={isUnassigned(t)}
                   />
+                  {t.data_scadenza && (
+                    <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
+                  )}
                   <span className="ml-auto flex shrink-0 items-center gap-1.5">
                     <SlaBadge evidenza={t.sla_evidenza} />
                     <PriorityBadge priorita={t.priorita} />
@@ -302,30 +312,43 @@ export default function TicketTable({
                   </p>
                 </div>
 
-                {/* Operatore assegnato */}
+                {/* Assegnatari */}
                 <div className="w-32 shrink-0">
-                  {t.operatore ? (
-                    <div
-                      className={`flex items-center gap-1.5 rounded-control border px-2 py-1.5 text-xs font-semibold ${
-                        isAssignedToMe(t)
-                          ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
-                          : "border-stato-neutro-bordo bg-stato-neutro-bg text-stato-neutro-testo"
-                      }`}
-                    >
-                      <UserIcon className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{isAssignedToMe(t) ? "Tu" : t.operatore}</span>
-                    </div>
-                  ) : (
-                    // "Disponibile" e' uno stato ATTIVO, non un avviso: usa la
-                    // famiglia attesa (peach), non l'ambra generica di prima.
-                    <span className="inline-flex items-center gap-1 rounded-control border border-dashed border-stato-attesa-bordo bg-stato-attesa-bg px-2 py-1.5 text-xs font-semibold text-stato-attesa-testo">
-                      <span className="h-1.5 w-1.5 rounded-full bg-stato-attesa-testo/50" />
-                      Disponibile
-                    </span>
-                  )}
+                  {(() => {
+                    const nomi = nomiAssegnatari(t);
+                    if (nomi.length === 0) {
+                      return (
+                        // "Disponibile" e' uno stato ATTIVO, non un avviso: usa la
+                        // famiglia attesa (peach), non l'ambra generica di prima.
+                        <span className="inline-flex items-center gap-1 rounded-control border border-dashed border-stato-attesa-bordo bg-stato-attesa-bg px-2 py-1.5 text-xs font-semibold text-stato-attesa-testo">
+                          <span className="h-1.5 w-1.5 rounded-full bg-stato-attesa-testo/50" />
+                          Disponibile
+                        </span>
+                      );
+                    }
+                    const etichetta = nomi
+                      .map((nome) => (nome === currentOperator ? "Tu" : nome))
+                      .join(", ");
+                    return (
+                      <div
+                        title={etichetta}
+                        className={`flex items-center gap-1.5 rounded-control border px-2 py-1.5 text-xs font-semibold ${
+                          isAssignedToMe(t)
+                            ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
+                            : "border-stato-neutro-bordo bg-stato-neutro-bg text-stato-neutro-testo"
+                        }`}
+                      >
+                        <UserIcon className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{etichetta}</span>
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
+                  {t.data_scadenza && (
+                    <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
+                  )}
                   <SlaBadge evidenza={t.sla_evidenza} />
                   <PriorityBadge priorita={t.priorita} />
                   <StatusBadge stato={t.stato} />
@@ -412,6 +435,33 @@ function SlaBadge({ evidenza }: { evidenza: TicketListRow["sla_evidenza"] }) {
   return null;
 }
 
+function dataBreveIt(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d}/${m}` : iso;
+}
+
+function ScadenzaChip({ data, chiuso }: { data: string; chiuso: boolean }) {
+  const oggi = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+  const scaduta = !chiuso && data < oggi;
+  return (
+    <span
+      title={`Scadenza ${data}`}
+      className={`hidden shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${
+        scaduta
+          ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+          : "border-crema-contorno bg-white text-caldo-testo"
+      }`}
+    >
+      {dataBreveIt(data)}
+    </span>
+  );
+}
+
 function OperatoreChip({
   ticket,
   assegnatoAMe,
@@ -430,8 +480,17 @@ function OperatoreChip({
     );
   }
 
+  const nomi = ticket.assegnatari?.length
+    ? ticket.assegnatari.map((a) => a.nome)
+    : ticket.operatore
+      ? [ticket.operatore]
+      : [];
+  const primo = nomi[0];
+  const altri = nomi.length - 1;
+
   return (
     <span
+      title={nomi.join(", ")}
       className={`hidden shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${
         assegnatoAMe
           ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
@@ -439,7 +498,9 @@ function OperatoreChip({
       }`}
     >
       <UserIcon className="h-2.5 w-2.5" />
-      {assegnatoAMe ? "Tu" : ticket.operatore}
+      {assegnatoAMe && nomi.length === 1
+        ? "Tu"
+        : `${primo}${altri > 0 ? ` +${altri}` : ""}`}
     </span>
   );
 }

@@ -7,6 +7,10 @@ export const SQL_TICKET_URGENTI = `
          t.operatore, t.operatore_id, t.data_creazione, t.creato_il,
          CASE
            WHEN t.operatore_id = @operatore_id THEN 1
+           WHEN EXISTS (
+             SELECT 1 FROM ticket_assegnatari ta
+             WHERE ta.ticket_id = t.id AND ta.operatore_id = @operatore_id
+           ) THEN 1
            WHEN t.operatore_id IS NULL
              AND TRIM(COALESCE(t.operatore, '')) <> ''
              AND lower(trim(t.operatore)) = lower(trim(COALESCE((SELECT nome FROM operatori WHERE id = @operatore_id), '')))
@@ -19,6 +23,10 @@ export const SQL_TICKET_URGENTI = `
     AND t.priorita = 'ALTA'
     AND (
       t.operatore_id = @operatore_id
+      OR EXISTS (
+        SELECT 1 FROM ticket_assegnatari ta
+        WHERE ta.ticket_id = t.id AND ta.operatore_id = @operatore_id
+      )
       OR (
         t.operatore_id IS NULL
         AND TRIM(COALESCE(t.operatore, '')) <> ''

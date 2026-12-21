@@ -95,6 +95,21 @@ export async function listVociTicket(ticketId: string): Promise<VoceTempoEstesa[
   return rows as unknown as VoceTempoEstesa[];
 }
 
+// Somma dei minuti di tutte le voci CHIUSE di un ticket (tutti gli operatori).
+// Usata alla chiusura del ticket per valorizzare il tempo effettivo quando
+// l'operatore non lo inserisce a mano.
+export async function totaleMinutiTicket(ticketId: string): Promise<number> {
+  const row = await db
+    .prepare(
+      `SELECT SUM((julianday(fine) - julianday(inizio)) * 24 * 60) AS minuti
+       FROM voci_tempo
+       WHERE ticket_id = @ticket_id AND fine IS NOT NULL`
+    )
+    .get({ ticket_id: ticketId });
+  const minuti = Number(row?.minuti ?? 0);
+  return Number.isFinite(minuti) ? Math.max(0, Math.round(minuti)) : 0;
+}
+
 // Totali per un insieme di attivita', in una sola query invece di una per
 // riga: la board mostra il tempo su ogni task e N query sarebbero N round-trip
 // verso il DB remoto. Restituisce solo gli id che hanno almeno una voce.

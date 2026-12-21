@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-21
-commit: 53af484
+commit: 98bca87
 ---
 
 
@@ -14,7 +14,7 @@ commit: 53af484
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (119). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (120). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -134,6 +134,7 @@ Route HTTP dell'app (119). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/tickets/[id]/notes | POST | `app/api/tickets/[id]/notes/route.ts` |
 | /api/tickets/[id]/notes/[noteId] | PATCH, DELETE | `app/api/tickets/[id]/notes/[noteId]/route.ts` |
 | /api/tickets/[id]/notes/[noteId]/send-email | POST | `app/api/tickets/[id]/notes/[noteId]/send-email/route.ts` |
+| /api/tickets/[id]/progetti | GET, POST | `app/api/tickets/[id]/progetti/route.ts` |
 | /api/tracking | GET | `app/api/tracking/route.ts` |
 | /api/uploads | POST | `app/api/uploads/route.ts` |
 | /api/uploads/[id] | GET, DELETE | `app/api/uploads/[id]/route.ts` |

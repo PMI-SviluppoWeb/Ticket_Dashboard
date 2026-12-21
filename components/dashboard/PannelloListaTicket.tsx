@@ -32,6 +32,9 @@ interface Props {
   // da tutto il team.
   vistaTicket?: "arrivo" | "team";
   onCambiaVistaTicket?: (vista: "arrivo" | "team") => void;
+  // Filtro locale del pannello "I miei ticket": aperti (default), chiusi o tutti.
+  vistaMiei?: "aperti" | "chiusi" | "tutti";
+  onCambiaVistaMiei?: (vista: "aperti" | "chiusi" | "tutti") => void;
   canDragTicket?: (ticket: TicketListRow) => boolean;
   onDragTicketStart?: (
     ticket: TicketListRow,
@@ -67,6 +70,8 @@ export default function PannelloListaTicket({
   riempi = false,
   vistaTicket,
   onCambiaVistaTicket,
+  vistaMiei,
+  onCambiaVistaMiei,
   canDragTicket,
   onDragTicketStart,
   onDragTicketEnd,
@@ -113,6 +118,35 @@ export default function PannelloListaTicket({
               >
                 Del team
               </button>
+            </div>
+          )}
+          {vistaMiei && onCambiaVistaMiei && (
+            <div
+              role="group"
+              aria-label="Filtra i miei ticket"
+              className="flex rounded-full bg-crema-scuro p-0.5"
+            >
+              {(
+                [
+                  { valore: "aperti", etichetta: "Aperti" },
+                  { valore: "chiusi", etichetta: "Chiusi" },
+                  { valore: "tutti", etichetta: "Tutti" },
+                ] as const
+              ).map((voce) => (
+                <button
+                  key={voce.valore}
+                  type="button"
+                  aria-pressed={vistaMiei === voce.valore}
+                  onClick={() => onCambiaVistaMiei(voce.valore)}
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 ${
+                    vistaMiei === voce.valore
+                      ? "bg-inchiostro text-white"
+                      : "text-caldo-testo hover:text-inchiostro"
+                  }`}
+                >
+                  {voce.etichetta}
+                </button>
+              ))}
             </div>
           )}
           {onRefresh && (

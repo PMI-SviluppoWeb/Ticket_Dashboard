@@ -13,6 +13,7 @@ export interface Notification {
   mittente_id: string | null;
   mittente_nome: string | null;
   thread_id: string | null;
+  email_inbox_id: string | null;
 }
 
 type Params = Record<string, string | number | boolean | null>;
@@ -31,6 +32,7 @@ export async function createNotification(data: {
   mittente_id?: string | null;
   mittente_nome?: string | null;
   thread_id?: string | null;
+  email_inbox_id?: string | null;
 }): Promise<Notification> {
   const id = crypto.randomUUID();
   const ts = new Date().toISOString();
@@ -40,10 +42,10 @@ export async function createNotification(data: {
     .prepare(
       `INSERT INTO notifications
          (id, titolo, messaggio, ticket_id, tipo, letta, data_creazione, destinatario_id,
-          categoria, mittente_id, mittente_nome, thread_id)
+          categoria, mittente_id, mittente_nome, thread_id, email_inbox_id)
        VALUES
          (@id, @titolo, @messaggio, @ticket_id, @tipo, 0, @data_creazione, @destinatario_id,
-          @categoria, @mittente_id, @mittente_nome, @thread_id)`
+          @categoria, @mittente_id, @mittente_nome, @thread_id, @email_inbox_id)`
     )
     .run({
       id,
@@ -57,6 +59,7 @@ export async function createNotification(data: {
       mittente_id: data.mittente_id ?? null,
       mittente_nome: data.mittente_nome ?? null,
       thread_id: data.thread_id ?? null,
+      email_inbox_id: data.email_inbox_id ?? null,
     });
 
   return {
@@ -72,6 +75,7 @@ export async function createNotification(data: {
     mittente_id: data.mittente_id ?? null,
     mittente_nome: data.mittente_nome ?? null,
     thread_id: data.thread_id ?? null,
+    email_inbox_id: data.email_inbox_id ?? null,
   };
 }
 
@@ -81,6 +85,7 @@ export async function createNotification(data: {
 const SELEZIONE = `
   SELECT n.id, n.titolo, n.messaggio, n.ticket_id, n.tipo, n.data_creazione,
          n.destinatario_id, n.categoria, n.mittente_id, n.mittente_nome, n.thread_id,
+         n.email_inbox_id,
          (l.notification_id IS NOT NULL) AS letta
   FROM notifications n
   LEFT JOIN notifications_lette l
@@ -115,6 +120,10 @@ function condizioneTicketScope(scope: TicketScope): string {
     scope === "assegnati"
       ? `AND (
            t.operatore_id = @operatore_id
+           OR EXISTS (
+             SELECT 1 FROM ticket_assegnatari ta
+             WHERE ta.ticket_id = t.id AND ta.operatore_id = @operatore_id
+           )
            OR (
              t.operatore_id IS NULL
              AND TRIM(COALESCE(@operatore_nome, '')) <> ''
@@ -339,6 +348,23 @@ export async function listaAdminAttivi(): Promise<string[]> {
     .prepare(`SELECT id FROM operatori WHERE ruolo = 'admin' AND attivo = 1`)
     .all();
   return rows.map((r) => String(r.id));
+}
+
+// Destinatari di una notifica di triage email: operatori con accesso alla
+// casella + admin attivi. Se non c'e' nessuno si usa il broadcast (NULL).
+export async function destinatariEmailCasella(
+  casellaId: string | null
+): Promise<Array<string | null>> {
+  const ids = new Set<string>(await listaAdminAttivi());
+  if (casellaId) {
+    const rows = await db
+      .prepare(`SELECT operatore_id FROM caselle_operatori WHERE casella_id = ?`)
+      .all(casellaId);
+    for (const r of rows) {
+      if (r.operatore_id) ids.add(String(r.operatore_id));
+    }
+  }
+  return ids.size > 0 ? Array.from(ids) : [null];
 }
 
 export async function operatoriAttivi(ids: string[]): Promise<string[]> {

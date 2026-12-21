@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: 9a82cbd
+verificato_al_commit: 98bca87
 created: 2026-12-14
 ---
 
@@ -28,6 +28,12 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
   menzioni, messaggi) con filtro **Tutte / Non lette**, “Segna tutte” e
   caricamento progressivo (“Carica altre”, 100 alla volta). Click su un
   messaggio → apre il thread nel pannello Chat; su menzione/ticket → ticket.
+  Le notifiche **Email da verificare** (`tipo='triage'`, collegate a
+  `email_inbox_id`) aprono il **dettaglio email** con gli stessi comandi della
+  Posta in arrivo: **Crea ticket**, **Aggancia a ticket**, **Ignora** (e
+  **Recupera** se già ignorata), riusando `InboxDettaglio` e
+  `POST /api/inbox/[id]/azione`. Deep link `?email=<id>`; per le notifiche
+  storiche senza collegamento si apre `/inbox?stato=da_verificare`.
 - **Centro — Urgenti, Menzioni e Ticket**: in cima compare il riquadro chiuso
   **Ticket urgenti non ancora lavorati** (se presenti): ticket `ALTA` aperti,
   miei o non assegnati; al clic si apre un **pop-up** con l'elenco e ogni riga
@@ -56,8 +62,9 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
 
 | Evento | Cosa succede |
 | --- | --- |
-| Nuova email su ticket esistente | `insertMessage` aggiorna l'ultima attività (`touchTicket`); notifica a assegnatario, o admin se non assegnato; il ticket risale in dashboard |
-| Cambio stato/priorità/operatore | una notifica consolidata per salvataggio all'assegnatario (o admin), mai all'autore |
+| Nuova email su ticket esistente | `insertMessage` aggiorna l'ultima attività (`touchTicket`); notifica a tutti gli assegnatari (o admin se non assegnato); il ticket risale in dashboard |
+| Nuova email in attesa di verifica | notifica `Email da verificare` (`tipo='triage'`, `email_inbox_id`) agli operatori con accesso alla casella + admin; click → dettaglio email con azioni di triage |
+| Cambio stato/priorità/assegnatari | una notifica consolidata per salvataggio a tutti gli assegnatari (o admin), mai all'autore |
 | Menzione in nota interna o tecnica | notifica `categoria='menzione'` agli operatori menzionati, escluso l'autore |
 | Messaggio 1:1 | riga `categoria='messaggio'` con mittente, destinatario e `thread_id` |
 | Comunicato (broadcast) | solo admin; `destinatario_id NULL` = tutti gli operatori |
@@ -80,9 +87,11 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
 - `menzione`: qualcuno ti ha menzionato in una nota.
 - `messaggio`: messaggio interno.
 
-Destinatari predefiniti per gli aggiornamenti ticket: **assegnatario**; se il
-ticket non è assegnato, **tutti gli admin attivi**. Se non esiste un admin, la
-notifica diventa broadcast (`destinatario_id NULL`).
+Destinatari predefiniti per gli aggiornamenti ticket: **tutti gli assegnatari**
+(`ticket_assegnatari`); se il ticket non è assegnato, **tutti gli admin attivi**.
+Se non esiste un admin, la notifica diventa broadcast (`destinatario_id NULL`).
+Le notifiche `Email da verificare` vanno agli operatori con accesso alla casella
+(`caselle_operatori`) più gli admin.
 
 ## Menzioni
 
@@ -129,8 +138,9 @@ notifica diventa broadcast (`destinatario_id NULL`).
 
 ## Dati
 
-- `notifications`: `categoria`, `mittente_id`, `mittente_nome`, `thread_id`
-  (oltre a `titolo`, `messaggio`, `ticket_id`, `tipo`, `destinatario_id`).
+- `notifications`: `categoria`, `mittente_id`, `mittente_nome`, `thread_id`,
+  `email_inbox_id` (oltre a `titolo`, `messaggio`, `ticket_id`, `tipo`,
+  `destinatario_id`).
 - `notifications_lette`: lettura per operatore.
 - Indici: `categoria + data_creazione`, `ticket_id`, `thread_id`.
 

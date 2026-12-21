@@ -28,6 +28,7 @@ export async function GET(request: Request) {
   const pagina = parseInt(url.searchParams.get("pagina") ?? "1", 10);
   const paginaSize = parseInt(url.searchParams.get("paginaSize") ?? "25", 10);
   const ordina = url.searchParams.get("ordina") ?? "attivita";
+  const includiChiusi = url.searchParams.get("includi_chiusi") === "1";
 
   if (operatore === "TUTTI") {
     operatore = "";
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
 
   const result = await listTickets({
     stato: STATI.includes(stato as StatoTicket) ? (stato as StatoTicket) : "TUTTI",
+    includiChiusi,
     priorita: PRIORITA.includes(priorita as Priorita)
       ? (priorita as Priorita)
       : "TUTTE",
@@ -93,6 +95,20 @@ export async function POST(request: Request) {
       ? (body.priorita as Priorita)
       : "BASSA";
 
+    let dataScadenza: string | null = null;
+    if (body.data_scadenza !== undefined && body.data_scadenza !== null && body.data_scadenza !== "") {
+      if (
+        typeof body.data_scadenza !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(body.data_scadenza)
+      ) {
+        return NextResponse.json(
+          { error: "Data di scadenza non valida (YYYY-MM-DD)." },
+          { status: 400 }
+        );
+      }
+      dataScadenza = body.data_scadenza;
+    }
+
     // Id e numero sono SEMPRE generati dal server: un client non puo'
     // sceglierli (numeri duplicati o id arbitrari romperebbero i riferimenti).
     const ticket = await createTicket({
@@ -107,6 +123,7 @@ export async function POST(request: Request) {
       descrizione_dettagliata: body.descrizione_dettagliata,
       priorita,
       note: body.note,
+      data_scadenza: dataScadenza,
       messaggi: body.messaggi,
     });
 

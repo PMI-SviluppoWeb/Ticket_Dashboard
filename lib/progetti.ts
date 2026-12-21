@@ -5,6 +5,7 @@ import { deleteAttivita, eliminaAttivitaProgetto, listAttivitaProgetto } from ".
 import { SOGLIA_SYNC_INLINE } from "./google-sync";
 import type {
   Progetto,
+  ProgettoCollegatoTicket,
   ProgettoInput,
   ProgettoListResult,
   ProgettoListRow,
@@ -293,4 +294,22 @@ export async function unlinkTicket(progettoId: string, ticketId: string): Promis
     .prepare("DELETE FROM progetti_tickets WHERE progetto_id = ? AND ticket_id = ?")
     .run([progettoId, ticketId]);
   return res.changes > 0;
+}
+
+// Progetti collegati a un ticket (per la card nella rail del ticket).
+export async function listProgettiTicket(
+  ticketId: string
+): Promise<ProgettoCollegatoTicket[]> {
+  const rows = await db
+    .prepare(
+      `SELECT p.id, p.codice, p.nome, p.stato, p.priorita, p.cliente_id,
+              COALESCE(c.ragione_sociale, p.cliente_id) AS cliente_ragione_sociale
+       FROM progetti p
+       JOIN progetti_tickets pt ON pt.progetto_id = p.id
+       LEFT JOIN clienti c ON c.id = p.cliente_id
+       WHERE pt.ticket_id = @ticket_id
+       ORDER BY p.data_aggiornamento DESC`
+    )
+    .all({ ticket_id: ticketId });
+  return rows as unknown as ProgettoCollegatoTicket[];
 }

@@ -55,6 +55,19 @@ CREATE INDEX IF NOT EXISTS idx_tickets_priorita  ON tickets (priorita);
 CREATE INDEX IF NOT EXISTS idx_tickets_data      ON tickets (data_creazione);
 CREATE INDEX IF NOT EXISTS idx_tickets_operatore ON tickets (operatore);
 
+-- Assegnatari multipli del ticket (tutti con lo stesso ruolo). La colonna
+-- storica tickets.operatore/operatore_id resta sincronizzata con il primo
+-- assegnatario per compatibilita' con query e template esistenti.
+CREATE TABLE IF NOT EXISTS ticket_assegnatari (
+  ticket_id      TEXT NOT NULL,
+  operatore_id   TEXT NOT NULL,
+  data_creazione TEXT NOT NULL,
+  PRIMARY KEY (ticket_id, operatore_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_ticket_assegnatari_operatore
+  ON ticket_assegnatari (operatore_id);
+
 CREATE TABLE IF NOT EXISTS messages (
   id             TEXT PRIMARY KEY,
   ticket_id      TEXT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -1061,6 +1074,11 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE rapportini ADD COLUMN arca_ultimo_tentativo TEXT",
     // Token del link pubblico di tracciamento inviato al cliente.
     "ALTER TABLE tickets ADD COLUMN tracking_token TEXT",
+    // Scadenza manuale del ticket (solo data, YYYY-MM-DD).
+    "ALTER TABLE tickets ADD COLUMN data_scadenza TEXT",
+    // Collegamento della notifica all'email in arrivo (per aprire dettaglio e
+    // azioni di triage direttamente dal centro notifiche).
+    "ALTER TABLE notifications ADD COLUMN email_inbox_id TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -1113,12 +1131,37 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_notifications_escalation ON notifications (tipo, ticket_id, destinatario_id, data_creazione)",
     // Link locale ↔ Arca: la sync cerca prima per codice Arca.
     "CREATE INDEX IF NOT EXISTS idx_clienti_arca_cd_cf ON clienti (arca_cd_cf)",
+    "CREATE INDEX IF NOT EXISTS idx_tickets_data_scadenza ON tickets (data_scadenza)",
+    "CREATE INDEX IF NOT EXISTS idx_notifications_email_inbox ON notifications (email_inbox_id)",
+    "CREATE INDEX IF NOT EXISTS idx_ticket_assegnatari_ticket ON ticket_assegnatari (ticket_id)",
   ];
   for (const sql of indiciAggiuntivi) {
     try {
       await getClient().execute(sql);
     } catch { /* Index already exists */ }
   }
+  // Backfill assegnatari multipli dai ticket esistenti: solo per i ticket che
+  // non hanno ancora righe in ticket_assegnatari. Se l'operatore viene tolto
+  // (e la colonna storica azzerata) non viene riaggiunto.
+  try {
+    await getClient().execute(
+      `INSERT OR IGNORE INTO ticket_assegnatari (ticket_id, operatore_id, data_creazione)
+       SELECT t.id,
+              COALESCE(t.operatore_id, o.id),
+              COALESCE(t.creato_il, t.data_creazione)
+       FROM tickets t
+       JOIN operatori o
+         ON o.id = t.operatore_id
+         OR (
+           t.operatore_id IS NULL
+           AND TRIM(COALESCE(t.operatore, '')) <> ''
+           AND lower(trim(o.nome)) = lower(trim(t.operatore))
+         )
+       WHERE NOT EXISTS (
+         SELECT 1 FROM ticket_assegnatari ta WHERE ta.ticket_id = t.id
+       )`
+    );
+  } catch { /* tabella non ancora disponibile su DB molto vecchi */ }
   // Backfill della categoria per le notifiche create prima del feed unico.
   // WHERE categoria IS NULL lo rende idempotente.
   try {

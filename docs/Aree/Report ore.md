@@ -6,7 +6,7 @@ aliases:
   - Cronometro
 tags:
   - area/report
-verificato_al_commit: 0d4858c
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -23,6 +23,7 @@ globale agganciabile a ticket, task o tempo generico.
 | Cronometro header | `components/CronometroHeader.tsx` |
 | Cifra live | `components/CronometroLive.tsx` |
 | Timer su task/ticket | `components/TimerBersaglio.tsx` |
+| Gestore tempo ticket (voci, pausa, totale) | `components/ticket/GestoreTempoTicket.tsx` |
 | Stato globale timer | `components/TempiContext.tsx` |
 
 ## API
@@ -52,6 +53,10 @@ globale agganciabile a ticket, task o tempo generico.
   e inserisce la nuova in un batch.
 - `PATCH /api/tempi/[id]`: ferma la voce (idempotente se già chiusa).
 - `DELETE /api/tempi/[id]`: solo voce chiusa e solo del proprietario.
+- Nel ticket, `GestoreTempoTicket` mostra tutte le voci del ticket, totale e
+  riepilogo per operatore; **Pausa** chiude e salva il segmento (poi
+  **Riprendi** ne apre uno nuovo), **Stop e salva** chiude la sessione. Più
+  operatori possono avere voci aperte sullo stesso ticket.
 - Il timer vive in `AppShell`, quindi continua cambiando pagina. Sulla pagina
   Progetti è montato esplicitamente perché usa un header proprio.
 

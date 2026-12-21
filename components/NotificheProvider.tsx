@@ -27,6 +27,7 @@ export interface Notifica extends NotificaDesktop {
   mittente_id: string | null;
   mittente_nome: string | null;
   thread_id: string | null;
+  email_inbox_id?: string | null;
 }
 
 interface ContestoNotifiche {
@@ -223,6 +224,8 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
       if (!n.letta) await markRead(n.id);
       if (n.categoria === "messaggio" && n.thread_id) {
         router.push(`/notifiche?thread=${encodeURIComponent(n.thread_id)}`);
+      } else if (n.email_inbox_id) {
+        router.push(`/notifiche?email=${encodeURIComponent(n.email_inbox_id)}`);
       } else if (n.ticket_id) {
         router.push(`/tickets/${n.ticket_id}`);
       } else {

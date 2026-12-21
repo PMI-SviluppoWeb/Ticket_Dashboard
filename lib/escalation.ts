@@ -121,10 +121,37 @@ export async function eseguiEscalation(adessoMs: number = Date.now()): Promise<E
           WHERE t.stato = 'IN_CORSO'
             AND t.eliminato_il IS NULL
             AND t.priorita IN (SELECT value FROM json_each(@priorita))
-            AND (t.operatore_id IS NOT NULL OR t.operatore IS NOT NULL)`,
+            AND (
+              t.operatore_id IS NOT NULL
+              OR t.operatore IS NOT NULL
+              OR EXISTS (SELECT 1 FROM ticket_assegnatari ta WHERE ta.ticket_id = t.id)
+            )`,
     args: { priorita: JSON.stringify(priorita) },
   });
   const righe = res.rows as unknown as RigaEscalation[];
+
+  // Assegnatari multipli: ogni assegnatario riceve la propria notifica.
+  const assegnatariPerTicket = new Map<string, string[]>();
+  const idsTicket = righe.map((r) => r.id).filter(Boolean);
+  if (idsTicket.length > 0) {
+    try {
+      const assRes = await client.execute({
+        sql: `SELECT ticket_id, operatore_id FROM ticket_assegnatari
+              WHERE ticket_id IN (SELECT value FROM json_each(@ids))`,
+        args: { ids: JSON.stringify(idsTicket) },
+      });
+      for (const row of assRes.rows as unknown as Array<{
+        ticket_id: string;
+        operatore_id: string;
+      }>) {
+        const lista = assegnatariPerTicket.get(String(row.ticket_id)) ?? [];
+        lista.push(String(row.operatore_id));
+        assegnatariPerTicket.set(String(row.ticket_id), lista);
+      }
+    } catch {
+      /* tabella non disponibile: si usa il fallback legacy sotto */
+    }
+  }
 
   interface Candidato {
     id: string;
@@ -136,7 +163,14 @@ export async function eseguiEscalation(adessoMs: number = Date.now()): Promise<E
   const candidati: Candidato[] = [];
 
   for (const r of righe) {
-    if (!r.operatore_id) continue;
+    const destinatari = Array.from(
+      new Set(
+        (assegnatariPerTicket.get(r.id) ?? []).concat(
+          r.operatore_id ? [r.operatore_id] : []
+        )
+      )
+    );
+    if (destinatari.length === 0) continue;
 
     const creato = dataMs(r.creato_il) ?? dataMs(r.data_creazione);
     if (creato === null) continue;
@@ -175,16 +209,18 @@ export async function eseguiEscalation(adessoMs: number = Date.now()): Promise<E
       : `SLA di risoluzione in scadenza (entro ${FINESTRA_PREAVVISO_MIN} min)`;
     const operatore = r.operatore_nome ? ` Assegnato a ${r.operatore_nome}.` : "";
 
-    candidati.push({
-      id: r.id,
-      destinatarioId: r.operatore_id,
-      titolo: scaduto
-        ? `Ticket ${r.priorita} oltre SLA`
-        : `Ticket ${r.priorita} in scadenza`,
-      messaggio:
-        `${r.numero} · ${r.cliente}: ${r.sommario_problema}. ` +
-        `${statoTesto}.${operatore}`,
-    });
+    for (const destinatarioId of destinatari) {
+      candidati.push({
+        id: r.id,
+        destinatarioId,
+        titolo: scaduto
+          ? `Ticket ${r.priorita} oltre SLA`
+          : `Ticket ${r.priorita} in scadenza`,
+        messaggio:
+          `${r.numero} · ${r.cliente}: ${r.sommario_problema}. ` +
+          `${statoTesto}.${operatore}`,
+      });
+    }
   }
 
   if (candidati.length === 0) {

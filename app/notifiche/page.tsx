@@ -7,6 +7,11 @@ import { useOperatore } from "@/lib/operatore-client";
 import type { TicketUrgenteDashboard } from "@/lib/types";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
 import TicketUrgentiBanner from "@/components/dashboard/TicketUrgentiBanner";
+import InboxDettaglio, {
+  type AzioneInbox,
+  type DettaglioInbox,
+  type RigaInboxDettaglio,
+} from "@/components/InboxDettaglio";
 import {
   BellIcon,
   ChevronLeftIcon,
@@ -123,6 +128,17 @@ export default function NotifichePage() {
   const [invioNuova, setInvioNuova] = useState(false);
   const [operatori, setOperatori] = useState<Operatore[]>([]);
 
+  // Dettaglio email aperto da una notifica di triage: riusa il modale della
+  // Posta in arrivo (corpo, thread, allegati e azioni crea/aggancia/ignora).
+  const [emailModal, setEmailModal] = useState<{
+    id: string;
+    riga: RigaInboxDettaglio | null;
+    dettaglio: DettaglioInbox | null;
+    caricando: boolean;
+    errore: string;
+    busy: boolean;
+  } | null>(null);
+
   const isAdmin = operatore?.ruolo === "admin";
 
   const caricaPanorama = useCallback(async () => {
@@ -229,10 +245,87 @@ export default function NotifichePage() {
     [caricaPanorama, refreshProvider]
   );
 
-  // Deep link dalla campanella: /notifiche?thread=...
+  const apriEmail = useCallback(async (id: string) => {
+    setEmailModal({
+      id,
+      riga: null,
+      dettaglio: null,
+      caricando: true,
+      errore: "",
+      busy: false,
+    });
+    try {
+      const res = await fetch(`/api/inbox/${encodeURIComponent(id)}`, {
+        cache: "no-store",
+      });
+      const data = (await res.json()) as { email?: DettaglioInbox; error?: string };
+      if (!res.ok || !data.email) {
+        throw new Error(data.error ?? "Errore nel caricamento dell'email.");
+      }
+      setEmailModal({
+        id,
+        riga: data.email,
+        dettaglio: data.email,
+        caricando: false,
+        errore: "",
+        busy: false,
+      });
+    } catch (err) {
+      setEmailModal({
+        id,
+        riga: null,
+        dettaglio: null,
+        caricando: false,
+        errore: err instanceof Error ? err.message : "Errore nel caricamento dell'email.",
+        busy: false,
+      });
+    }
+  }, []);
+
+  const eseguiAzioneEmail = useCallback(
+    async (azione: AzioneInbox, ticketId?: string): Promise<boolean> => {
+      if (!emailModal) return false;
+      setEmailModal((prev) =>
+        prev ? { ...prev, busy: true, errore: "" } : prev
+      );
+      try {
+        const res = await fetch(
+          `/api/inbox/${encodeURIComponent(emailModal.id)}/azione`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ azione, ticketId }),
+          }
+        );
+        const data = (await res.json()) as { error?: string };
+        if (!res.ok) throw new Error(data.error ?? "Operazione non riuscita.");
+        setEmailModal(null);
+        await caricaPanorama();
+        await refreshProvider();
+        return true;
+      } catch (err) {
+        setEmailModal((prev) =>
+          prev
+            ? {
+                ...prev,
+                busy: false,
+                errore: err instanceof Error ? err.message : "Operazione non riuscita.",
+              }
+            : prev
+        );
+        return false;
+      }
+    },
+    [caricaPanorama, emailModal, refreshProvider]
+  );
+
+  // Deep link dalla campanella: /notifiche?thread=... oppure ?email=...
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("thread");
-    if (id) void apriThread(id);
+    const params = new URLSearchParams(window.location.search);
+    const idThread = params.get("thread");
+    const idEmail = params.get("email");
+    if (idThread) void apriThread(idThread);
+    if (idEmail) void apriEmail(idEmail);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -250,13 +343,22 @@ export default function NotifichePage() {
         await apriThread(n.thread_id);
         return;
       }
+      if (n.email_inbox_id) {
+        await apriEmail(n.email_inbox_id);
+        return;
+      }
+      if (n.tipo === "triage") {
+        // Notifiche storiche create prima del collegamento all'email.
+        router.push("/inbox?stato=da_verificare");
+        return;
+      }
       if (n.ticket_id) {
         router.push(`/tickets/${n.ticket_id}`);
         return;
       }
       void caricaPanorama();
     },
-    [apriThread, caricaPanorama, markRead, router]
+    [apriEmail, apriThread, caricaPanorama, markRead, router]
   );
 
   const segnaTutte = useCallback(async () => {
@@ -801,6 +903,52 @@ export default function NotifichePage() {
           )}
         </Pannello>
       </div>
+
+      {emailModal && emailModal.riga ? (
+        <InboxDettaglio
+          riga={emailModal.riga}
+          dettaglio={emailModal.dettaglio}
+          caricando={emailModal.caricando}
+          errore={emailModal.errore}
+          busy={emailModal.busy}
+          onClose={() => setEmailModal(null)}
+          onAzione={eseguiAzioneEmail}
+        />
+      ) : emailModal ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 p-4"
+          onClick={() => setEmailModal(null)}
+          role="presentation"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Dettaglio email"
+            className="w-full max-w-md rounded-panel border border-crema-contorno bg-white p-6 shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {emailModal.caricando ? (
+              <div className="flex items-center gap-2 text-sm text-caldo-testo">
+                <LoaderIcon className="h-4 w-4 animate-spin" />
+                Caricamento email...
+              </div>
+            ) : (
+              <>
+                <p role="alert" className="text-sm text-stato-urgenza-testo">
+                  {emailModal.errore || "Email non disponibile."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setEmailModal(null)}
+                  className="mt-4 cursor-pointer rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white"
+                >
+                  Chiudi
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

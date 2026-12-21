@@ -5,7 +5,7 @@ aliases:
   - Rapportino
 tags:
   - flusso
-verificato_al_commit: 81b3f92
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -36,7 +36,11 @@ Ordine di priorità per `minuti_totali`:
 2. somma delle voci `voci_tempo` **chiuse**;
 3. `tempo_stimato_minuti`.
 
-Le voci per operatore sono solo quelle chiuse.
+Alla transizione a `CHIUSO`, se `tempo_effettivo_minuti` non è stato inserito a
+mano, `updateTicket` lo valorizza con la somma delle voci chiuse del ticket
+(`totaleMinutiTicket` in `lib/tempi.ts`). La card **Chiusura** mostra anche la
+somma del cronometro e permette di applicarla con un clic. Le voci per
+operatore sono solo quelle chiuse.
 
 ## Rigenerazione
 

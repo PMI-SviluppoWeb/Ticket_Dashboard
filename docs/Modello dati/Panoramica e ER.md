@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -21,7 +21,7 @@ completo e aggiornato delle colonne è in [[Modello dati/Tabelle|Tabelle]]
 | Gruppo | Tabelle | Note |
 | --- | --- | --- |
 | Operatori e sessioni | `operatori`, `tentativi_login` | ruoli admin/operatore, revoca sessioni |
-| Ticket | `tickets`, `messages`, `technical_notes`, `allegati`, `tickets_storico_stati` | canale, SLA, ore |
+| Ticket | `tickets`, `ticket_assegnatari`, `messages`, `technical_notes`, `allegati`, `tickets_storico_stati` | canale, SLA, ore, assegnatari multipli |
 | Email | `email_inbox`, `email_log`, `allegati_messaggi` | inbox, invii, allegati ricevuti |
 | Caselle | `caselle_email`, `caselle_operatori` | credenziali cifrate, accessi per operatore |
 | Clienti | `clienti`, `clienti_commerciale` | anagrafica sincronizzata + dati locali |
@@ -47,6 +47,8 @@ erDiagram
   TICKETS ||--o{ MESSAGES : "ticket_id"
   TICKETS ||--o{ TECHNICAL_NOTES : "ticket_id"
   TICKETS ||--o{ VOCI_TEMPO : "ticket_id"
+  TICKETS ||--o{ TICKET_ASSEGNATARI : "ticket_id"
+  OPERATORI ||--o{ TICKET_ASSEGNATARI : "operatore_id"
   TICKETS ||--o| RAPPORTINI : "ticket_id"
   TICKETS ||--o{ TICKETS_STORICO_STATI : "ticket_id"
 
@@ -83,6 +85,7 @@ erDiagram
   - calendario (`data_inizio`, `data_scadenza`) in `YYYY-MM-DDTHH:mm` **ora di
     parete**, mai UTC. Vale anche per gli eventi esterni importati: il parser
     ICS converte in ora di Roma e conserva a parte `inizio_utc`/`fine_utc`.
+  - `tickets.data_scadenza` è una data manuale in `YYYY-MM-DD` (solo data).
 - **JSON**: `persone`, `strumenti`, `payload`, `links`, `voci`, `risposte`.
   Sempre decodificati nel data layer.
 - **Nessuna FK applicata**: cancellazioni e pulizie sono esplicite.

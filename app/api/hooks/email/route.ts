@@ -3,8 +3,8 @@ import { timingSafeEqual } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import { join } from "path";
 import { db } from "@/lib/db";
-import { createTicket, getTicket, insertMessage, updateTicket } from "@/lib/tickets";
-import { createNotification, listaAdminAttivi } from "@/lib/notifications";
+import { createTicket, getTicket, insertMessage, listAssegnatariTicket, updateTicket } from "@/lib/tickets";
+import { createNotification, destinatariEmailCasella, listaAdminAttivi } from "@/lib/notifications";
 import { sendEmail } from "@/lib/email";
 import { emailAutoReply } from "@/lib/email-templates";
 import { logEmail } from "@/lib/email-log";
@@ -167,7 +167,8 @@ async function salvaInbox(data: {
   inReplyTo: string | null;
   riferimenti: string | null;
   correzioneUmana?: string | null;
-}): Promise<void> {
+}): Promise<string> {
+  const id = crypto.randomUUID();
   await db
     .prepare(
       `INSERT INTO email_inbox
@@ -199,7 +200,7 @@ async function salvaInbox(data: {
          correzione_umana = COALESCE(excluded.correzione_umana, email_inbox.correzione_umana)`
     )
     .run({
-      id: crypto.randomUUID(),
+      id,
       message_id: data.messageId,
       from_email: data.fromEmail,
       from_nome: data.fromNome,
@@ -221,6 +222,30 @@ async function salvaInbox(data: {
       correzione_umana: data.correzioneUmana ?? null,
       data_creazione: new Date().toISOString(),
     });
+  // In caso di conflitto la riga esistente mantiene il suo id: rileggiamo
+  // quello reale, così la notifica punta sempre alla riga giusta.
+  const salvata = await db
+    .prepare(`SELECT id FROM email_inbox WHERE message_id = ?`)
+    .get(data.messageId);
+  return salvata?.id ? String(salvata.id) : id;
+}
+
+async function notificaEmailDaVerificare(opts: {
+  casellaId: string | null;
+  titolo: string;
+  messaggio: string;
+  emailInboxId: string;
+}): Promise<void> {
+  const destinatari = await destinatariEmailCasella(opts.casellaId);
+  for (const destinatario of destinatari) {
+    await createNotification({
+      titolo: opts.titolo,
+      messaggio: opts.messaggio,
+      tipo: "triage",
+      destinatario_id: destinatario,
+      email_inbox_id: opts.emailInboxId,
+    });
+  }
 }
 
 export async function POST(request: Request) {
@@ -455,8 +480,13 @@ export async function POST(request: Request) {
         const destinatari = ticket.operatore_id
           ? [String(ticket.operatore_id)]
           : await listaAdminAttivi();
+        const assegnatari = await listAssegnatariTicket(ticketId);
+        const destinatariBase =
+          assegnatari.length > 0
+            ? assegnatari.map((a) => a.id)
+            : destinatari;
         const destinatariNotifica: Array<string | null> =
-          destinatari.length > 0 ? destinatari : [null];
+          destinatariBase.length > 0 ? destinatariBase : [null];
 
         if (ticket.stato === "CHIUSO" || ticket.stato === "RISOLTO") {
           await updateTicket(
@@ -544,7 +574,7 @@ export async function POST(request: Request) {
           ? "Risposta in un thread gia' in attesa di verifica."
           : "Risposta in un thread non presente in archivio.";
 
-      await salvaInbox({
+      const inboxId = await salvaInbox({
         messageId: email.messageId,
         fromEmail: email.from,
         fromNome: email.fromName ?? null,
@@ -571,10 +601,11 @@ export async function POST(request: Request) {
       // Una sola notifica per thread: le risposte successive aggiornano il
       // gruppo in coda senza moltiplicare gli avvisi.
       if (!radiceThread.rootExists || radiceThread.rootStatoTriage !== "da_verificare") {
-        await createNotification({
+        await notificaEmailDaVerificare({
+          casellaId,
           titolo: "Email da verificare",
           messaggio: `${email.subject} — ${email.from}`,
-          tipo: "triage",
+          emailInboxId: inboxId,
         });
       }
 
@@ -684,7 +715,7 @@ export async function POST(request: Request) {
     }
 
     if (decisione === "da_verificare") {
-      await salvaInbox({
+      const inboxId = await salvaInbox({
         ...baseInbox,
         ticketId: null,
         stato: "processata",
@@ -692,10 +723,11 @@ export async function POST(request: Request) {
         esitoAi: classification.esito,
       });
       await salvaAllegatiInbox(email.attachments, email.messageId);
-      await createNotification({
+      await notificaEmailDaVerificare({
+        casellaId,
         titolo: "Email da verificare",
         messaggio: `${email.subject} — ${email.from}`,
-        tipo: "triage",
+        emailInboxId: inboxId,
       });
       await registra({
         origine: "sistema",

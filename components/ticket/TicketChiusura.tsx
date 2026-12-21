@@ -23,6 +23,8 @@ interface TicketChiusuraProps {
   onTempo: (v: string) => void;
   savingTempo: boolean;
   onSalvaTempo: () => void;
+  totaleCronometro?: number | null;
+  onUsaTotaleCronometro?: () => void;
 }
 
 export default function TicketChiusura({
@@ -35,6 +37,8 @@ export default function TicketChiusura({
   onTempo,
   savingTempo,
   onSalvaTempo,
+  totaleCronometro = null,
+  onUsaTotaleCronometro,
 }: TicketChiusuraProps) {
   return (
     <section className="rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
@@ -92,6 +96,25 @@ export default function TicketChiusura({
                 </strong>
               </p>
             )}
+          {totaleCronometro !== null && totaleCronometro > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-control border border-crema-contorno bg-crema-scuro/40 px-2.5 py-2 text-[11px]">
+              <span className="text-caldo-testo">
+                Somma voci cronometro:{" "}
+                <strong className="tabular text-inchiostro">
+                  {formatMinuti(totaleCronometro)}
+                </strong>
+              </span>
+              {onUsaTotaleCronometro && (
+                <button
+                  type="button"
+                  onClick={onUsaTotaleCronometro}
+                  className="ml-auto cursor-pointer rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[10px] font-semibold text-inchiostro transition hover:bg-crema-scuro"
+                >
+                  Usa questo totale
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-crema-bordo pt-3">

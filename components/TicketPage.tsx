@@ -36,6 +36,8 @@ import {
   HeadsetIcon,
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
+import GestoreTempoTicket from "@/components/ticket/GestoreTempoTicket";
+import ProgettoTicketCard from "@/components/ticket/ProgettoTicketCard";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
 import EmailInviataModal from "@/components/ticket/EmailInviataModal";
 import InfoClienteModal from "@/components/ticket/InfoClienteModal";
@@ -97,7 +99,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [numeroChiamanteCopiato, setNumeroChiamanteCopiato] = useState(false);
 
   const [note, setNote] = useState("");
-  const [selectedOperatore, setSelectedOperatore] = useState("");
+  const [selectedAssegnatari, setSelectedAssegnatari] = useState<string[]>([]);
+  const [selectedScadenza, setSelectedScadenza] = useState("");
   const [contatto, setContatto] = useState("");
   const [telefono, setTelefono] = useState("");
   const [email, setEmail] = useState("");
@@ -138,6 +141,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [mittenteIgnoratoMsg, setMittenteIgnoratoMsg] = useState("");
 
   const [tempoEffettivo, setTempoEffettivo] = useState("");
+  const [totaleCronometro, setTotaleCronometro] = useState<number | null>(null);
 
   // Rapportino di chiusura: letto dal server (nasce alla chiusura del ticket).
   const [rapportino, setRapportino] = useState<Rapportino | null>(null);
@@ -370,7 +374,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   useEffect(() => {
     if (!ticket) return;
     setNote(ticket.note ?? "");
-    setSelectedOperatore(ticket.operatore ?? "");
+    setSelectedAssegnatari((ticket.assegnatari ?? []).map((a) => a.id));
+    setSelectedScadenza(ticket.data_scadenza ?? "");
     setContatto(ticket.contatto ?? "");
     setTelefono(ticket.telefono ?? "");
     setEmail(emailInvocabile(ticket.email) ? ticket.email : "");
@@ -394,6 +399,17 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setCollegamentoMsg("");
     setEmailSelezionata(null);
   }, [ticket?.id]);
+
+  // Fallback per ticket non ancora migrati: se manca la riga in
+  // ticket_assegnatari ma c'e' il nome legacy, risolve l'id appena gli
+  // operatori sono disponibili.
+  useEffect(() => {
+    if (!ticket) return;
+    if ((ticket.assegnatari?.length ?? 0) > 0) return;
+    if (!ticket.operatore || operatori.length === 0) return;
+    const trovato = operatori.find((o) => o.nome === ticket.operatore);
+    if (trovato) setSelectedAssegnatari([trovato.id]);
+  }, [ticket, operatori]);
 
   const mutate = useCallback(
     async (url: string, method: string, body?: unknown) => {
@@ -442,12 +458,13 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       await updateTicket({
         stato: selectedStato,
         priorita: selectedPriorita,
-        operatore: selectedOperatore || null,
-      });
+        assegnatari_ids: selectedAssegnatari,
+        data_scadenza: selectedScadenza || null,
+      } as Partial<Ticket>);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
     });
-  }, [run, updateTicket, selectedStato, selectedPriorita, selectedOperatore]);
+  }, [run, updateTicket, selectedStato, selectedPriorita, selectedAssegnatari, selectedScadenza]);
 
   const salvaNotaInterna = useCallback(() => {
     void run(async () => {
@@ -466,20 +483,35 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const handleRilascia = useCallback(() => {
     void run(async () => {
-      await updateTicket({ operatore: null, stato: "NUOVO" });
-      setSelectedOperatore("");
-      setSelectedStato("NUOVO");
+      const mioId = sessione?.id;
+      const rimasti = mioId
+        ? selectedAssegnatari.filter((id) => id !== mioId)
+        : [];
+      await updateTicket({
+        assegnatari_ids: rimasti,
+        stato: rimasti.length === 0 ? "NUOVO" : selectedStato,
+      } as Partial<Ticket>);
+      setSelectedAssegnatari(rimasti);
+      if (rimasti.length === 0) setSelectedStato("NUOVO");
     });
-  }, [run, updateTicket]);
+  }, [run, updateTicket, sessione?.id, selectedAssegnatari, selectedStato]);
 
   const handlePrendiInCarico = useCallback(() => {
     void run(async () => {
-      const op = currentUser?.nome ?? null;
-      await updateTicket({ operatore: op, stato: "IN_CORSO" });
-      setSelectedOperatore(op ?? "");
+      const mioId = sessione?.id;
+      const nuovi = mioId
+        ? selectedAssegnatari.includes(mioId)
+          ? selectedAssegnatari
+          : [...selectedAssegnatari, mioId]
+        : selectedAssegnatari;
+      await updateTicket({
+        assegnatari_ids: nuovi,
+        stato: "IN_CORSO",
+      } as Partial<Ticket>);
+      setSelectedAssegnatari(nuovi);
       setSelectedStato("IN_CORSO");
     });
-  }, [run, updateTicket, currentUser]);
+  }, [run, updateTicket, sessione?.id, selectedAssegnatari]);
 
   const apriEmail = useCallback(() => {
     window.setTimeout(() => {
@@ -555,6 +587,49 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     });
   }, [tempoEffettivo, run, updateTicket, loadRapportino]);
 
+  const applicaTotaleTempo = useCallback(
+    async (minuti: number) => {
+      if (minuti <= 0) return;
+      await updateTicket({ tempo_effettivo_minuti: minuti } as Partial<Ticket>);
+      const ore = Math.floor(minuti / 60);
+      const resto = minuti % 60;
+      setTempoEffettivo(`${ore}:${String(resto).padStart(2, "0")}`);
+      await loadRapportino();
+    },
+    [updateTicket, loadRapportino]
+  );
+
+  // Somma delle voci chiuse del ticket, per la card Chiusura.
+  useEffect(() => {
+    if (!ticket || ticket.stato !== "CHIUSO") {
+      setTotaleCronometro(null);
+      return;
+    }
+    let vivo = true;
+    fetch(`/api/tempi/bersaglio?ticket_id=${encodeURIComponent(ticket.id)}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data: { voci?: Array<{ inizio: string; fine: string | null }> } | null) => {
+        if (!vivo || !data?.voci) return;
+        const secondi = data.voci
+          .filter((v) => v.fine)
+          .reduce((acc, v) => {
+            const a = new Date(v.inizio).getTime();
+            const b = new Date(v.fine as string).getTime();
+            if (!Number.isFinite(a) || !Number.isFinite(b)) return acc;
+            return acc + Math.max(0, b - a) / 1000;
+          }, 0);
+        setTotaleCronometro(Math.round(secondi / 60));
+      })
+      .catch(() => {
+        if (vivo) setTotaleCronometro(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [ticket?.id, ticket?.stato]);
+
   const handleCloseTicket = useCallback(() => {
     void run(async () => {
       await updateTicket({ stato: "CHIUSO" });
@@ -606,7 +681,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         titolo,
         problema: noteForm.problema.trim(),
         soluzione,
-        operatore: selectedOperatore || null,
+        operatore: sessione?.nome ?? null,
         // Le menzioni valgono solo alla creazione: la modifica non notifica.
         ...(editingNote ? {} : { menzioni: menzioniNota }),
       };
@@ -648,7 +723,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       setFormNotaAperto(false);
       await load();
     });
-  }, [run, mutate, id, noteForm, editingNote, selectedOperatore, pendingFiles, load, ticket, menzioniNota]);
+  }, [run, mutate, id, noteForm, editingNote, sessione?.nome, pendingFiles, load, ticket, menzioniNota]);
 
   const inviaNotaAlCliente = useCallback(async () => {
     if (!invioNota || !notaClienteTesto.trim()) return;
@@ -903,7 +978,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             operatori={operatori}
             selectedStato={selectedStato}
             selectedPriorita={selectedPriorita}
-            selectedOperatore={selectedOperatore}
+            selectedAssegnatari={selectedAssegnatari}
+            selectedScadenza={selectedScadenza}
             emailInviabile={emailInviabile}
             emailLogCount={emailLog.length}
             statoArca={statoArcaCliente}
@@ -914,7 +990,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             onApriCliente={() => setMostraInfoCliente(true)}
             onStato={setSelectedStato}
             onPriorita={setSelectedPriorita}
-            onOperatore={setSelectedOperatore}
+            onAssegnatari={setSelectedAssegnatari}
+            onScadenza={setSelectedScadenza}
             onSalvaLavorazione={handleSalvaLavorazione}
             onPrendiInCarico={handlePrendiInCarico}
             onRilascia={handleRilascia}
@@ -1059,6 +1136,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                 </dl>
               </section>
 
+              <ProgettoTicketCard
+                ticket={ticket}
+                operatori={operatori.map((o) => ({ id: o.id, nome: o.nome, ruolo: o.ruolo }))}
+              />
+
           <div className="w-full">
             {isClosed ? (
               <TicketChiusura
@@ -1071,12 +1153,20 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                 onTempo={setTempoEffettivo}
                 savingTempo={saving}
                 onSalvaTempo={saveTempoEffettivo}
+                totaleCronometro={totaleCronometro}
+                onUsaTotaleCronometro={() => {
+                  if (totaleCronometro && totaleCronometro > 0) {
+                    const ore = Math.floor(totaleCronometro / 60);
+                    const minuti = totaleCronometro % 60;
+                    setTempoEffettivo(`${ore}:${String(minuti).padStart(2, "0")}`);
+                  }
+                }}
               />
             ) : (
               <Sezione
                 id="tempo"
                 titolo="Gestore Tempo"
-                sottotitolo="Cronometro e date di lavorazione"
+                sottotitolo="Cronometro, voci e date di lavorazione"
                 icona={<ClockIcon className="h-4 w-4" />}
                 aperta={tempoAperto}
                 onToggle={() => setTempoAperto((v) => !v)}
@@ -1092,34 +1182,38 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   ) : undefined
                 }
               >
-                <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-xs">
-                  <TimerBersaglio
-                    ticket_id={ticket.id}
-                    etichetta={`ticket ${ticket.numero}`}
+                <div className="space-y-3">
+                  <GestoreTempoTicket
+                    ticketId={ticket.id}
+                    operatoreCorrenteId={sessione?.id ?? null}
+                    tempoEffettivoMinuti={ticket.tempo_effettivo_minuti}
+                    onApplicaTotale={applicaTotaleTempo}
                   />
-                  {ticket.data_inizio_lavoro && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-caldo-testo">Inizio lavoro</span>
-                      <span className="tabular font-semibold text-inchiostro">
-                        {ticket.data_inizio_lavoro}
-                      </span>
-                    </div>
-                  )}
-                  {ticket.tempo_stimato_minuti !== null &&
-                    ticket.tempo_stimato_minuti !== undefined && (
+                  <div className="flex flex-wrap items-center gap-x-8 gap-y-3 text-xs">
+                    {ticket.data_inizio_lavoro && (
                       <div className="flex items-center gap-2">
-                        <span className="text-caldo-testo">Durata apertura</span>
+                        <span className="text-caldo-testo">Inizio lavoro</span>
                         <span className="tabular font-semibold text-inchiostro">
-                          {Math.floor(ticket.tempo_stimato_minuti / 60)}h{" "}
-                          {ticket.tempo_stimato_minuti % 60}m
+                          {ticket.data_inizio_lavoro}
                         </span>
                       </div>
                     )}
-                  {!ticket.data_inizio_lavoro && !isClosed && (
-                    <p className="text-[11px] italic text-caldo-testo">
-                      Il timer parte quando il ticket viene preso in carico.
-                    </p>
-                  )}
+                    {ticket.tempo_stimato_minuti !== null &&
+                      ticket.tempo_stimato_minuti !== undefined && (
+                        <div className="flex items-center gap-2">
+                          <span className="text-caldo-testo">Durata apertura</span>
+                          <span className="tabular font-semibold text-inchiostro">
+                            {Math.floor(ticket.tempo_stimato_minuti / 60)}h{" "}
+                            {ticket.tempo_stimato_minuti % 60}m
+                          </span>
+                        </div>
+                      )}
+                    {!ticket.data_inizio_lavoro && !isClosed && (
+                      <p className="text-[11px] italic text-caldo-testo">
+                        Il timer parte quando il ticket viene preso in carico.
+                      </p>
+                    )}
+                  </div>
                 </div>
               </Sezione>
             )}

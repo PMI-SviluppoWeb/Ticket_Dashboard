@@ -6,6 +6,7 @@ import {
   getTicket,
   getTicketByNumero,
   insertMessage,
+  listAssegnatariTicket,
   updateTicket,
 } from "@/lib/tickets";
 import { createNotification } from "@/lib/notifications";
@@ -189,13 +190,22 @@ export async function POST(
           operatore: auth.operatore.nome,
         });
         riaperto = true;
-        await createNotification({
-          titolo: "Ticket riaperto dalla posta in arrivo",
-          messaggio: `${ticket.numero} - ${ticket.sommario_problema} (${riga.from_email})`,
-          ticket_id: ticketIdReale,
-          tipo: "riapertura",
-          destinatario_id: ticket.operatore_id ?? null,
-        });
+        const assegnatari = await listAssegnatariTicket(ticketIdReale);
+        const destinatariRiapertura: Array<string | null> =
+          assegnatari.length > 0
+            ? assegnatari.map((a) => a.id)
+            : ticket.operatore_id
+              ? [String(ticket.operatore_id)]
+              : [null];
+        for (const destinatario of destinatariRiapertura) {
+          await createNotification({
+            titolo: "Ticket riaperto dalla posta in arrivo",
+            messaggio: `${ticket.numero} - ${ticket.sommario_problema} (${riga.from_email})`,
+            ticket_id: ticketIdReale,
+            tipo: "riapertura",
+            destinatario_id: destinatario,
+          });
+        }
       }
 
       await aggiornaRigheThread(messaggi, {

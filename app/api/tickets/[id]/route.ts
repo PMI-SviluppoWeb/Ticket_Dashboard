@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { join } from "path";
 import { readFile } from "fs/promises";
-import { deleteTicket, getTicket, updateTicket, sanificaContatti } from "@/lib/tickets";
+import { deleteTicket, getTicket, listAssegnatariTicket, updateTicket, sanificaContatti } from "@/lib/tickets";
 import { richiediOperatore } from "@/lib/auth";
 import { getConfigSla } from "@/lib/sla-config";
 import { inScadenza, valutaSla } from "@/lib/sla";
@@ -85,13 +85,6 @@ export async function PATCH(
       return NextResponse.json({ error: "Stato non valido." }, { status: 400 });
     }
     patch.stato = body.stato;
-
-    if (body.stato === "IN_CORSO" && body.operatore === undefined) {
-      patch.operatore = operator.nome;
-    }
-    if (body.stato === "NUOVO" && body.operatore === undefined) {
-      patch.operatore = null;
-    }
   }
   if (body.priorita !== undefined) {
     if (!PRIORITA.includes(body.priorita)) {
@@ -100,8 +93,80 @@ export async function PATCH(
     patch.priorita = body.priorita;
   }
   if (body.note !== undefined) patch.note = body.note;
-  if (body.operatore !== undefined) patch.operatore = body.operatore;
   if (body.cliente !== undefined) patch.cliente = body.cliente;
+  if (body.data_scadenza !== undefined) {
+    const valore = body.data_scadenza;
+    if (valore === null || valore === "") {
+      patch.data_scadenza = null;
+    } else if (typeof valore === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valore)) {
+      patch.data_scadenza = valore;
+    } else {
+      return NextResponse.json({ error: "Data di scadenza non valida (YYYY-MM-DD)." }, { status: 400 });
+    }
+  }
+
+  // -------------------------------------------------------------------
+  // Assegnatari multipli (tutti uguali). La tabella ticket_assegnatari e'
+  // la fonte di verita'; il campo legacy `operatore` viene accettato per
+  // compatibilita' con i client vecchi.
+  // -------------------------------------------------------------------
+  const assegnatariEsistenti = existingTicket.assegnatari ?? (await listAssegnatariTicket(params.id));
+  const idsEsistenti = assegnatariEsistenti.map((a) => a.id);
+  let assegnatariFinali: string[] | undefined;
+
+  if (Array.isArray(body.assegnatari_ids)) {
+    assegnatariFinali = Array.from(
+      new Set(body.assegnatari_ids.filter((id): id is string => typeof id === "string" && !!id))
+    );
+  } else if (body.operatore !== undefined) {
+    if (body.operatore === null) {
+      if (body.stato === "NUOVO" && idsEsistenti.length > 1) {
+        // Rilascio da parte dell'operatore corrente: restano gli altri.
+        const rimasti = idsEsistenti.filter((id) => id !== operator.id);
+        assegnatariFinali = rimasti;
+        if (rimasti.length > 0 && existingTicket.stato !== "NUOVO") {
+          delete patch.stato;
+        }
+      } else {
+        assegnatariFinali = [];
+      }
+    } else {
+      const nome = String(body.operatore).trim();
+      if (nome && nome === operator.nome && body.stato === "IN_CORSO") {
+        // "Prendi in carico": aggiunge l'operatore corrente agli assegnatari.
+        assegnatariFinali = idsEsistenti.includes(operator.id)
+          ? idsEsistenti
+          : [...idsEsistenti, operator.id];
+      } else {
+        const riga = await db
+          .prepare(`SELECT id FROM operatori WHERE nome = ? AND attivo = 1`)
+          .get(nome);
+        if (!riga?.id) {
+          return NextResponse.json({ error: "Operatore non trovato." }, { status: 400 });
+        }
+        assegnatariFinali = [String(riga.id)];
+      }
+    }
+  } else if (body.stato === "IN_CORSO") {
+    // Presa in carico senza indicare l'operatore: aggiunge chi agisce.
+    assegnatariFinali = idsEsistenti.includes(operator.id)
+      ? idsEsistenti
+      : [...idsEsistenti, operator.id];
+  } else if (body.stato === "NUOVO") {
+    // Rilascio: toglie l'operatore corrente; se restano altri il ticket resta
+    // nel loro stato, altrimenti torna NUOVO.
+    const rimasti = idsEsistenti.filter((id) => id !== operator.id);
+    assegnatariFinali = rimasti;
+    if (rimasti.length > 0 && existingTicket.stato !== "NUOVO") {
+      delete patch.stato;
+    }
+  }
+
+  if (assegnatariFinali !== undefined) {
+    patch.assegnatari_ids = assegnatariFinali;
+  } else if (body.operatore !== undefined) {
+    patch.operatore = body.operatore;
+  }
   // Contatti: se toccati si completano con quelli nascosti nel testo del
   // contatto e si normalizza il telefono, come alla creazione.
   if (
@@ -147,15 +212,26 @@ export async function PATCH(
   if (body.priorita && body.priorita !== existingTicket.priorita) {
     cambi.push(`Priorità: ${body.priorita}`);
   }
-  if (patch.operatore !== undefined && patch.operatore !== existingTicket.operatore) {
+  if (assegnatariFinali !== undefined) {
+    const prima = [...idsEsistenti].sort().join(",");
+    const dopo = [...assegnatariFinali].sort().join(",");
+    if (prima !== dopo) {
+      const nomi = (ticket.assegnatari ?? []).map((a) => a.nome);
+      cambi.push(nomi.length > 0 ? `Assegnatari: ${nomi.join(", ")}` : "Non assegnato");
+    }
+  } else if (patch.operatore !== undefined && patch.operatore !== existingTicket.operatore) {
     cambi.push(patch.operatore ? `Assegnato a ${patch.operatore}` : "Non assegnato");
   }
   if (cambi.length > 0) {
-    const destinatari = ticket.operatore_id
-      ? [String(ticket.operatore_id)]
-      : await listaAdminAttivi();
+    const destinatariAsseg = (ticket.assegnatari ?? []).map((a) => a.id);
+    const destinatari =
+      destinatariAsseg.length > 0
+        ? destinatariAsseg
+        : ticket.operatore_id
+          ? [String(ticket.operatore_id)]
+          : await listaAdminAttivi();
     const destinatariNotifica: Array<string | null> =
-      destinatari.length > 0 ? destinatari : [null];
+      destinatari.length > 0 ? Array.from(new Set(destinatari)) : [null];
     for (const destinatario of destinatariNotifica) {
       if (destinatario === auth.operatore.id) continue;
       await createNotification({

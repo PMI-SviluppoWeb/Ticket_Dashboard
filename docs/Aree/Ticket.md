@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 53af484
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -25,6 +25,9 @@ alla chiusura con rapportino.
 | Conversazione | `components/ticket/TicketConversazione.tsx` |
 | Timeline attività | `components/ticket/TicketAttivita.tsx` |
 | Chiusura (ticket chiusi) | `components/ticket/TicketChiusura.tsx` |
+| Assegnatari multipli | `components/ticket/AssegnatariTicket.tsx` |
+| Gestore tempo ticket | `components/ticket/GestoreTempoTicket.tsx` |
+| Progetto dal ticket | `components/ticket/ProgettoTicketCard.tsx` |
 | Card richiudibile | `components/ticket/Sezione.tsx` |
 | Modali | `components/ui/Modal.tsx` |
 | Assistente AI | `components/AssistenteTicket.tsx` (modalità `embedded`) |
@@ -41,8 +44,9 @@ gutter ridotti.
    cliente, Dati ERP); comandi rapidi (`Prendi in carico`, `Rispondi`, `Ignora
    mittente`, `Chiudi ticket`/`Riapri ticket`, `Elimina`, menu `⋯` dettagli
    sistema); riga di lavorazione compatta con **Stato**, **Priorità**,
-   **Operatore** e **Salva**. Sui ticket chiusi la riga di lavorazione sparisce
-   e resta `Riapri ticket`; `Rispondi` non viene mostrato.
+   **Assegnatari** (multipli, tutti con lo stesso ruolo), **Scadenza** (solo
+   data) e **Salva**. Sui ticket chiusi la riga di lavorazione sparisce e resta
+   `Riapri ticket`; `Rispondi` non viene mostrato.
 2. **Due colonne su desktop** (`xl:grid-cols-12`):
    - **colonna principale 8/12**: **Conversazione**
      (`TicketConversazione`) con il composer in fondo alla card (email al
@@ -52,11 +56,12 @@ gutter ridotti.
      se presente, **Chiamata dal centralino** con `tickets.telefono_chiamante`
      cliccabile/copiabile; dettagli in
      [[Integrazioni/Centralino e numero chiamante|Centralino e numero chiamante]]),
-     **Gestore Tempo** (`TimerBersaglio`) oppure **Chiusura**
-     (`TicketChiusura`) sui chiusi, **Note Tecniche / Lavoro Svolto** con
-     segmenti *Interne* e *Tecniche*, **Cronologia del Ticket**
-     (`TicketAttivita`) e **Assistente AI** (`AssistenteTicket`, chiuso di
-     default).
+     card **Progetto** (progetti collegati, creazione progetto dal ticket e
+     collegamento a progetto esistente), **Gestore Tempo**
+     (`GestoreTempoTicket`) oppure **Chiusura** (`TicketChiusura`) sui chiusi,
+     **Note Tecniche / Lavoro Svolto** con segmenti *Interne* e *Tecniche*,
+     **Cronologia del Ticket** (`TicketAttività`) e **Assistente AI**
+     (`AssistenteTicket`, chiuso di default).
 3. **Conversazione stile WhatsApp** (dettagli in
    [[Flussi/Conversazione ticket|Conversazione ticket]]):
    - bolle con il messaggio **più recente in alto** e i precedenti a seguire;
@@ -84,7 +89,7 @@ Sono separati di proposito:
 
 | Azione | Campi |
 | --- | --- |
-| Salva (header) | stato, priorità, operatore |
+| Salva (header) | stato, priorità, assegnatari, scadenza |
 | Salva contatti (Cliente) | referente, telefono, email |
 | Salva nota (Interne) | `tickets.note` |
 | Salva nota tecnica | nota + allegati |
@@ -110,6 +115,7 @@ stava guardando.
 | `/api/allegati`, `/api/allegati/[id]` | GET, POST, DELETE | allegati generici: bozze, progetti, attivit` |
 | `/api/tracking` | GET | scheda pubblica del ticket da token (nessuna sessione) |
 | `/api/tickets/[id]/assistente` | POST | riassunto/bozza/nota + ticket simili |
+| `/api/tickets/[id]/progetti` | GET, POST | progetti collegati; crea progetto dal ticket e lo collega |
 | `/api/uploads`, `/api/uploads/[id]` | POST, GET, DELETE | allegati |
 | `/api/tempi*` | GET, POST, PATCH, DELETE | cronometro |
 
@@ -131,9 +137,9 @@ stava guardando.
   [[Flussi/Email in attesa e thread|Email in attesa e thread]]).
 - `lib/tracking.ts` — token del link pubblico, timeline e proiezione sicura.
 - `lib/rapportini.ts` — generazione alla chiusura.
-- Tabelle: `tickets`, `messages`, `technical_notes`, `allegati`,
-  `tickets_storico_stati`, `email_log`, `voci_tempo`, `rapportini`,
-  `notifications`, `registro_attivita`.
+- Tabelle: `tickets`, `ticket_assegnatari`, `messages`, `technical_notes`,
+  `allegati`, `tickets_storico_stati`, `email_log`, `voci_tempo`,
+  `rapportini`, `notifications`, `registro_attivita`.
 
 ## Flussi
 
@@ -264,11 +270,57 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 240/1440, BASSA 480/2880). La presa e la risoluzione sono calcolate con
 `valutaSla`; "in scadenza" entro 120 minuti. Config solo admin.
 
+### Assegnatari multipli
+
+Un ticket può avere più assegnatari **tutti con lo stesso ruolo**
+(`ticket_assegnatari`). La colonna storica `tickets.operatore` /
+`operatore_id` resta sincronizzata con il primo assegnatario per compatibilità
+con query, template email e dati storici. `PATCH /api/tickets/[id]` accetta
+`assegnatari_ids` (insieme completo) e mantiene i campi legacy `operatore` per i
+client vecchi; `Prendi in carico` aggiunge l'operatore corrente, `Rilascia` lo
+toglie (se restano altri il ticket resta nel loro stato). Tutti gli assegnatari
+ricevono notifiche (email in ingresso, cambi stato/priorità, riaperture,
+escalation) e il ticket compare in **I miei ticket** per ciascuno di loro.
+
+### Scadenza
+
+`tickets.data_scadenza` è una data manuale (`YYYY-MM-DD`, solo data), impostata
+dalla riga di lavorazione dell'header e mostrata in testata e nelle liste con
+evidenza se superata. Non sostituisce lo SLA calcolato.
+
+### Gestore tempo
+
+La sezione **Gestore Tempo** usa `GestoreTempoTicket`: mostra tutte le voci
+`voci_tempo` del ticket (anche di altri operatori), il totale delle voci chiuse
+e il dettaglio per operatore. Comandi: **Avvia timer**, **Pausa** (chiude e
+salva il segmento; poi **Riprendi** ne apre uno nuovo), **Stop e salva**,
+eliminazione delle proprie voci chiuse e **Usa totale come tempo effettivo**.
+Più operatori possono avere voci aperte sullo stesso ticket. Alla chiusura, se
+`tempo_effettivo_minuti` non è inserito a mano, viene valorizzato con la somma
+delle voci chiuse (`totaleMinutiTicket` in `lib/tempi.ts`).
+
+### Progetto dal ticket
+
+La card **Progetto** nella rail mostra i progetti collegati
+(`progetti_tickets`) e permette di creare un progetto direttamente dal ticket
+con una modale precompilata (nome, descrizione, cliente, priorità, responsabile,
+date, note). `POST /api/tickets/[id]/progetti` crea progetto e collegamento in
+un'unica operazione; in caso di errore il progetto non resta orfano. Dalla
+stessa card si può anche collegare il ticket a un progetto esistente.
+
+### Ticket chiusi in dashboard
+
+Nella dashboard il pannello **I miei ticket** ha il filtro locale
+**Aperti / Chiusi / Tutti** (`?includi_chiusi=1` per “Tutti”); i ticket chiusi
+restano apribili e mostrano la card Chiusura.
+
 ## Permessi
 
 - Lettura e modifica: qualsiasi operatore autenticato (nessun filtro di
-  ownership sul dettaglio).
-- Lista default non-admin: propri ticket + `NUOVO` non assegnati.
+  ownership sul dettaglio). Gli assegnatari multipli sono gestibili da qualsiasi
+  operatore autenticato.
+- Lista default non-admin: propri ticket (come assegnatario, anche tra più
+  assegnatari) + `NUOVO` non assegnati.
 - `DELETE` ticket: qualsiasi operatore autenticato (fase di test), con vincolo
   Arca; `DELETE` nota/allegato e configurazione SLA: solo admin.
 - Creazione broadcast notification: solo admin.
@@ -292,8 +344,11 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   `/api/tickets/[id]/allegati-email/[allegatoId]`; anche le email in uscita
 >   possono avere allegati.
 > - Alla chiusura `tempo_stimato_minuti` è calcolato da `data_inizio_lavoro` e
->   adesso, non dalle voci del cronometro; il rapportino privilegia
->   `tempo_effettivo`, poi le voci, poi lo stimato.
+>   adesso, non dalle voci del cronometro; `tempo_effettivo_minuti` viene invece
+>   valorizzato dalla somma delle voci chiuse se manca un valore manuale. Il
+>   rapportino privilegia `tempo_effettivo`, poi le voci, poi lo stimato.
+> - `tickets.operatore` / `operatore_id` sono un valore legacy sincronizzato con
+>   il primo assegnatario: non rappresentano più l'unico assegnatario.
 > - Il rapportino si genera solo per `CHIUSO`, non per `RISOLTO`.
 > - La conversazione mostra la timeline unificata; la vecchia card **Email** è
 >   stata rimossa e sostituita dalle voci email nella conversazione.

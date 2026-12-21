@@ -69,6 +69,11 @@ export interface Allegato {
   data_creazione: string;
 }
 
+export interface AssegnatarioTicket {
+  id: string;
+  nome: string;
+}
+
 export interface Ticket {
   id: string;
   numero: string;
@@ -92,6 +97,8 @@ export interface Ticket {
   data_inizio_lavoro: string | null;
   tempo_stimato_minuti: number | null;
   tempo_effettivo_minuti: number | null;
+  // Scadenza manuale del ticket (solo data, YYYY-MM-DD).
+  data_scadenza?: string | null;
   // Colonne strutturate (Fase 1): affiancano i campi testuali storici.
   operatore_id?: string | null;
   cliente_id?: string | null;
@@ -106,6 +113,9 @@ export interface Ticket {
   created_by_key_id?: string | null;
   // Calcolata lato server dalla configurazione SLA.
   sla_evidenza?: "scaduto" | "in_scadenza" | null;
+  // Assegnatari multipli (tutti con lo stesso ruolo). `operatore` resta
+  // valorizzato con il primo per compatibilita'.
+  assegnatari?: AssegnatarioTicket[];
   messaggi: Message[];
   note_tecniche: TechnicalNote[];
 }
@@ -131,6 +141,7 @@ export interface TicketRow {
   data_inizio_lavoro: string | null;
   tempo_stimato_minuti: number | null;
   tempo_effettivo_minuti: number | null;
+  data_scadenza?: string | null;
   operatore_id?: string | null;
   cliente_id?: string | null;
   creato_il?: string | null;
@@ -155,6 +166,7 @@ export interface TicketInput {
   descrizione_dettagliata: string;
   priorita: Priorita;
   note?: string;
+  data_scadenza?: string | null;
   // Messaggi iniziali: l'id e' opzionale (lo genera il server se assente).
   messaggi?: Array<
     Pick<Message, "ruolo" | "contenuto"> & {
@@ -179,11 +191,15 @@ export interface TicketUpdate {
   priorita?: Priorita;
   note?: string | null;
   operatore?: string | null;
+  // Insieme completo degli assegnatari (id operatore). Se presente ha
+  // precedenza sul campo legacy `operatore`.
+  assegnatari_ids?: string[];
   cliente?: string;
   cliente_id?: string | null;
   contatto?: string;
   telefono?: string | null;
   email?: string | null;
+  data_scadenza?: string | null;
   tempo_effettivo_minuti?: number | null;
 }
 
@@ -207,6 +223,8 @@ export type TicketListRow = Omit<TicketRow, "descrizione_dettagliata" | "note"> 
   sla_evidenza?: "scaduto" | "in_scadenza" | null;
   // Notifica non letta dell'operatore su questo ticket (badge "Aggiornato").
   ha_aggiornamento?: boolean;
+  // Assegnatari multipli risolti via ticket_assegnatari (se presenti).
+  assegnatari?: AssegnatarioTicket[];
 };
 
 export interface TicketListResult {
@@ -702,6 +720,17 @@ export interface Progetto extends ProgettoRow {
   // Riga di lista: il progetto mostra numero/cliente/sommario, non i testi
   // lunghi del ticket (che arrivano solo aprendo il dettaglio).
   tickets: TicketListRow[];
+}
+
+// Progetto collegato a un ticket (vista dalla rail del ticket).
+export interface ProgettoCollegatoTicket {
+  id: string;
+  codice: string;
+  nome: string;
+  stato: StatoProgetto;
+  priorita: Priorita;
+  cliente_id: string;
+  cliente_ragione_sociale: string;
 }
 
 export interface ProgettoInput {

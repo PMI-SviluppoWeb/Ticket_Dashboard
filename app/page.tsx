@@ -65,6 +65,7 @@ export default function Dashboard() {
   const [paginaMiei, setPaginaMiei] = useState(1);
   const [loadingMiei, setLoadingMiei] = useState(true);
   const [erroreMiei, setErroreMiei] = useState("");
+  const [vistaMiei, setVistaMiei] = useState<"aperti" | "chiusi" | "tutti">("aperti");
   const seqMiei = useRef(0);
 
   const { operatore } = useOperatore();
@@ -152,8 +153,14 @@ export default function Dashboard() {
     async (forza = false) => {
       if (!currentOperator) return;
       const seq = ++seqMiei.current;
+      const statoMiei =
+        vistaMiei === "chiusi"
+          ? "CHIUSO"
+          : filtri.stato === "CHIUSO"
+            ? "TUTTI"
+            : filtri.stato;
       const params = new URLSearchParams({
-        stato: filtri.stato,
+        stato: statoMiei,
         priorita: filtri.priorita,
         q: qDebounce,
         ordina: filtri.ordina,
@@ -161,6 +168,9 @@ export default function Dashboard() {
         pagina: String(paginaMiei),
         paginaSize: String(PAGE_SIZE),
       });
+      if (vistaMiei === "tutti" && statoMiei === "TUTTI") {
+        params.set("includi_chiusi", "1");
+      }
       const url = `/api/tickets?${params.toString()}`;
 
       const subito = datoImmediato<{ tickets: TicketListRow[]; totale: number }>(url);
@@ -197,6 +207,7 @@ export default function Dashboard() {
       qDebounce,
       paginaMiei,
       currentOperator,
+      vistaMiei,
     ]
   );
 
@@ -265,6 +276,7 @@ export default function Dashboard() {
 
   const azzeraFiltri = useCallback(() => {
     setFiltri(FILTRI_DASHBOARD_DEFAULT);
+    setVistaMiei("aperti");
     setPaginaInArrivo(1);
     setPaginaMiei(1);
   }, []);
@@ -283,16 +295,29 @@ export default function Dashboard() {
   // riallineamento dal server (una riga può passare da una lista all'altra).
   const aggiornaStatoTicket = useCallback(
     async (id: string, stato: "IN_CORSO" | "NUOVO") => {
+      const mioId = operatore?.id ?? null;
       const applica = (prev: TicketListRow[]) =>
-        prev.map((t) =>
-          t.id === id
-            ? {
-                ...t,
-                stato,
-                operatore: stato === "IN_CORSO" ? currentOperator : null,
-              }
-            : t
-        );
+        prev.map((t) => {
+          if (t.id !== id) return t;
+          const attuali =
+            t.assegnatari && t.assegnatari.length > 0
+              ? t.assegnatari
+              : t.operatore
+                ? [{ id: "__legacy__", nome: t.operatore }]
+                : [];
+          const nuovi =
+            stato === "IN_CORSO"
+              ? mioId && !attuali.some((a) => a.id === mioId)
+                ? [...attuali, { id: mioId, nome: currentOperator }]
+                : attuali
+              : attuali.filter((a) => a.id !== mioId);
+          return {
+            ...t,
+            stato,
+            operatore: nuovi[0]?.nome ?? null,
+            assegnatari: nuovi.filter((a) => a.id !== "__legacy__"),
+          };
+        });
       setInArrivo(applica);
       setMiei(applica);
       setErroreAzioni("");
@@ -315,7 +340,7 @@ export default function Dashboard() {
         void loadMiei(true);
       }
     },
-    [currentOperator, loadDashboard, loadInArrivo, loadMiei]
+    [currentOperator, loadDashboard, loadInArrivo, loadMiei, operatore?.id]
   );
 
   const handleDragTicketStart = useCallback(
@@ -530,13 +555,26 @@ export default function Dashboard() {
                 error={erroreMiei}
                 variante="compatto"
                 riempi
-                vuotoTitolo="Nessun ticket assegnato a te"
-                vuotoTesto="Prendi in carico un ticket dalla colonna di sinistra."
+                vuotoTitolo={
+                  vistaMiei === "chiusi"
+                    ? "Nessun ticket chiuso"
+                    : "Nessun ticket assegnato a te"
+                }
+                vuotoTesto={
+                  vistaMiei === "chiusi"
+                    ? "Qui trovi i ticket chiusi a cui sei assegnato."
+                    : "Prendi in carico un ticket dalla colonna di sinistra."
+                }
                 currentOperator={currentOperator}
                 onReleaseTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "NUOVO")}
                 onDeleteTicket={eliminaTicket}
                 canDelete
                 onRefresh={() => void loadMiei(true)}
+                vistaMiei={vistaMiei}
+                onCambiaVistaMiei={(vista) => {
+                  setVistaMiei(vista);
+                  setPaginaMiei(1);
+                }}
                 className="max-h-[70vh] lg:max-h-none"
               />
               {ticketTrascinato && (

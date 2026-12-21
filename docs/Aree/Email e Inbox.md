@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 53af484
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -28,6 +28,11 @@ Tab inbox: **Da verificare / Ticket / Ignorate / Errori**. Un operatore vede sol
 le email delle caselle che gli sono assegnate; l'admin vede tutto. La pagina
 legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
 (usato dai bottoni email della dashboard).
+
+Le notifiche **Email da verificare** del centro notifiche sono collegate alla
+riga `email_inbox` (`notifications.email_inbox_id`) e aprono lo stesso
+`InboxDettaglio` con i comandi **Crea ticket / Aggancia / Ignora / Recupera**;
+dettagli in [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 
 ## API
 

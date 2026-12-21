@@ -182,6 +182,17 @@ const MIA = `(
   )
 )`;
 
+// "Questo ticket e' mio": assegnatario legacy oppure presente in
+// ticket_assegnatari (assegnatari multipli).
+const MIO_TICKET = `(
+  tickets.operatore_id = @operatore_id
+  OR EXISTS (
+    SELECT 1 FROM ticket_assegnatari ta
+    WHERE ta.ticket_id = tickets.id AND ta.operatore_id = @operatore_id
+  )
+  OR tickets.operatore = (SELECT nome FROM operatori WHERE id = @operatore_id)
+)`;
+
 // Proiezione unica per lista personale e team: stesse colonne, stesso calcolo
 // di "in ritardo"/"in scadenza". Evita che le due viste divergano.
 function mappaTask(rows: Riga[], adessoNaive: string, agendaAl: string): TaskScadenzaDashboard[] {
@@ -237,9 +248,9 @@ export async function caricaDashboard(
               SUM(CASE WHEN stato = 'NUOVO' THEN 1 ELSE 0 END) AS tutti_nuovi,
               SUM(CASE WHEN stato = 'IN_CORSO' THEN 1 ELSE 0 END) AS tutti_in_corso,
               SUM(CASE WHEN operatore IS NULL AND stato = 'NUOVO' THEN 1 ELSE 0 END) AS da_prendere,
-              SUM(CASE WHEN operatore = (SELECT nome FROM operatori WHERE id = @operatore_id) THEN 1 ELSE 0 END) AS miei_aperti,
-              SUM(CASE WHEN operatore = (SELECT nome FROM operatori WHERE id = @operatore_id) AND stato = 'NUOVO' THEN 1 ELSE 0 END) AS miei_nuovi,
-              SUM(CASE WHEN operatore = (SELECT nome FROM operatori WHERE id = @operatore_id) AND stato = 'IN_CORSO' THEN 1 ELSE 0 END) AS miei_in_corso
+              SUM(CASE WHEN ${MIO_TICKET} THEN 1 ELSE 0 END) AS miei_aperti,
+              SUM(CASE WHEN ${MIO_TICKET} AND stato = 'NUOVO' THEN 1 ELSE 0 END) AS miei_nuovi,
+              SUM(CASE WHEN ${MIO_TICKET} AND stato = 'IN_CORSO' THEN 1 ELSE 0 END) AS miei_in_corso
             FROM tickets
             WHERE stato IN ('NUOVO', 'IN_CORSO', 'RISOLTO')`,
       params: paramsOperatore,
@@ -340,8 +351,14 @@ export async function caricaDashboard(
             WHERE t.stato = 'IN_CORSO'
               AND t.eliminato_il IS NULL
               AND t.priorita IN (SELECT value FROM json_each(@priorita))
-              AND (t.operatore_id = @operatore_id
-                   OR t.operatore = (SELECT nome FROM operatori WHERE id = @operatore_id))
+              AND (
+                t.operatore_id = @operatore_id
+                OR EXISTS (
+                  SELECT 1 FROM ticket_assegnatari ta
+                  WHERE ta.ticket_id = t.id AND ta.operatore_id = @operatore_id
+                )
+                OR t.operatore = (SELECT nome FROM operatori WHERE id = @operatore_id)
+              )
             ORDER BY t.data_creazione ASC
             LIMIT 50`,
       params: {

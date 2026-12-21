@@ -5,7 +5,7 @@ aliases:
   - Thread email
 tags:
   - flusso
-verificato_al_commit: 53af484
+verificato_al_commit: 98bca87
 created: 2026-12-21
 ---
 
@@ -42,7 +42,9 @@ allegati non venivano conservati.
    salva gli allegati in `allegati_inbox`.
 3. La notifica "Email da verificare" viene creata solo per il primo messaggio
    del thread (o se la radice non era già in `da_verificare`), non per ogni
-   risposta.
+   risposta. La notifica salva `email_inbox_id` e viene indirizzata agli
+   operatori con accesso alla casella (più gli admin), così dal centro
+   notifiche si apre il dettaglio con i comandi di triage.
 4. La conferma resta sempre umana: nessun ticket automatico per queste
    risposte.
 
@@ -72,7 +74,9 @@ Valgono sull'intero thread:
 Lato UI: `app/inbox/page.tsx`, `components/InboxDettaglio.tsx` e
 `components/dashboard/PannelloInbox.tsx` mostrano badge `N messaggi`, la
 conversazione completa con l'ultimo messaggio evidenziato e i pulsanti di
-aggancio rapido ai ticket suggeriti.
+aggancio rapido ai ticket suggeriti. Lo stesso `InboxDettaglio` è riusato nella
+pagina Notifiche per le notifiche `Email da verificare` collegate
+(`email_inbox_id`).
 
 ## Collegamenti
 

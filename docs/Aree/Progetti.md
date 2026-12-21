@@ -5,7 +5,7 @@ aliases:
   - Kanban progetti
 tags:
   - area/progetti
-verificato_al_commit: 1f8f323
+verificato_al_commit: 98bca87
 created: 2026-11-25
 ---
 
@@ -44,6 +44,7 @@ scadenze, task, ticket collegati e tempi.
 | `/api/progetti/[id]` | GET, PATCH, DELETE |
 | `/api/progetti/[id]/attivita` | GET task, POST crea |
 | `/api/progetti/[id]/tickets` | GET, POST collega, DELETE scollega |
+| `/api/tickets/[id]/progetti` | GET progetti collegati, POST crea progetto dal ticket e lo collega |
 | `/api/attivita` | GET eventi senza progetto, POST |
 | `/api/attivita/[id]` | GET, PATCH, DELETE (con sync Google) |
 | `/api/attivita/team` | GET, admin-only |
@@ -88,6 +89,15 @@ background. Ogni modifica successiva passa da `PATCH /api/attivita/[id]`.
 
 Ricerca ticket → `POST /api/progetti/[id]/tickets`; il doppione è bloccato dal
 vincolo UNIQUE e restituito come `409`.
+
+### Progetto creato dal ticket
+
+Dalla rail del ticket (`components/ticket/ProgettoTicketCard.tsx`) si può
+creare un progetto precompilato dal ticket con
+`POST /api/tickets/[id]/progetti`: il progetto viene creato e collegato in
+un'unica operazione (rollback del progetto se il collegamento fallisce) e
+compare subito tra i **Ticket collegati** del progetto. Dalla stessa card si
+può anche collegare il ticket a un progetto esistente.
 
 ### Proposta agente
 

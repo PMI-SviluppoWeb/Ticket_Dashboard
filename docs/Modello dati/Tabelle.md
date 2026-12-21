@@ -6,7 +6,7 @@ tags:
   - riferimento
   - database
 aggiornato: 2026-12-21
-commit: 53af484
+commit: 98bca87
 ---
 
 
@@ -14,7 +14,7 @@ commit: 53af484
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (43). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (44). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -57,6 +57,7 @@ Indice rapido:
 - `registro_attivita`
 - `technical_notes`
 - `tentativi_login`
+- `ticket_assegnatari`
 - `tickets`
 - `tickets_storico_stati`
 - `voci_tempo`
@@ -638,6 +639,14 @@ Indice rapido:
 | `tentativi` | INTEGER NOT NULL DEFAULT 0 |
 | `bloccato_fino` | TEXT |
 | `ultimo_tentativo` | TEXT NOT NULL |
+
+## ticket_assegnatari
+
+| Colonna | Definizione |
+| --- | --- |
+| `ticket_id` | TEXT NOT NULL |
+| `operatore_id` | TEXT NOT NULL |
+| `data_creazione` | TEXT NOT NULL |
 
 ## tickets
 

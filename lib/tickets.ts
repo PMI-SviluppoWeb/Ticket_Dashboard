@@ -6,6 +6,7 @@ import { getConfigSla } from "./sla-config";
 import { inScadenza, valutaSla } from "./sla";
 import { dataOraMs, formattaDataOraItaliana } from "./tempo";
 import { memo } from "./cache";
+import { totaleMinutiTicket } from "./tempi";
 import { join } from "path";
 import { unlink } from "fs/promises";
 import type {
@@ -31,7 +32,7 @@ const ROW_FIELDS = `
   id, numero, cliente, contatto, telefono, telefono_chiamante, email, modulo_software, sommario_problema,
   descrizione_dettagliata, priorita, stato, note, operatore,
   data_creazione, data_aggiornamento, data_chiusura,
-  data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
+  data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti, data_scadenza,
   operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
   canale, eliminato_il, created_by_key_id
 `;
@@ -43,7 +44,7 @@ const ROW_FIELDS_LIST = `
   id, numero, cliente, contatto, telefono, telefono_chiamante, email, modulo_software, sommario_problema,
   priorita, stato, operatore,
   data_creazione, data_aggiornamento, data_chiusura,
-  data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
+  data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti, data_scadenza,
   operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
   canale, eliminato_il, created_by_key_id
 `;
@@ -76,6 +77,16 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
   const creatoIso = input.creato_il ?? new Date().toISOString();
   const canale = input.canale ?? "manuale";
 
+  // Se il ticket nasce già assegnato (es. email con operatore di casella),
+  // valorizziamo anche il nome legacy e la tabella degli assegnatari.
+  let operatoreNome: string | null = null;
+  if (input.operatore_id) {
+    const riga = await db
+      .prepare(`SELECT nome FROM operatori WHERE id = ?`)
+      .get(input.operatore_id);
+    operatoreNome = riga?.nome ? String(riga.nome) : null;
+  }
+
   // Numero generato dal SERVER da un contatore atomico in `impostazioni`.
   // Prima era `Date.now()`: due ticket creati nello stesso millisecondo
   // collidevano sul vincolo UNIQUE e il secondo andava perso.
@@ -105,16 +116,16 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
               descrizione_dettagliata, priorita, stato, note, operatore,
               data_creazione, data_aggiornamento, data_chiusura,
               canale, operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
-              created_by_key_id
+              created_by_key_id, data_scadenza
             ) VALUES (
               @id,
               COALESCE(@numero, 'TICK-' || printf('%06d', COALESCE(
                 (SELECT CAST(valore AS INTEGER) FROM impostazioni WHERE chiave = 'contatore_ticket'), 0))),
               @cliente, @contatto, @telefono, @telefono_chiamante, @email, @modulo_software, @sommario_problema,
-              @descrizione_dettagliata, @priorita, 'NUOVO', @note, NULL,
+              @descrizione_dettagliata, @priorita, 'NUOVO', @note, @operatore,
               @data_creazione, @data_aggiornamento, NULL,
               @canale, @operatore_id, @cliente_id, @creato_il, @creato_il, NULL, NULL,
-              @created_by_key_id
+              @created_by_key_id, @data_scadenza
             )`,
       params: {
         id,
@@ -129,6 +140,7 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
         descrizione_dettagliata: input.descrizione_dettagliata,
         priorita: input.priorita,
         note: input.note ?? null,
+        operatore: operatoreNome,
         data_creazione: ts,
         data_aggiornamento: ts,
         canale,
@@ -136,8 +148,22 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
         cliente_id: input.cliente_id ?? null,
         created_by_key_id: input.created_by_key_id ?? null,
         creato_il: creatoIso,
+        data_scadenza: input.data_scadenza ?? null,
       },
     },
+    ...(input.operatore_id
+      ? [
+          {
+            sql: `INSERT OR IGNORE INTO ticket_assegnatari (ticket_id, operatore_id, data_creazione)
+                  VALUES (@ticket_id, @operatore_id, @data_creazione)`,
+            params: {
+              ticket_id: id,
+              operatore_id: input.operatore_id,
+              data_creazione: creatoIso,
+            },
+          },
+        ]
+      : []),
     ...(input.messaggi ?? []).map((m) => ({
       sql: `INSERT INTO messages (id, ticket_id, ruolo, contenuto, data_creazione, email_message_id)
             VALUES (@id, @ticketId, @ruolo, @contenuto, @data_creazione, @email_message_id)`,
@@ -217,6 +243,9 @@ export function dataIsoSql(col: string): string {
 
 export async function listTickets(opts: {
   stato?: StatoTicket | "TUTTI";
+  // Quando true, stato "TUTTI" include anche i ticket CHIUSO (default: li
+  // esclude, per la vista operativa).
+  includiChiusi?: boolean;
   priorita?: Priorita | "TUTTE";
   q?: string;
   modulo?: string;
@@ -237,7 +266,7 @@ export async function listTickets(opts: {
   if (opts.stato && opts.stato !== "TUTTI") {
     where.push("stato = @stato");
     params.stato = opts.stato;
-  } else {
+  } else if (!opts.includiChiusi) {
     // When showing all tickets, exclude closed ones (they go in the dedicated section)
     where.push("stato IN ('NUOVO','IN_CORSO','RISOLTO')");
   }
@@ -250,21 +279,39 @@ export async function listTickets(opts: {
     params.modulo = opts.modulo;
   }
   
-  // Handle special operator filter: "__MY_AND_UNASSIGNED__:nome_operatore"
-  // Shows tickets assigned to operator OR unassigned (NUOVO) tickets
+  // Assegnatari multipli: il ticket e' "mio" se sono tra gli assegnatari
+  // (ticket_assegnatari) oppure, per i dati non ancora migrati, se la colonna
+  // storica `operatore` coincide con il mio nome.
+  const mioPerNome = `(
+    operatore = @operatore
+    OR EXISTS (
+      SELECT 1 FROM ticket_assegnatari ta
+      JOIN operatori o ON o.id = ta.operatore_id
+      WHERE ta.ticket_id = tickets.id
+        AND lower(trim(o.nome)) = lower(trim(@operatore))
+    )
+  )`;
+  const nonAssegnato = `(
+    NOT EXISTS (SELECT 1 FROM ticket_assegnatari ta WHERE ta.ticket_id = tickets.id)
+    AND TRIM(COALESCE(operatore, '')) = ''
+  )`;
+  const assegnato = `(
+    EXISTS (SELECT 1 FROM ticket_assegnatari ta WHERE ta.ticket_id = tickets.id)
+    OR TRIM(COALESCE(operatore, '')) <> ''
+  )`;
   if (opts.operatore === "__UNASSIGNED__") {
-    where.push("operatore IS NULL");
+    where.push(nonAssegnato);
   } else if (opts.operatore === "__ASSEGNATI__") {
     // Ticket presi in carico da chiunque nel team: la dashboard li mostra
     // con il toggle "Del team" per permettere ad altri operatori di aprire
     // il ticket e partecipare senza aspettare un invito.
-    where.push("TRIM(COALESCE(operatore, '')) <> ''");
+    where.push(assegnato);
   } else if (opts.operatore?.startsWith("__MY_AND_UNASSIGNED__:")) {
     const operatorName = opts.operatore.replace("__MY_AND_UNASSIGNED__:", "");
-    where.push("(operatore = @operatore OR (operatore IS NULL AND stato = 'NUOVO'))");
+    where.push(`(${mioPerNome} OR (${nonAssegnato} AND stato = 'NUOVO'))`);
     params.operatore = operatorName;
   } else if (opts.operatore) {
-    where.push("operatore = @operatore");
+    where.push(mioPerNome);
     params.operatore = opts.operatore;
   }
   
@@ -294,6 +341,13 @@ export async function listTickets(opts: {
   // Badge "aggiornato": esiste una notifica non letta dell'operatore su quel
   // ticket. La subquery è correlata a `tickets.id`; l'indice su
   // notifications(ticket_id) la tiene economica.
+  const selectAssegnatari = `,
+    COALESCE((
+      SELECT json_group_array(json_object('id', o.id, 'nome', o.nome))
+      FROM ticket_assegnatari ta
+      JOIN operatori o ON o.id = ta.operatore_id
+      WHERE ta.ticket_id = tickets.id
+    ), '[]') AS assegnatari_json`;
   const selectList = opts.operatoreId
     ? `${ROW_FIELDS_LIST},
        EXISTS (
@@ -304,8 +358,8 @@ export async function listTickets(opts: {
            AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
            AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
            AND l.notification_id IS NULL
-       ) AS ha_aggiornamento`
-    : ROW_FIELDS_LIST;
+       ) AS ha_aggiornamento${selectAssegnatari}`
+    : `${ROW_FIELDS_LIST}${selectAssegnatari}`;
 
   const paramsLista: Record<string, string | number> = {
     ...params,
@@ -325,12 +379,27 @@ export async function listTickets(opts: {
     },
   ]);
   const totale = (countRows[0]?.n as number) ?? 0;
-  const tickets = (rows as unknown as Array<TicketListRow & { ha_aggiornamento?: unknown }>).map(
-    (r) =>
-      opts.operatoreId
-        ? { ...r, ha_aggiornamento: Boolean(r.ha_aggiornamento) }
-        : r
-  );
+  const tickets = (
+    rows as unknown as Array<
+      TicketListRow & { ha_aggiornamento?: unknown; assegnatari_json?: string | null }
+    >
+  ).map((r) => {
+    let assegnatari: TicketListRow["assegnatari"] = [];
+    try {
+      const parsed = JSON.parse(r.assegnatari_json ?? "[]");
+      if (Array.isArray(parsed)) {
+        assegnatari = parsed
+          .filter((a) => a && typeof a.id === "string" && typeof a.nome === "string")
+          .map((a) => ({ id: String(a.id), nome: String(a.nome) }));
+      }
+    } catch {
+      assegnatari = [];
+    }
+    const { assegnatari_json: _ignorato, ...resto } = r;
+    return opts.operatoreId
+      ? { ...resto, ha_aggiornamento: Boolean(r.ha_aggiornamento), assegnatari }
+      : { ...resto, assegnatari };
+  });
 
   // Evidenza SLA calcolata lato server: la tabella non deve conoscere
   // orario d'ufficio e festivi. La configurazione e' memoizzata 60s.
@@ -368,7 +437,7 @@ export async function getTicket(id: string): Promise<Ticket | null> {
   // sottoquery su `note_tecnica_id`, cosi' anche loro stanno nello stesso
   // batch: non serve sapere gli id delle note prima (era il motivo per cui
   // erano una quarta richiesta).
-  const [righe, messaggi, noteTecniche, allegati, allegatiEmail, allegatiFileMessaggi] = await db.batchRead([
+  const [righe, messaggi, noteTecniche, allegati, allegatiEmail, allegatiFileMessaggi, assegnatari] = await db.batchRead([
     { sql: `SELECT ${ROW_FIELDS} FROM tickets WHERE id = ?`, params: [id] },
     {
       // Il LEFT JOIN su email_inbox porta oggetto/mittente/data reale per le
@@ -409,6 +478,14 @@ export async function getTicket(id: string): Promise<Ticket | null> {
        ORDER BY data_creazione ASC`,
       params: [id],
     },
+    {
+      sql: `SELECT o.id, o.nome
+       FROM ticket_assegnatari ta
+       JOIN operatori o ON o.id = ta.operatore_id
+       WHERE ta.ticket_id = ?
+       ORDER BY lower(o.nome) ASC`,
+      params: [id],
+    },
   ]);
 
   const row = righe[0];
@@ -444,6 +521,10 @@ export async function getTicket(id: string): Promise<Ticket | null> {
 
   return {
     ...row,
+    assegnatari: (assegnatari as unknown as Array<{ id: string; nome: string }>).map((a) => ({
+      id: String(a.id),
+      nome: String(a.nome),
+    })),
     messaggi: messaggiArricchiti,
     note_tecniche: noteTecniche as unknown as TechnicalNote[],
   } as unknown as Ticket;
@@ -454,6 +535,89 @@ export async function getTicketByNumero(numero: string): Promise<TicketRow | nul
     .prepare(`SELECT ${ROW_FIELDS} FROM tickets WHERE numero = ?`)
     .get(numero);
   return (row as TicketRow | undefined) ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// Assegnatari multipli (tutti con lo stesso ruolo).
+// La tabella ticket_assegnatari e' la fonte di verita'; tickets.operatore /
+// operatore_id restano sincronizzati con il primo assegnatario per le query
+// storiche e i template email.
+// ---------------------------------------------------------------------------
+
+export async function listAssegnatariTicket(
+  ticketId: string
+): Promise<Array<{ id: string; nome: string }>> {
+  const rows = await db
+    .prepare(
+      `SELECT o.id, o.nome
+       FROM ticket_assegnatari ta
+       JOIN operatori o ON o.id = ta.operatore_id
+       WHERE ta.ticket_id = ?
+       ORDER BY lower(o.nome) ASC`
+    )
+    .all(ticketId);
+  return (rows as unknown as Array<{ id: string; nome: string }>).map((r) => ({
+    id: String(r.id),
+    nome: String(r.nome),
+  }));
+}
+
+async function risolviOperatoriAttivi(
+  ids: string[]
+): Promise<Array<{ id: string; nome: string }>> {
+  const unici = Array.from(new Set(ids.filter((id) => typeof id === "string" && id.trim())));
+  if (unici.length === 0) return [];
+  const segnaposto = unici.map((_, i) => `@id${i}`).join(", ");
+  const params = Object.fromEntries(unici.map((id, i) => [`id${i}`, id]));
+  const rows = await db
+    .prepare(`SELECT id, nome FROM operatori WHERE id IN (${segnaposto}) AND attivo = 1`)
+    .all(params);
+  const mappa = new Map(
+    (rows as unknown as Array<{ id: string; nome: string }>).map((r) => [
+      String(r.id),
+      String(r.nome),
+    ])
+  );
+  return unici
+    .filter((id) => mappa.has(id))
+    .map((id) => ({ id, nome: mappa.get(id) as string }));
+}
+
+export async function setAssegnatariTicket(
+  ticketId: string,
+  operatoreIds: string[]
+): Promise<Array<{ id: string; nome: string }>> {
+  const validi = await risolviOperatoriAttivi(operatoreIds);
+  const primo = validi[0] ?? null;
+  const ts = new Date().toISOString();
+
+  const statements: BatchStatement[] = [
+    {
+      sql: `DELETE FROM ticket_assegnatari WHERE ticket_id = @ticket_id`,
+      params: { ticket_id: ticketId },
+    },
+    ...validi.map((a) => ({
+      sql: `INSERT INTO ticket_assegnatari (ticket_id, operatore_id, data_creazione)
+            VALUES (@ticket_id, @operatore_id, @data_creazione)`,
+      params: {
+        ticket_id: ticketId,
+        operatore_id: a.id,
+        data_creazione: ts,
+      },
+    })),
+    {
+      sql: `UPDATE tickets
+            SET operatore = @operatore, operatore_id = @operatore_id
+            WHERE id = @ticket_id`,
+      params: {
+        ticket_id: ticketId,
+        operatore: primo?.nome ?? null,
+        operatore_id: primo?.id ?? null,
+      },
+    },
+  ];
+  await db.batch(statements);
+  return validi;
 }
 
 export interface ContestoAggiornamento {
@@ -483,6 +647,17 @@ export async function updateTicket(
   // installazioni e il placeholder viene comunque trattato come "nessun
   // recapito" dall'interfaccia e dalle rotte di invio.
   if (patch.email !== undefined) next.email = patch.email || EMAIL_PLACEHOLDER;
+  if (patch.data_scadenza !== undefined) next.data_scadenza = patch.data_scadenza || null;
+
+  // Assegnatari multipli: se il chiamante passa l'insieme completo degli id,
+  // il primo (in ordine di input) diventa il valore legacy in tickets.operatore.
+  let assegnatariDaImpostare: Array<{ id: string; nome: string }> | null = null;
+  const operatoreLegacyToccato =
+    patch.operatore !== undefined && patch.assegnatari_ids === undefined;
+  if (patch.assegnatari_ids !== undefined) {
+    assegnatariDaImpostare = await risolviOperatoriAttivi(patch.assegnatari_ids);
+    next.operatore = assegnatariDaImpostare[0]?.nome ?? null;
+  }
 
   const ts = now();
   const tsIso = new Date().toISOString();
@@ -561,6 +736,10 @@ export async function updateTicket(
     fields.push("email = @email");
     params.email = next.email;
   }
+  if (next.data_scadenza !== undefined) {
+    fields.push("data_scadenza = @data_scadenza");
+    params.data_scadenza = next.data_scadenza;
+  }
   if (next.tempo_effettivo_minuti !== undefined) {
     fields.push("tempo_effettivo_minuti = @tempo_effettivo_minuti");
     params.tempo_effettivo_minuti = next.tempo_effettivo_minuti !== null ? String(next.tempo_effettivo_minuti) : null;
@@ -608,6 +787,21 @@ export async function updateTicket(
         tempoStimato = diffMinuti;
       }
     }
+
+    // Alla chiusura, se il tempo effettivo non e' stato inserito a mano,
+    // usa la somma delle voci del cronometro (tutti gli operatori).
+    if (
+      finalStato === "CHIUSO" &&
+      (next.tempo_effettivo_minuti === undefined || next.tempo_effettivo_minuti === null) &&
+      (tempoEffettivo === null || tempoEffettivo === undefined)
+    ) {
+      const totaleVoci = await totaleMinutiTicket(id);
+      if (totaleVoci > 0) {
+        fields.push("tempo_effettivo_minuti = @tempo_effettivo_minuti");
+        params.tempo_effettivo_minuti = String(totaleVoci);
+        tempoEffettivo = totaleVoci;
+      }
+    }
   } else if (corrente.stato === "CHIUSO" || corrente.stato === "RISOLTO") {
     fields.push("data_chiusura = NULL");
     // Riapertura: la data di chiusura strutturata torna vuota, cosi' SLA e
@@ -624,6 +818,20 @@ export async function updateTicket(
   await db
     .prepare(`UPDATE tickets SET ${fields.join(", ")} WHERE id = @id`)
     .run(params);
+
+  // Sincronizza la tabella degli assegnatari. Se il patch legacy toccava solo
+  // `operatore`, l'insieme diventa quel singolo operatore (o vuoto).
+  let assegnatariFinali: Array<{ id: string; nome: string }>;
+  if (assegnatariDaImpostare !== null) {
+    assegnatariFinali = await setAssegnatariTicket(id, patch.assegnatari_ids ?? []);
+  } else if (operatoreLegacyToccato) {
+    assegnatariFinali = await setAssegnatariTicket(
+      id,
+      params.operatore_id ? [String(params.operatore_id)] : []
+    );
+  } else {
+    assegnatariFinali = corrente.assegnatari ?? (await listAssegnatariTicket(id));
+  }
 
   // Storico stati: una riga per ogni transizione reale. E' la base di SLA
   // (tempo alla presa in carico/risoluzione) e del tasso di riapertura.
@@ -671,6 +879,7 @@ export async function updateTicket(
     data_inizio_lavoro: dataInizioLavoro,
     tempo_stimato_minuti: tempoStimato,
     tempo_effettivo_minuti: tempoEffettivo,
+    assegnatari: assegnatariFinali,
   } as Ticket;
 }
 
@@ -747,6 +956,7 @@ export async function deleteTicket(
     { sql: `DELETE FROM email_log WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM tickets_storico_stati WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM progetti_tickets WHERE ticket_id = @id`, params: { id } },
+    { sql: `DELETE FROM ticket_assegnatari WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM notifications WHERE ticket_id = @id`, params: { id } },
     // Il rapportino nasce dal ticket: senza il ticket non ha piu' il suo
     // riferimento operativo (i dati cliente restano comunque uno snapshot,

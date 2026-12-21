@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import type { Priorita, StatoTicket, Ticket } from "@/lib/types";
+import AssegnatariTicket from "./AssegnatariTicket";
 import {
   PRIORITY_LABELS,
   PRIORITY_STYLES,
@@ -47,6 +48,20 @@ function iniziali(nome: string): string {
   return parti.map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
 }
 
+function dataIt(iso: string): string {
+  const [y, m, d] = iso.split("-");
+  return y && m && d ? `${d}/${m}/${y}` : iso;
+}
+
+function oggiRoma(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Rome",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 export interface OperatoreVoce {
   id: string;
   nome: string;
@@ -62,7 +77,8 @@ interface TicketHeaderProps {
   operatori: OperatoreVoce[];
   selectedStato: StatoTicket;
   selectedPriorita: Priorita;
-  selectedOperatore: string;
+  selectedAssegnatari: string[];
+  selectedScadenza: string;
   emailInviabile: boolean;
   emailLogCount: number;
   statoArca?: "carica" | "collegato" | "locale" | "non_collegato";
@@ -73,7 +89,8 @@ interface TicketHeaderProps {
   onApriCliente: () => void;
   onStato: (v: StatoTicket) => void;
   onPriorita: (v: Priorita) => void;
-  onOperatore: (v: string) => void;
+  onAssegnatari: (v: string[]) => void;
+  onScadenza: (v: string) => void;
   onSalvaLavorazione: () => void;
   onPrendiInCarico: () => void;
   onRilascia: () => void;
@@ -128,7 +145,8 @@ export default function TicketHeader({
   operatori,
   selectedStato,
   selectedPriorita,
-  selectedOperatore,
+  selectedAssegnatari,
+  selectedScadenza,
   emailInviabile,
   emailLogCount,
   statoArca = "carica",
@@ -139,7 +157,8 @@ export default function TicketHeader({
   onApriCliente,
   onStato,
   onPriorita,
-  onOperatore,
+  onAssegnatari,
+  onScadenza,
   onSalvaLavorazione,
   onPrendiInCarico,
   onRilascia,
@@ -155,8 +174,15 @@ export default function TicketHeader({
   ignorandoMittente = false,
   mittenteIgnorato = false,
 }: TicketHeaderProps) {
-  const assegnatoATe =
-    !!ticket.operatore && ticket.operatore === currentUser?.nome;
+  const assegnatariNomi =
+    ticket.assegnatari && ticket.assegnatari.length > 0
+      ? ticket.assegnatari.map((a) => a.nome)
+      : ticket.operatore
+        ? [ticket.operatore]
+        : [];
+  const assegnatoATe = assegnatariNomi.includes(currentUser?.nome ?? "");
+  const scadenzaSuperata =
+    !!ticket.data_scadenza && ticket.data_scadenza < oggiRoma() && !isClosed;
   const [copiato, setCopiato] = useState(false);
   const [confirmIgnora, setConfirmIgnora] = useState(false);
 
@@ -277,10 +303,25 @@ export default function TicketHeader({
                 Ricevuto{" "}
                 <strong className="tabular font-semibold text-inchiostro">{ticket.data_creazione}</strong>
               </span>
-              {ticket.operatore && (
+              {ticket.data_scadenza && (
+                <span
+                  className={`inline-flex items-center gap-1 ${
+                    scadenzaSuperata ? "font-semibold text-stato-urgenza-testo" : ""
+                  }`}
+                >
+                  <CalendarIcon className="h-3 w-3" />
+                  Scadenza{" "}
+                  <strong className="tabular font-semibold">
+                    {dataIt(ticket.data_scadenza)}
+                  </strong>
+                </span>
+              )}
+              {assegnatariNomi.length > 0 && (
                 <span className="inline-flex items-center gap-1">
                   <UserIcon className="h-3 w-3" />
-                  <strong className="font-semibold text-inchiostro">{ticket.operatore}</strong>
+                  <strong className="font-semibold text-inchiostro">
+                    {assegnatariNomi.join(", ")}
+                  </strong>
                 </span>
               )}
               {isClosed && ticket.data_chiusura && (
@@ -419,7 +460,7 @@ export default function TicketHeader({
 
       {/* Riga 3: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
       {!isClosed && (
-        <div className="relative grid grid-cols-2 items-end gap-2.5 rounded-b-card border-t border-white/60 bg-white/45 px-5 py-2.5 lg:grid-cols-[minmax(125px,1fr)_minmax(125px,1fr)_minmax(180px,1.35fr)_auto]">
+        <div className="relative grid grid-cols-2 items-end gap-2.5 rounded-b-card border-t border-white/60 bg-white/45 px-5 py-2.5 lg:grid-cols-[minmax(110px,1fr)_minmax(110px,1fr)_minmax(200px,1.6fr)_minmax(140px,1fr)_auto]">
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
             Stato
             <select
@@ -448,42 +489,35 @@ export default function TicketHeader({
               ))}
             </select>
           </label>
-          <label className="col-span-2 text-[10px] font-semibold uppercase tracking-wider text-caldo-testo lg:col-span-1">
-            Operatore
-            {currentUser?.ruolo === "admin" ? (
-              <select
-                value={selectedOperatore}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  onOperatore(val);
-                  if (val) onStato("IN_CORSO");
-                }}
-                className={SELECT_CLASS}
-              >
-                <option value="">Non assegnato</option>
-                {operatori.map((op) => (
-                  <option key={op.id} value={op.nome}>
-                    {op.nome} ({op.ruolo})
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="mt-1 flex h-[30px] items-center justify-between gap-2 rounded-full border border-white/70 bg-white/70 px-3 text-[11px] font-semibold text-inchiostro">
-                <span className="truncate">
-                  {assegnatoATe ? "Assegnato a te" : ticket.operatore || "Non assegnato"}
-                </span>
-                {assegnatoATe && (
-                  <button
-                    type="button"
-                    onClick={onRilascia}
-                    disabled={saving}
-                    className="shrink-0 text-[10px] font-semibold text-stato-attesa-testo hover:text-inchiostro disabled:opacity-50"
-                  >
-                    Rilascia
-                  </button>
-                )}
-              </span>
-            )}
+          <div className="col-span-2 text-[10px] font-semibold uppercase tracking-wider text-caldo-testo lg:col-span-1">
+            <div className="flex items-center justify-between gap-2">
+              <span>Assegnatari</span>
+              {assegnatoATe && (
+                <button
+                  type="button"
+                  onClick={onRilascia}
+                  disabled={saving}
+                  className="cursor-pointer text-[10px] font-semibold normal-case tracking-normal text-stato-attesa-testo hover:text-inchiostro disabled:opacity-50"
+                >
+                  Rilascia
+                </button>
+              )}
+            </div>
+            <AssegnatariTicket
+              operatori={operatori}
+              selezionati={selectedAssegnatari}
+              onChange={onAssegnatari}
+              disabled={saving}
+            />
+          </div>
+          <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
+            Scadenza
+            <input
+              type="date"
+              value={selectedScadenza}
+              onChange={(e) => onScadenza(e.target.value)}
+              className={SELECT_CLASS}
+            />
           </label>
           <button
             type="button"
@@ -496,11 +530,11 @@ export default function TicketHeader({
         </div>
       )}
 
-      {!isClosed && currentUser?.ruolo !== "admin" && ticket.operatore && !assegnatoATe && (
+      {!isClosed && currentUser?.ruolo !== "admin" && !assegnatoATe && assegnatariNomi.length > 0 && (
         <div className="relative flex flex-wrap items-center gap-2 border-t border-stato-attesa-bordo bg-stato-attesa-bg px-5 py-2 text-[11px] text-stato-attesa-testo">
           <AlertCircleIcon className="h-3.5 w-3.5 shrink-0" />
           <span>
-            Assegnato a <strong>{ticket.operatore}</strong>: puoi visualizzare e collaborare.
+            Assegnato a <strong>{assegnatariNomi.join(", ")}</strong>: puoi visualizzare e collaborare.
           </span>
           {ticket.stato === "IN_CORSO" && (
             <button
