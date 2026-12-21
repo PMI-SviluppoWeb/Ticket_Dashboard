@@ -139,7 +139,7 @@ export function emailAggiornamentoCliente(opts: {
       Abbiamo un aggiornamento sul ticket <strong>${esc(opts.numero)}</strong>.
     </p>
     <p style="margin:0 0 8px;font-size:14px;font-weight:600;color:#1e293b">${esc(opts.titolo)}</p>
-    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:16px;font-size:14px;color:#475569;line-height:1.6;white-space:pre-wrap">${esc(opts.messaggio)}</div>
+    <div data-email-body="true" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;padding:12px;margin-bottom:16px;font-size:14px;color:#475569;line-height:1.6;white-space:pre-wrap">${esc(opts.messaggio)}</div>
     ${attachmentsHtml}
     <p style="margin:16px 0 0;font-size:13px;color:#64748b">
       Per maggiori dettagli accedi alla piattaforma di supporto.
@@ -228,7 +228,7 @@ export function emailManuale(opts: {
 }): string {
   return wrap(opts.oggetto, `
     <p style="margin:0 0 12px;font-size:14px">Gentile <strong>${esc(opts.cliente)}</strong>,</p>
-    <div style="margin:0 0 16px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(opts.messaggio)}</div>
+    <div data-email-body="true" style="margin:0 0 16px;font-size:14px;line-height:1.6;white-space:pre-wrap">${esc(opts.messaggio)}</div>
     <table style="width:100%;border-collapse:collapse;margin-bottom:16px">
       <tr>
         <td style="padding:8px 12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:13px;color:#64748b;width:120px">Ticket</td>

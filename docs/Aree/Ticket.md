@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 66810e7
+verificato_al_commit: 10661bc
 created: 2026-11-25
 ---
 
@@ -33,7 +33,7 @@ alla chiusura con rapportino.
 ## Layout del dettaglio
 
 La pagina usa **tutta la larghezza disponibile** (nessun `max-w` centrale) con
-gutter ridotti, e si legge in un'unica colonna:
+gutter ridotti.
 
 1. **Blocco superiore unico** (`TicketHeader`): breadcrumb/numerazione e badge
    (stato, priorità, SLA); titolo; **cliente cliccabile** che apre il popup
@@ -43,29 +43,37 @@ gutter ridotti, e si legge in un'unica colonna:
    sistema); riga di lavorazione compatta con **Stato**, **Priorità**,
    **Operatore** e **Salva**. Sui ticket chiusi la riga di lavorazione sparisce
    e resta `Riapri ticket`; `Rispondi` non viene mostrato.
-2. **Nuovo Messaggio** (`TicketComposer`) a tutta larghezza: modalità *Email al
-   cliente* (default, invio reale via SMTP/Gmail API, casella `Da:`,
-   allegati/copia-incolla) o *Nota interna* (menzioni). Sui ticket chiusi mostra
-   l'avviso e non invia.
-3. **Conversazione** (`TicketConversazione`) a tutta larghezza sotto il
-   composer: richiesta originale, ultimo messaggio dal cliente in evidenza,
-   timeline di email ricevute/inviate e note interne, allegati scaricabili,
-   paginazione e selettore `Vai a`. Le email inviate restano cliccabili
-   (`EmailInviataModal`). Sotto la conversazione:
-   - **Gestore Tempo** (`TimerBersaglio`, date di lavorazione) oppure
-     **Chiusura** (`TicketChiusura`) sui ticket chiusi;
-   - **Note Tecniche / Lavoro Svolto** con segmenti *Interne* e *Tecniche*;
-   - **Cronologia del Ticket** (`TicketAttivita`);
-   - **Registro Email**;
-   - **Assistente AI** (`AssistenteTicket`, chiuso di default).
-- La **Command bar sticky** (`TicketCommandBar`) compare quando il blocco
-  superiore esce dallo schermo e resta a tutta larghezza: comandi rapidi
-  (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`) e ancore a *Nuovo
-  messaggio*, *Conversazione*, *Note tecniche*, *Cronologia*.
-- **Ticket chiuso**: header in sola lettura con `Riapri ticket`; composer
-  bloccato; la card **Chiusura** mostra data, tempo effettivo, rapportino e
-  stato invio Arca al posto del Gestore Tempo. I contatti si possono ancora
-  correggere dal popup cliente.
+2. **Due colonne su desktop** (`xl:grid-cols-12`):
+   - **colonna principale 8/12**: **Conversazione**
+     (`TicketConversazione`) con il composer in fondo alla card (email al
+     cliente o nota interna, casella `Da:`, allegati/copia-incolla). Sui ticket
+     chiusi il composer sparisce e resta l'avviso.
+   - **rail laterale 4/12**: card **Cliente** (riepilogo e pulsante Dettagli),
+     **Gestore Tempo** (`TimerBersaglio`) oppure **Chiusura**
+     (`TicketChiusura`) sui chiusi, **Note Tecniche / Lavoro Svolto** con
+     segmenti *Interne* e *Tecniche*, **Cronologia del Ticket**
+     (`TicketAttivita`) e **Assistente AI** (`AssistenteTicket`, chiuso di
+     default).
+3. **Conversazione stile WhatsApp** (dettagli in
+   [[Flussi/Conversazione ticket|Conversazione ticket]]):
+   - bolle con il messaggio **più recente in alto** e i precedenti a seguire;
+     cliente a sinistra, nostre risposte a destra, note interne in ambra;
+   - separatori per giorno; messaggi vecchi con "Carica messaggi precedenti" in
+     fondo alla timeline;
+   - risposta originale mostrata una sola volta (nessun banner duplicato
+     "Ultimo messaggio dal cliente" né sezione "Registro Email");
+   - testo citato/inoltrato nascosto dietro il toggle **"Mostra originale"**;
+   - email automatiche come **voci compatte** cliccabili (aprono il modal con
+     l'HTML completo); email manuali e aggiornamenti da nota mostrano il testo
+     completo nella bolla.
+4. La **Command bar sticky** (`TicketCommandBar`) compare quando il blocco
+   superiore esce dallo schermo e resta a tutta larghezza: comandi rapidi
+   (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`) e ancore a *Nuovo
+   messaggio*, *Conversazione*, *Note tecniche*, *Cronologia*.
+5. **Ticket chiuso**: header in sola lettura con `Riapri ticket`; composer
+   bloccato; la card **Chiusura** mostra data, tempo effettivo, rapportino e
+   stato invio Arca al posto del Gestore Tempo. I contatti si possono ancora
+   correggere dal popup cliente.
 
 ## Salvataggi
 
@@ -110,7 +118,11 @@ stava guardando.
 - `lib/sla.ts` — calcolo SLA su **minuti lavorativi** (orario, pausa, festivi).
 - `lib/sla-config.ts` — configurazione in `impostazioni.sla_config`.
 - `lib/allegati.ts` — whitelist MIME, nomi sanitizzati.
-- `lib/email.ts` + `lib/email-templates.ts` + `lib/email-log.ts` — invio e log.
+- `lib/email-body.ts` — pulizia corpo email: HTML→testo, rimozione citazioni/
+  inoltri, estrazione del testo dai template di uscita (vedi
+  [[Flussi/Conversazione ticket|Conversazione ticket]]).
+- `lib/email.ts` + `lib/email-templates.ts` + `lib/email-log.ts` — invio, log e
+  `email_log.corpo_testo` (testo semplice del messaggio).
 - `lib/tracking.ts` — token del link pubblico, timeline e proiezione sicura.
 - `lib/rapportini.ts` — generazione alla chiusura.
 - Tabelle: `tickets`, `messages`, `technical_notes`, `allegati`,
@@ -182,13 +194,14 @@ chiama `generaRapportinoDaTicket`. Vedi [[Flussi/Chiusura e rapportino|Chiusura 
 
 ### Leggere le email inviate
 
-Nella timeline della conversazione e nella card **Email** del ticket ogni email
-inviata (manuale e automatica) è cliccabile e apre `EmailInviataModal`: mostra
+Nella timeline della conversazione le email manuali e gli aggiornamenti da nota
+mostrano il **testo completo** nella bolla; le email automatiche compaiono come
+voci compatte. In entrambi i casi si può aprire `EmailInviataModal`, che mostra
 tipo, stato, data, destinatario, oggetto e il **corpo HTML completo** in un
-iframe `sandbox` senza script. La timeline mostra anche un'anteprima testuale
-delle email automatiche. Il corpo viene da `email_log.corpo`, già restituito
-da `GET /api/tickets/[id]/email`; non servono modifiche a DB/API. Il mittente
-(`Da`) non è salvato in `email_log` e non viene mostrato.
+iframe `sandbox` senza script. Il corpo HTML viene da `email_log.corpo`, il testo
+semplice da `email_log.corpo_testo` (fallback: estrazione dal template). Non
+servono modifiche a DB/API per la visualizzazione; il mittente (`Da`) non è
+salvato in `email_log` e non viene mostrato.
 
 ### Collegamento all'anagrafica Arca
 
@@ -275,14 +288,14 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   adesso, non dalle voci del cronometro; il rapportino privilegia
 >   `tempo_effettivo`, poi le voci, poi lo stimato.
 > - Il rapportino si genera solo per `CHIUSO`, non per `RISOLTO`.
-> - La conversazione mostra la timeline unificata; nella rail resta anche la
->   card **Email** come registro rapido degli invii.
+> - La conversazione mostra la timeline unificata; la vecchia card **Email** è
+>   stata rimossa e sostituita dalle voci email nella conversazione.
 > - Gli aggiornamenti generano notifiche in **`/notifiche`**; la riga in
 >   dashboard mostra il pallino "Aggiornato" finché il ticket non viene aperto
 >   (o la notifica non viene segnata letta).
 
 ## Collegamenti
 
-- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
+- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Conversazione ticket|Conversazione ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
 - [[Aree/Report ore|Report ore]] · [[Aree/Rapportini|Rapportini]]
 - [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] · [[Modello dati/Panoramica e ER|Modello dati]]

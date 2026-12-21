@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
 import {
   ChevronDownIcon,
@@ -14,6 +14,7 @@ import {
 import MenzionePicker, { type OperatoreMenzionabile } from "@/components/MenzionePicker";
 import AllegatiPicker from "@/components/allegati/AllegatiPicker";
 import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
+import { analizzaCorpoEmail, estraiCorpoEmailLog } from "@/lib/email-body";
 
 // Conversazione del ticket: richiesta originale, thread (email in ingresso e
 // in uscita, note interne) e composer. E' la sezione che resta sempre aperta:
@@ -42,8 +43,8 @@ interface TicketConversazioneProps {
     allegati?: string[]
   ) => Promise<boolean>;
   onApriEmail?: (log: EmailLog) => void;
-  // Nella nuova pagina ticket il composer vive in una card separata a destra:
-  // la timeline può nascondere il composer inline.
+  // Il layout attuale mostra il composer in fondo alla conversazione. Il flag
+  // resta per chi vorrà spostarlo in una card separata in futuro.
   mostraComposer?: boolean;
 }
 
@@ -55,34 +56,28 @@ interface EmailInArrivo {
   corpo: string;
 }
 
-type VoceTimeline =
-  | {
-      tipo: "messaggio";
-      key: string;
-      ms: number;
-      data: string;
-      ruolo: "user" | "assistant";
-      contenuto: string;
-      email: EmailInArrivo | null;
-      interna: boolean;
-      allegati: AllegatoEmail[];
-    }
-  | {
-      tipo: "email-uscita";
-      key: string;
-      ms: number;
-      data: string;
-      log: EmailLog;
-    };
-
-function iniziali(nome: string): string {
-  return nome
-    .split(" ")
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+interface VoceMessaggio {
+  tipo: "messaggio";
+  key: string;
+  ms: number;
+  data: string;
+  ruolo: "user" | "assistant";
+  contenuto: string;
+  email: EmailInArrivo | null;
+  interna: boolean;
+  allegati: AllegatoEmail[];
+  richiestaOriginale?: boolean;
 }
+
+interface VoceEmailUscita {
+  tipo: "email-uscita";
+  key: string;
+  ms: number;
+  data: string;
+  log: EmailLog;
+}
+
+type VoceTimeline = VoceMessaggio | VoceEmailUscita;
 
 // Le date del dominio convivono in due formati: ISO (colonne nuove) e
 // "gg/mm/aaaa, hh:mm" (colonne storiche). Il formato italiano va riconosciuto
@@ -118,6 +113,27 @@ function mostraData(valore: string): string {
   });
 }
 
+function etichettaGiorno(ms: number, fallback: string): string {
+  if (!ms) return fallback;
+  const data = new Date(ms);
+  if (Number.isNaN(data.getTime())) return fallback;
+  const oggi = new Date();
+  const ieri = new Date(oggi);
+  ieri.setDate(oggi.getDate() - 1);
+  const stessoGiorno = (a: Date, b: Date) =>
+    a.getFullYear() === b.getFullYear() &&
+    a.getMonth() === b.getMonth() &&
+    a.getDate() === b.getDate();
+  if (stessoGiorno(data, oggi)) return "Oggi";
+  if (stessoGiorno(data, ieri)) return "Ieri";
+  return data.toLocaleDateString("it-IT", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: data.getFullYear() !== oggi.getFullYear() ? "numeric" : undefined,
+  });
+}
+
 // Le email in ingresso vengono salvate nel thread come testo con un'intestazione
 // fissa. Qui si separano mittente/oggetto/corpo per una lettura decente; se il
 // formato non torna, il messaggio viene mostrato cosi' com'e'.
@@ -130,19 +146,8 @@ function parseEmailInArrivo(contenuto: string): EmailInArrivo | null {
   return { da: m[1], oggetto: m[2], corpo: m[3] };
 }
 
-// Il corpo delle email inviate è HTML: nella timeline se ne mostra una
-// anteprima testuale, senza iniettare HTML non fidato nella pagina.
-function testoSemplice(html: string): string {
-  return String(html ?? "")
-    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+function normalizzaConfronto(testo: string): string {
+  return testo.replace(/\s+/g, " ").trim().toLowerCase();
 }
 
 function dimensioneLeggibile(bytes: number): string {
@@ -160,7 +165,272 @@ const ETICHETTA_TIPO: Record<string, string> = {
   chiusura: "Chiusura",
   manuale: "Email",
   nota: "Aggiornamento",
+  nuova_nota: "Aggiornamento",
 };
+
+const TIPI_AUTOMATICI = new Set([
+  "nuovo_ticket",
+  "assegnazione",
+  "riapertura",
+  "risoluzione",
+  "chiusura",
+]);
+
+function BollaMessaggio({
+  voce,
+  originaleAperto,
+  onToggleOriginale,
+  onScaricaAllegato,
+  scaricandoId,
+}: {
+  voce: VoceMessaggio;
+  originaleAperto: boolean;
+  onToggleOriginale: (key: string) => void;
+  onScaricaAllegato: (a: AllegatoEmail) => void;
+  scaricandoId: string | null;
+}) {
+  const operatore = voce.ruolo === "assistant";
+  const email = voce.email;
+  const analisi = email
+    ? analizzaCorpoEmail(email.corpo)
+    : voce.richiestaOriginale
+      ? analizzaCorpoEmail(voce.contenuto)
+      : null;
+  const corpoPulito = analisi ? analisi.testo : voce.contenuto;
+  const mostraToggle = Boolean(analisi?.haCitazioni);
+
+  const stileBolla = voce.interna
+    ? "rounded-br-md border border-stato-attesa-bordo bg-stato-attesa-bg/85 text-inchiostro shadow-sm"
+    : operatore
+      ? "rounded-br-md bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
+      : "rounded-bl-md border border-stato-info-bordo bg-stato-info-bg/60 text-inchiostro shadow-sm";
+
+  const coloreLabel = voce.interna
+    ? "text-stato-attesa-testo"
+    : operatore
+      ? "text-white/70"
+      : "text-caldo-testo";
+
+  const coloreToggle = voce.interna
+    ? "text-stato-attesa-testo"
+    : operatore
+      ? "text-white/80"
+      : "text-stato-info-testo";
+
+  return (
+    <div className={`flex ${operatore ? "justify-end" : "justify-start"}`}>
+      <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${stileBolla}`}>
+        {email ? (
+          <>
+            <p
+              className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}
+            >
+              <MailIcon className="h-3 w-3" />
+              {operatore ? "Risposta inviata" : "Email ricevuta"} · {email.da}
+            </p>
+            <p className="font-medium">{email.oggetto}</p>
+            {corpoPulito ? (
+              <p className="mt-1 whitespace-pre-wrap opacity-90">{corpoPulito}</p>
+            ) : (
+              <p className={`mt-1 text-[12px] italic ${operatore ? "text-white/70" : "text-caldo-testo"}`}>
+                Nessun testo nuovo nel messaggio
+                {mostraToggle ? ": apri l'originale per vedere citazioni o inoltro." : "."}
+              </p>
+            )}
+          </>
+        ) : (
+          <>
+            {voce.interna && (
+              <p className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}>
+                Nota interna
+              </p>
+            )}
+            {voce.richiestaOriginale && (
+              <p className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}>
+                Richiesta originale
+              </p>
+            )}
+            <p className="whitespace-pre-wrap">{corpoPulito || voce.contenuto}</p>
+          </>
+        )}
+
+        {mostraToggle && (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => onToggleOriginale(voce.key)}
+              aria-expanded={originaleAperto}
+              className={`inline-flex cursor-pointer items-center gap-1 text-[11px] font-semibold underline-offset-2 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current ${coloreToggle}`}
+            >
+              <ChevronDownIcon
+                className={`h-3 w-3 transition-transform duration-200 ${
+                  originaleAperto ? "rotate-180" : ""
+                }`}
+              />
+              {originaleAperto ? "Nascondi originale" : "Mostra originale"}
+            </button>
+            {originaleAperto && analisi?.citato && (
+              <div
+                className={`mt-2 border-t pt-2 ${
+                  voce.interna
+                    ? "border-stato-attesa-bordo/60"
+                    : operatore
+                      ? "border-white/20"
+                      : "border-crema-bordo"
+                }`}
+              >
+                <p className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}>
+                  Testo citato / inoltrato
+                </p>
+                <p className="whitespace-pre-wrap text-[12px] opacity-75">{analisi.citato}</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {voce.allegati.length > 0 && (
+          <ul
+            className={`mt-2 space-y-1 border-t pt-2 ${
+              voce.interna
+                ? "border-stato-attesa-bordo/60"
+                : operatore
+                  ? "border-white/20"
+                  : "border-crema-bordo"
+            }`}
+          >
+            {voce.allegati.map((a) => (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  onClick={() => onScaricaAllegato(a)}
+                  disabled={scaricandoId === a.id}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-inherit underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
+                  title={`Scarica ${a.nome_originale}`}
+                >
+                  {scaricandoId === a.id ? (
+                    <LoaderIcon className="h-3 w-3 shrink-0 animate-spin" />
+                  ) : (
+                    <DownloadIcon className="h-3 w-3 shrink-0" />
+                  )}
+                  {a.nome_originale}
+                  <span className="opacity-60">{dimensioneLeggibile(a.dimensione)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <p
+          className={`tabular mt-1.5 text-[10px] ${
+            voce.interna
+              ? "text-stato-attesa-testo"
+              : operatore
+                ? "text-white/55"
+                : "text-caldo-testo"
+          }`}
+        >
+          {voce.interna ? "Nota interna" : operatore ? "Operatore" : "Cliente"} ·{" "}
+          {mostraData(voce.data)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function BollaEmailUscita({
+  voce,
+  onApriEmail,
+}: {
+  voce: VoceEmailUscita;
+  onApriEmail?: (log: EmailLog) => void;
+}) {
+  const log = voce.log;
+  const errore = log.stato === "errore";
+  const analisi = estraiCorpoEmailLog(log);
+  const corpo = analisi.testo || "(nessun testo)";
+
+  return (
+    <div className="flex justify-end">
+      <div
+        className={`max-w-[88%] rounded-2xl rounded-br-md px-4 py-2.5 text-left text-sm leading-relaxed ${
+          errore
+            ? "border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+            : "bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
+        }`}
+      >
+        <p
+          className={`mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${
+            errore ? "opacity-85" : "text-white/70"
+          }`}
+        >
+          <MailIcon className="h-3 w-3" />
+          Email inviata — {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
+        </p>
+        <p className="font-medium">{log.oggetto}</p>
+        <p className={`mt-0.5 text-[11px] ${errore ? "opacity-75" : "text-white/70"}`}>
+          A: {log.destinatario}
+        </p>
+        <p className="mt-1 whitespace-pre-wrap text-[13px] opacity-90">{corpo}</p>
+        {errore && log.errore && (
+          <p className="mt-1 text-[11px] font-medium">{log.errore}</p>
+        )}
+        <p className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
+          <span className={`tabular text-[10px] ${errore ? "opacity-60" : "text-white/55"}`}>
+            {mostraData(log.data_creazione)}
+          </span>
+          {onApriEmail && (
+            <button
+              type="button"
+              onClick={() => onApriEmail(log)}
+              title="Apri l'email completa"
+              className={`inline-flex cursor-pointer items-center gap-1 text-[10px] font-semibold underline-offset-2 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current ${
+                errore ? "opacity-80" : "text-white/80"
+              }`}
+            >
+              <EyeIcon className="h-3 w-3" />
+              Vedi email completa
+            </button>
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function RigaEmailAutomatica({
+  voce,
+  onApriEmail,
+}: {
+  voce: VoceEmailUscita;
+  onApriEmail?: (log: EmailLog) => void;
+}) {
+  const log = voce.log;
+  const errore = log.stato === "errore";
+  return (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={() => onApriEmail?.(log)}
+        disabled={!onApriEmail}
+        title={log.oggetto}
+        className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition enabled:hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:cursor-default ${
+          errore
+            ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+            : "border-crema-contorno bg-white/70 text-inchiostro hover:bg-white"
+        }`}
+      >
+        <MailIcon className="h-3.5 w-3.5 shrink-0" />
+        <span className="shrink-0 font-semibold">
+          {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
+        </span>
+        <span className="max-w-[260px] truncate text-caldo-testo">{log.oggetto}</span>
+        <span className="tabular shrink-0 text-[10px] text-caldo-testo">
+          {mostraData(log.data_creazione)}
+        </span>
+      </button>
+    </div>
+  );
+}
 
 export default function TicketConversazione({
   ticket,
@@ -186,11 +456,8 @@ export default function TicketConversazione({
   const [invio, setInvio] = useState(false);
   const [erroreInvio, setErroreInvio] = useState("");
   const [scaricandoId, setScaricandoId] = useState<string | null>(null);
-  const [originaleAperta, setOriginaleAperta] = useState(
-    () => ticket.messaggi.length + emailLog.length <= 1
-  );
-  const [paginaConversazione, setPaginaConversazione] = useState(1);
-  const [perPagina, setPerPagina] = useState(3);
+  const [mostraOriginale, setMostraOriginale] = useState<Record<string, boolean>>({});
+  const [limite, setLimite] = useState(20);
   const {
     allegati: allegatiBozza,
     caricando: caricandoAllegati,
@@ -214,20 +481,58 @@ export default function TicketConversazione({
     setErroreInvio("");
     setInvio(false);
     svuotaAllegati();
-    setOriginaleAperta(ticket.messaggi.length + emailLog.length <= 1);
-    setPaginaConversazione(1);
-    setPerPagina(3);
+    setMostraOriginale({});
+    setLimite(20);
   }, [
     ticket.id,
     ticket.sommario_problema,
-    ticket.messaggi.length,
     emailInviabile,
-    emailLog.length,
     svuotaAllegati,
   ]);
 
   const voci = useMemo<VoceTimeline[]>(() => {
     const out: VoceTimeline[] = [];
+
+    // La richiesta originale vive in descrizione_dettagliata. Sui ticket da
+    // email coincide con il primo messaggio (che contiene il corpo della
+    // mail): in quel caso si mostra una sola volta, come prima bolla.
+    const descrizione = ticket.descrizione_dettagliata?.trim() ?? "";
+    const descrizioneNorm = descrizione
+      ? normalizzaConfronto(analizzaCorpoEmail(descrizione).testo || descrizione)
+      : "";
+    let descrizioneGiaPresente = false;
+    if (descrizioneNorm) {
+      for (const m of ticket.messaggi) {
+        if (m.ruolo !== "user") continue;
+        const parsed = parseEmailInArrivo(m.contenuto);
+        const corpo = parsed?.corpo ?? m.contenuto;
+        const norm = normalizzaConfronto(analizzaCorpoEmail(corpo).testo || corpo);
+        if (!norm) continue;
+        if (
+          norm === descrizioneNorm ||
+          (norm.length >= 30 &&
+            (norm.includes(descrizioneNorm) || descrizioneNorm.includes(norm)))
+        ) {
+          descrizioneGiaPresente = true;
+          break;
+        }
+      }
+    }
+
+    if (descrizione && !descrizioneGiaPresente) {
+      out.push({
+        tipo: "messaggio",
+        key: "descrizione",
+        ms: aMs(ticket.data_creazione),
+        data: ticket.data_creazione,
+        ruolo: "user",
+        contenuto: descrizione,
+        email: null,
+        interna: false,
+        allegati: [],
+        richiestaOriginale: true,
+      });
+    }
 
     for (const m of ticket.messaggi) {
       const parsed = parseEmailInArrivo(m.contenuto);
@@ -238,10 +543,10 @@ export default function TicketConversazione({
           ? `${m.email_da_nome} <${m.email_da}>`
           : m.email_da
         : parsed?.da;
-      const oggetto = m.email_oggetto ?? parsed?.oggetto;
+      const oggettoEmail = m.email_oggetto ?? parsed?.oggetto;
       const email =
-        da && oggetto
-          ? { da, oggetto, corpo: parsed?.corpo ?? m.contenuto }
+        da && oggettoEmail
+          ? { da, oggetto: oggettoEmail, corpo: parsed?.corpo ?? m.contenuto }
           : parsed;
 
       out.push({
@@ -267,27 +572,16 @@ export default function TicketConversazione({
       });
     }
 
-    return out.sort((a, b) => a.ms - b.ms);
-  }, [ticket.messaggi, emailLog]);
+    // Dalla più recente alla più vecchia: è l'ordine con cui si legge la
+    // conversazione nella pagina (il più recente in alto).
+    return out.sort((a, b) => b.ms - a.ms);
+  }, [ticket, emailLog]);
 
-  const vociRecenti = useMemo(
-    () => [...voci].sort((a, b) => b.ms - a.ms),
-    [voci]
+  const vociVisibili = useMemo(
+    () => voci.slice(0, limite),
+    [voci, limite]
   );
-  const ultimoCliente = vociRecenti.find(
-    (v) => v.tipo === "messaggio" && v.ruolo === "user"
-  );
-  const totaleConversazioni = vociRecenti.length;
-  const totalePagine = Math.max(1, Math.ceil(totaleConversazioni / perPagina));
-  const paginaCorrente = Math.min(
-    Math.max(1, paginaConversazione),
-    totalePagine
-  );
-  const inizioPagina = (paginaCorrente - 1) * perPagina;
-  const vociPagina = vociRecenti.slice(
-    inizioPagina,
-    inizioPagina + perPagina
-  );
+  const precedenti = Math.max(0, voci.length - vociVisibili.length);
 
   async function invia() {
     const contenuto = testo.trim();
@@ -353,6 +647,10 @@ export default function TicketConversazione({
     }
   }
 
+  function toggleOriginale(key: string) {
+    setMostraOriginale((prev) => ({ ...prev, [key]: !prev[key] }));
+  }
+
   return (
     <section className="overflow-hidden rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/30 px-5 py-3.5">
@@ -365,116 +663,18 @@ export default function TicketConversazione({
               Conversazione
             </h2>
             <p className="tabular text-xs text-caldo-testo">
-              {ticket.messaggi.length}{" "}
-              {ticket.messaggi.length === 1 ? "messaggio" : "messaggi"} ·{" "}
+              {voci.length} {voci.length === 1 ? "messaggio" : "messaggi"} ·{" "}
               {emailLog.length} email inviate
             </p>
           </div>
         </div>
-        <span className="text-[11px] text-caldo-testo">Email e note in ordine cronologico</span>
+        <span className="text-[11px] text-caldo-testo">
+          Solo il corpo dei messaggi, dal più recente
+        </span>
       </div>
-
-      {/* Richiesta originale: selezionabile; si apre da sola solo se è
-          l'unico messaggio della conversazione. */}
-      <div className="border-b border-crema-bordo/70">
-        <button
-          type="button"
-          onClick={() => setOriginaleAperta((v) => !v)}
-          aria-expanded={originaleAperta}
-          className="flex w-full cursor-pointer items-center gap-3 px-5 py-3.5 text-left transition-colors duration-200 hover:bg-white/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-inchiostro"
-        >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
-            <MessageIcon className="h-4 w-4" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-inchiostro">
-                Richiesta originale
-              </span>
-              <span className="max-w-full truncate rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-medium text-caldo-testo ring-1 ring-white/70">
-                {ticket.contatto || "Non specificato"}
-              </span>
-            </span>
-            <span className="mt-0.5 block truncate text-[11px] text-caldo-testo">
-              {originaleAperta
-                ? "Clicca per nascondere"
-                : `Clicca per mostrare · ${ticket.data_creazione}`}
-            </span>
-          </span>
-          <ChevronDownIcon
-            className={`h-4 w-4 shrink-0 text-caldo-testo transition-transform duration-200 ${
-              originaleAperta ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {originaleAperta && (
-          <div className="border-t border-crema-bordo/70 p-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime ring-4 ring-white/80">
-                  {iniziali(ticket.contatto || ticket.cliente)}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="truncate text-sm font-semibold text-inchiostro">
-                      {ticket.contatto || "Non specificato"}
-                    </h3>
-                    <span className="max-w-full truncate rounded-full bg-white/70 px-2.5 py-0.5 text-[11px] font-medium text-caldo-testo ring-1 ring-white/70">
-                      {ticket.cliente}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 flex items-center gap-1 truncate font-mono text-xs text-caldo-testo">
-                    <MailIcon className="h-3 w-3 shrink-0" />
-                    {emailInviabile ? ticket.email : "Nessuna email"}
-                  </p>
-                </div>
-              </div>
-              <span className="tabular shrink-0 rounded-full bg-white/60 px-2.5 py-1 text-[11px] text-caldo-testo ring-1 ring-white/70">
-                {ticket.data_creazione}
-              </span>
-            </div>
-
-            <div className="mt-4 rounded-2xl border border-white/70 border-l-2 border-l-lime bg-white/70 p-4 text-sm leading-relaxed text-caldo-testo">
-              <p className="whitespace-pre-wrap text-inchiostro/90">
-                {ticket.descrizione_dettagliata}
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Ultimo messaggio del cliente, sempre in evidenza quando la
-          conversazione ha più di un passaggio. */}
-      {voci.length > 1 &&
-        ultimoCliente &&
-        ultimoCliente.tipo === "messaggio" && (
-          <div className="border-b border-crema-bordo/70 p-5">
-            <div className="rounded-2xl border border-stato-info-bordo bg-stato-info-bg/70 p-4 text-sm leading-relaxed text-inchiostro">
-              <p className="mb-1 flex flex-wrap items-center gap-2 text-[10px] font-semibold uppercase tracking-wide text-stato-info-testo">
-                <MailIcon className="h-3.5 w-3.5" />
-                Ultimo messaggio dal cliente
-                <span className="ml-auto font-normal normal-case tracking-normal opacity-70">
-                  {mostraData(ultimoCliente.data)}
-                </span>
-              </p>
-              <p className="text-[11px] font-medium text-caldo-testo">
-                {ultimoCliente.email?.da ||
-                  ticket.contatto ||
-                  ticket.cliente}
-                {ultimoCliente.email?.oggetto
-                  ? ` · ${ultimoCliente.email.oggetto}`
-                  : ""}
-              </p>
-              <p className="mt-2 whitespace-pre-wrap">
-                {ultimoCliente.email?.corpo ?? ultimoCliente.contenuto}
-              </p>
-            </div>
-          </div>
-        )}
 
       {/* Thread */}
-      <div className="space-y-4 p-5">
+      <div className="space-y-3 p-5">
         {voci.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-crema-contorno bg-white/40 p-5 text-center">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime/25 text-lime-testo">
@@ -483,221 +683,63 @@ export default function TicketConversazione({
             <p className="text-sm text-caldo-testo">Nessun messaggio nella conversazione.</p>
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-crema-contorno bg-white/60 px-3 py-2 text-[11px] text-caldo-testo">
-              <span className="font-semibold text-inchiostro">
-                {totaleConversazioni}{" "}
-                {totaleConversazioni === 1 ? "conversazione" : "conversazioni"}
-                <span className="ml-1.5 font-normal text-caldo-testo">
-                  ({inizioPagina + 1}-
-                  {Math.min(inizioPagina + perPagina, totaleConversazioni)} di{" "}
-                  {totaleConversazioni})
-                </span>
-              </span>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <label className="flex items-center gap-1">
-                  <span>Mostra</span>
-                  <select
-                    value={perPagina}
-                    onChange={(e) => {
-                      setPerPagina(Number(e.target.value));
-                      setPaginaConversazione(1);
-                    }}
-                    aria-label="Conversazioni per pagina"
-                    className="cursor-pointer rounded-full border border-crema-bordo bg-white px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-                  >
-                    <option value={1}>1 alla volta</option>
-                    <option value={3}>3</option>
-                    <option value={5}>5</option>
-                  </select>
-                </label>
-
-                <label className="flex items-center gap-1">
-                  <span>Vai a</span>
-                  <select
-                    value={
-                      perPagina === 1 ? paginaCorrente : inizioPagina + 1
-                    }
-                    onChange={(e) => {
-                      const n = Number(e.target.value);
-                      setPerPagina(1);
-                      setPaginaConversazione(n);
-                    }}
-                    aria-label="Seleziona conversazione"
-                    className="cursor-pointer rounded-full border border-crema-bordo bg-white px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-                  >
-                    {vociRecenti.map((_, i) => (
-                      <option key={i} value={i + 1}>
-                        Conversazione {i + 1}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPaginaConversazione(Math.max(1, paginaCorrente - 1))
-                  }
-                  disabled={paginaCorrente <= 1}
-                  className="cursor-pointer rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-inchiostro transition hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Prec
-                </button>
-                <span className="tabular">
-                  Pagina {paginaCorrente} di {totalePagine}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPaginaConversazione(
-                      Math.min(totalePagine, paginaCorrente + 1)
-                    )
-                  }
-                  disabled={paginaCorrente >= totalePagine}
-                  className="cursor-pointer rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-inchiostro transition hover:bg-crema-scuro disabled:cursor-not-allowed disabled:opacity-40"
-                >
-                  Succ
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-            {vociPagina.map((v) => {
-              if (v.tipo === "email-uscita") {
-                const log = v.log;
-                const errore = log.stato === "errore";
-                const automatica =
-                  log.tipo === "nuovo_ticket" ||
-                  log.tipo === "assegnazione" ||
-                  log.tipo === "riapertura" ||
-                  log.tipo === "risoluzione" ||
-                  log.tipo === "chiusura";
-                const anteprima = testoSemplice(log.corpo);
-                return (
-                  <div key={v.key} className="flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => onApriEmail?.(log)}
-                      disabled={!onApriEmail}
-                      title="Apri l'email completa"
-                      className={`max-w-[85%] cursor-pointer rounded-2xl rounded-br-md px-4 py-2.5 text-left text-sm leading-relaxed transition enabled:hover:ring-2 enabled:hover:ring-lime/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:cursor-default ${
-                        errore
-                          ? "border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
-                          : automatica
-                            ? "border border-crema-contorno bg-white/70 text-inchiostro"
-                            : "bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
-                      }`}
-                    >
-                      <p className="mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide opacity-80">
-                        <MailIcon className="h-3 w-3" />
-                        Email inviata — {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
-                      </p>
-                      <p className="font-medium">{log.oggetto}</p>
-                      <p className="mt-0.5 text-[11px] opacity-75">A: {log.destinatario}</p>
-                      {anteprima && (
-                        <p className="mt-1 line-clamp-3 text-[12px] opacity-85">{anteprima}</p>
-                      )}
-                      {errore && log.errore && (
-                        <p className="mt-1 text-[11px] font-medium">{log.errore}</p>
-                      )}
-                      <p className="mt-1.5 flex items-center justify-between gap-3">
-                        <span className="tabular text-[10px] opacity-60">
-                          {mostraData(log.data_creazione)}
-                        </span>
-                        {onApriEmail && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold opacity-80">
-                            <EyeIcon className="h-3 w-3" />
-                            Vedi email completa
-                          </span>
-                        )}
-                      </p>
-                    </button>
-                  </div>
-                );
-              }
-
-              const operatore = v.ruolo === "assistant";
+          <>
+            {vociVisibili.map((v, idx) => {
+              const giorno = etichettaGiorno(v.ms, v.data);
+              const giornoPrecedente =
+                idx > 0
+                  ? etichettaGiorno(vociVisibili[idx - 1].ms, vociVisibili[idx - 1].data)
+                  : "";
+              const mostraGiorno = idx === 0 || giorno !== giornoPrecedente;
               return (
-                <div key={v.key} className={`flex ${operatore ? "justify-end" : "justify-start"}`}>
-                  <div
-                    className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
-                      operatore
-                        ? "rounded-br-md bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
-                        : "rounded-bl-md border border-stato-info-bordo bg-stato-info-bg/60 text-inchiostro shadow-sm"
-                    }`}
-                  >
-                    {v.email ? (
-                      <>
-                        <p
-                          className={`mb-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${
-                            operatore ? "text-white/70" : "text-caldo-testo"
-                          }`}
-                        >
-                          <MailIcon className="h-3 w-3" />
-                          {operatore ? "Risposta inviata" : "Email ricevuta"} · {v.email.da}
-                        </p>
-                        <p className="font-medium">{v.email.oggetto}</p>
-                        <p className="mt-1 whitespace-pre-wrap opacity-90">{v.email.corpo}</p>
-                      </>
+                <Fragment key={v.key}>
+                  {mostraGiorno && (
+                    <div className="flex items-center gap-3 py-1" role="separator">
+                      <span className="h-px flex-1 bg-crema-bordo/70" />
+                      <span className="rounded-full bg-white/70 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-caldo-testo ring-1 ring-white/70">
+                        {giorno}
+                      </span>
+                      <span className="h-px flex-1 bg-crema-bordo/70" />
+                    </div>
+                  )}
+                  {v.tipo === "email-uscita" ? (
+                    TIPI_AUTOMATICI.has(v.log.tipo) ? (
+                      <RigaEmailAutomatica voce={v} onApriEmail={onApriEmail} />
                     ) : (
-                      <>
-                        {v.interna && (
-                          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-white/60">
-                            Nota interna
-                          </p>
-                        )}
-                        <p className="whitespace-pre-wrap">{v.contenuto}</p>
-                      </>
-                    )}
-                    {v.allegati.length > 0 && (
-                      <ul
-                        className={`mt-2 space-y-1 border-t pt-2 ${
-                          operatore ? "border-white/20" : "border-crema-bordo"
-                        }`}
-                      >
-                        {v.allegati.map((a) => (
-                          <li key={a.id}>
-                            <button
-                              type="button"
-                              onClick={() => void scaricaAllegato(a)}
-                              disabled={scaricandoId === a.id}
-                              className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-inherit underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
-                              title={`Scarica ${a.nome_originale}`}
-                            >
-                              {scaricandoId === a.id ? (
-                                <LoaderIcon className="h-3 w-3 shrink-0 animate-spin" />
-                              ) : (
-                                <DownloadIcon className="h-3 w-3 shrink-0" />
-                              )}
-                              {a.nome_originale}
-                              <span className="opacity-60">
-                                {dimensioneLeggibile(a.dimensione)}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <p
-                      className={`tabular mt-1.5 text-[10px] ${
-                        operatore ? "text-white/55" : "text-caldo-testo"
-                      }`}
-                    >
-                      {operatore ? "Operatore" : "Cliente"} ·{" "}
-                      {mostraData(v.data)}
-                    </p>
-                  </div>
-                </div>
+                      <BollaEmailUscita voce={v} onApriEmail={onApriEmail} />
+                    )
+                  ) : (
+                    <BollaMessaggio
+                      voce={v}
+                      originaleAperto={Boolean(mostraOriginale[v.key])}
+                      onToggleOriginale={toggleOriginale}
+                      onScaricaAllegato={(a) => void scaricaAllegato(a)}
+                      scaricandoId={scaricandoId}
+                    />
+                  )}
+                </Fragment>
               );
             })}
-            </div>
-          </div>
+
+            {precedenti > 0 && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setLimite((n) => n + 20)}
+                  className="cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition-colors duration-200 hover:bg-crema-scuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                >
+                  Carica messaggi precedenti ({precedenti})
+                </button>
+              </div>
+            )}
+          </>
         )}
 
         {mostraComposer && !isClosed && (
-          <div className="overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm transition-colors duration-200 focus-within:border-inchiostro focus-within:ring-2 focus-within:ring-inchiostro/15">
+          <div
+            id="email"
+            className="scroll-mt-28 overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm transition-colors duration-200 focus-within:border-inchiostro focus-within:ring-2 focus-within:ring-inchiostro/15"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
               <div
                 role="group"

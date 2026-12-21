@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-12-16
-commit: e21791c
+aggiornato: 2026-12-21
+commit: 10661bc
 ---
 
 
@@ -368,6 +368,7 @@ Indice rapido:
 | `destinatario` | TEXT NOT NULL |
 | `oggetto` | TEXT NOT NULL |
 | `corpo` | TEXT NOT NULL |
+| `corpo_testo` | TEXT |
 | `stato` | TEXT NOT NULL DEFAULT 'inviata' CHECK (stato IN ('inviata','errore')) |
 | `errore` | TEXT |
 | `data_creazione` | TEXT NOT NULL |

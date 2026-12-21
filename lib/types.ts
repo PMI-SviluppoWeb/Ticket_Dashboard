@@ -1541,6 +1541,8 @@ export interface EmailLog {
   destinatario: string;
   oggetto: string;
   corpo: string;
+  // Testo semplice del messaggio, senza il template HTML dell'app.
+  corpo_testo?: string | null;
   stato: "inviata" | "errore";
   errore: string | null;
   message_id?: string | null;

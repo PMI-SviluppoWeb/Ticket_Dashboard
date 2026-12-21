@@ -131,6 +131,7 @@ export async function POST(
       destinatario: ticket.email,
       oggetto: `[Support Desk] ${oggetto} - ${ticket.numero}`,
       corpo: html,
+      corpo_testo: messaggio,
       stato: result.ok ? "inviata" : "errore",
       errore: result.error ?? null,
       message_id: result.messageId ?? null,

@@ -5,7 +5,7 @@ aliases:
   - Triage email
 tags:
   - flusso
-verificato_al_commit: 4b08328
+verificato_al_commit: 10661bc
 created: 2026-11-25
 ---
 
@@ -69,6 +69,15 @@ flowchart LR
 9. **Riapertura**: se il thread punta a un ticket chiuso/risolto, il ticket
    torna `IN_CORSO` e l'operatore assegnato riceve una notifica.
 
+## Visualizzazione nel ticket
+
+Il corpo email viene salvato integrale in ingresso (utile per audit e per il
+toggle "Mostra originale"), ma nella conversazione del ticket si mostra solo il
+testo nuovo: `lib/email-body.ts` rimuove citazioni, intestazioni di risposta e
+blocchi di inoltro. Per le email in uscita il testo scritto dall'operatore è in
+`email_log.corpo_testo`; i template hanno il marker `data-email-body`. Dettagli
+in [[Flussi/Conversazione ticket|Conversazione ticket]].
+
 ## Azioni umane in inbox
 
 | Azione | Cosa fa |
@@ -82,7 +91,7 @@ flowchart LR
 
 - Pagina: `app/inbox/page.tsx`, `components/InboxDettaglio.tsx`
 - Webhook: `app/api/hooks/email/route.ts`
-- Classificatore: `lib/email-classifier.ts`
+- Classificatore: `lib/email-classifier.ts` (usa `analizzaCorpoEmail` di `lib/email-body.ts`)
 - Worker: [[Architettura/Runtime e processi|Runtime e processi]]
 - Area: [[Aree/Email e Inbox|Email e Inbox]]
 - Email che non arrivano: [[Operatività/Recuperare email non importate|Recuperare email non importate]]

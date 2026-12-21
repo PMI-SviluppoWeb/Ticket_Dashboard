@@ -32,14 +32,12 @@ import {
   XIcon,
   SendIcon,
   SparklesIcon,
+  UserIcon,
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
 import EmailInviataModal from "@/components/ticket/EmailInviataModal";
 import InfoClienteModal from "@/components/ticket/InfoClienteModal";
-import TicketComposer from "@/components/ticket/TicketComposer";
-import AllegatiPicker from "@/components/allegati/AllegatiPicker";
-import { useAllegatiBozza } from "@/lib/useAllegatiBozza";
 import { useOperatore } from "@/lib/operatore-client";
 import { useNotifiche } from "@/components/NotificheProvider";
 import { caricaApi } from "@/lib/api-cache";
@@ -116,22 +114,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const [emailLog, setEmailLog] = useState<EmailLog[]>([]);
   const [emailSelezionata, setEmailSelezionata] = useState<EmailLog | null>(null);
-  const [showEmailForm, setShowEmailForm] = useState(false);
-  const [emailOggetto, setEmailOggetto] = useState("");
-  const [emailMessaggio, setEmailMessaggio] = useState("");
-  const [sendingEmail, setSendingEmail] = useState(false);
   const [caselleInvio, setCaselleInvio] = useState<CasellaVisibile[]>([]);
   const [casellaInvioId, setCasellaInvioId] = useState("");
   const [casellaNotaId, setCasellaNotaId] = useState("");
-  const {
-    allegati: allegatiEmailCard,
-    caricando: caricandoAllegatiEmailCard,
-    errore: erroreAllegatiEmailCard,
-    aggiungiFile: aggiungiAllegatiEmailCard,
-    rimuovi: rimuoviAllegatoEmailCard,
-    svuota: svuotaAllegatiEmailCard,
-    incolla: incollaAllegatiEmailCard,
-  } = useAllegatiBozza();
 
   // Collegamento del ticket a un'anagrafica Arca (via cliente_id o
   // corrispondenza del mittente). `schedaCliente` e' derivato dal collegamento.
@@ -161,11 +146,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [aiAperta, setAiAperta] = useState(false);
   const [tempoAperto, setTempoAperto] = useState(false);
   const [mostraInfoCliente, setMostraInfoCliente] = useState(false);
-  const [attivitaAperto, setAttivitaAperto] = useState(true);
+  const [attivitaAperto, setAttivitaAperto] = useState(false);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
-  const emailRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async () => {
     try {
@@ -356,7 +339,6 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       const o = oggetto.trim() || "Aggiornamento ticket";
       const m = messaggio.trim();
       if (!m && (!allegatiIds || allegatiIds.length === 0)) return false;
-      setSendingEmail(true);
       setError("");
       try {
         const res = await fetch(`/api/tickets/${id}/email`, {
@@ -378,33 +360,10 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       } catch (err) {
         setError(err instanceof Error ? err.message : "Errore invio email.");
         return false;
-      } finally {
-        setSendingEmail(false);
       }
     },
     [id, loadEmailLog]
   );
-
-  const sendManualEmail = useCallback(async () => {
-    const ok = await inviaEmailCliente(
-      emailOggetto,
-      emailMessaggio,
-      casellaInvioId || undefined,
-      allegatiEmailCard.map((a) => a.id)
-    );
-    if (!ok) return;
-    setEmailOggetto("");
-    setEmailMessaggio("");
-    svuotaAllegatiEmailCard();
-    setShowEmailForm(true);
-  }, [
-    inviaEmailCliente,
-    emailOggetto,
-    emailMessaggio,
-    casellaInvioId,
-    allegatiEmailCard,
-    svuotaAllegatiEmailCard,
-  ]);
 
   useEffect(() => {
     if (!ticket) return;
@@ -427,14 +386,12 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setAiAperta(false);
     setTempoAperto(false);
     setMostraInfoCliente(false);
-    setShowEmailForm(false);
     setIgnorandoMittente(false);
     setMittenteIgnoratoMsg("");
     setMostraCollegaCliente(false);
     setCollegamentoMsg("");
     setEmailSelezionata(null);
-    svuotaAllegatiEmailCard();
-  }, [ticket?.id, svuotaAllegatiEmailCard]);
+  }, [ticket?.id]);
 
   const mutate = useCallback(
     async (url: string, method: string, body?: unknown) => {
@@ -524,7 +481,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const apriEmail = useCallback(() => {
     window.setTimeout(() => {
-      composerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      const composer = document.getElementById("email");
+      composer?.scrollIntoView({ behavior: "smooth", block: "center" });
+      composer?.querySelector<HTMLTextAreaElement>("textarea")?.focus({ preventScroll: true });
     }, 60);
   }, []);
 
@@ -966,38 +925,101 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           />
           </div>
 
-          <div ref={composerRef} id="email" className="w-full scroll-mt-28">
-            <TicketComposer
-              ticket={ticket}
-              isClosed={isClosed}
-              emailInviabile={emailInviabile}
-              operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
-              operatoreCorrenteId={sessione?.id ?? null}
-              caselleInvio={caselleInvio}
-              casellaInvioId={casellaInvioId}
-              onCambiaCasellaInvio={setCasellaInvioId}
-              onInviaEmail={inviaEmailCliente}
-              onInviaInterno={inviaMessaggioInterno}
-            />
-          </div>
+          <div className="grid gap-4 xl:grid-cols-12 xl:items-start">
+            {/* Layout scelto: due colonne su desktop (thread 8/12 + rail 4/12).
+                Scelta confermata dall'utente, modificabile in futuro. */}
+            <div id="conversazione" className="w-full scroll-mt-28 xl:col-span-8">
+              <TicketConversazione
+                ticket={ticket}
+                isClosed={isClosed}
+                emailInviabile={emailInviabile}
+                emailLog={emailLog}
+                operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
+                operatoreCorrenteId={sessione?.id ?? null}
+                caselleInvio={caselleInvio}
+                casellaInvioId={casellaInvioId}
+                onCambiaCasellaInvio={setCasellaInvioId}
+                onInviaEmail={inviaEmailCliente}
+                onInviaInterno={inviaMessaggioInterno}
+                onApriEmail={setEmailSelezionata}
+              />
+            </div>
 
-          <div id="conversazione" className="w-full scroll-mt-28">
-            <TicketConversazione
-              ticket={ticket}
-              isClosed={isClosed}
-              emailInviabile={emailInviabile}
-              emailLog={emailLog}
-              operatori={operatori.map((o) => ({ id: o.id, nome: o.nome }))}
-              operatoreCorrenteId={sessione?.id ?? null}
-              caselleInvio={caselleInvio}
-              casellaInvioId={casellaInvioId}
-              onCambiaCasellaInvio={setCasellaInvioId}
-              onInviaEmail={inviaEmailCliente}
-              onInviaInterno={inviaMessaggioInterno}
-              onApriEmail={setEmailSelezionata}
-              mostraComposer={false}
-            />
-          </div>
+            <aside className="w-full space-y-4 xl:col-span-4">
+              <section className="rounded-card border border-white/70 bg-white/80 p-4 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+                      <UserIcon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">
+                        Cliente
+                      </h2>
+                      <p className="text-xs text-caldo-testo">Contatti e scheda anagrafica</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setMostraInfoCliente(true)}
+                    className="shrink-0 cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition-colors duration-200 hover:bg-white"
+                  >
+                    Dettagli
+                  </button>
+                </div>
+                <dl className="mt-3 space-y-1.5 text-xs">
+                  <div className="flex gap-2">
+                    <dt className="w-20 shrink-0 text-caldo-testo">Cliente</dt>
+                    <dd className="min-w-0 break-words font-semibold text-inchiostro">
+                      {ticket.cliente}
+                    </dd>
+                  </div>
+                  <div className="flex gap-2">
+                    <dt className="w-20 shrink-0 text-caldo-testo">Referente</dt>
+                    <dd className="min-w-0 break-words text-inchiostro">
+                      {ticket.contatto || "Non specificato"}
+                    </dd>
+                  </div>
+                  {emailInviabile && (
+                    <div className="flex gap-2">
+                      <dt className="w-20 shrink-0 text-caldo-testo">Email</dt>
+                      <dd className="min-w-0 break-all font-mono text-[11px] text-inchiostro">
+                        {ticket.email}
+                      </dd>
+                    </div>
+                  )}
+                  {ticket.telefono && (
+                    <div className="flex gap-2">
+                      <dt className="w-20 shrink-0 text-caldo-testo">Telefono</dt>
+                      <dd className="min-w-0 break-words text-inchiostro">{ticket.telefono}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <dt className="w-20 shrink-0 text-caldo-testo">Arca</dt>
+                    <dd className="min-w-0">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          statoArcaCliente === "collegato"
+                            ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
+                            : statoArcaCliente === "locale"
+                              ? "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
+                              : statoArcaCliente === "non_collegato"
+                                ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+                                : "border-crema-contorno bg-white text-caldo-testo"
+                        }`}
+                      >
+                        {statoArcaCliente === "collegato"
+                          ? `Collegato${schedaCliente?.arca_cd_cf ? ` · ${schedaCliente.arca_cd_cf}` : ""}`
+                          : statoArcaCliente === "locale"
+                            ? "Cliente locale"
+                            : statoArcaCliente === "non_collegato"
+                              ? "Non collegato"
+                              : "Verifica…"}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </section>
 
           <div className="w-full">
             {isClosed ? (
@@ -1517,134 +1539,6 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             <TicketAttivita ticket={ticket} emailLog={emailLog} />
           </Sezione>
 
-              <div
-                ref={emailRef}
-                id="email-registro"
-                className="w-full scroll-mt-28"
-              >
-                <Sezione
-                  id="email-registro"
-                  titolo="Registro Email"
-                  sottotitolo={`${emailLog.length} ${emailLog.length === 1 ? "inviata" : "inviate"}`}
-                  icona={<MailIcon className="h-4 w-4" />}
-                  aperta={showEmailForm}
-                  onToggle={() => setShowEmailForm((v) => !v)}
-                >
-                  <div className="space-y-3 text-xs">
-                    {emailInviabile ? (
-                      <div className="space-y-2">
-                        {caselleInvio.length > 0 && (
-                          <label className="flex items-center gap-2 text-xs text-caldo-testo">
-                            <span className="shrink-0">Da:</span>
-                            <select
-                              value={casellaInvioId}
-                              onChange={(e) => setCasellaInvioId(e.target.value)}
-                              disabled={sendingEmail}
-                              aria-label="Casella mittente"
-                              className="min-w-0 flex-1 cursor-pointer rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro focus:border-inchiostro focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {caselleInvio.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                  {c.indirizzo}
-                                </option>
-                              ))}
-                            </select>
-                          </label>
-                        )}
-                        <input
-                          type="text"
-                          value={emailOggetto}
-                          onChange={(e) => setEmailOggetto(e.target.value)}
-                          placeholder="Oggetto email"
-                          className="w-full rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
-                        />
-                        <textarea
-                          value={emailMessaggio}
-                          onChange={(e) => setEmailMessaggio(e.target.value)}
-                          onPaste={(e) => {
-                            if (incollaAllegatiEmailCard(e.clipboardData)) e.preventDefault();
-                          }}
-                          placeholder="Messaggio..."
-                          rows={3}
-                          className="w-full resize-none rounded-2xl border border-white/70 bg-white/80 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none"
-                        />
-                        <AllegatiPicker
-                          allegati={allegatiEmailCard}
-                          caricando={caricandoAllegatiEmailCard}
-                          errore={erroreAllegatiEmailCard}
-                          onAggiungi={aggiungiAllegatiEmailCard}
-                          onRimuovi={rimuoviAllegatoEmailCard}
-                          disabled={sendingEmail}
-                        />
-                        <button
-                          type="button"
-                          onClick={sendManualEmail}
-                          disabled={
-                            sendingEmail ||
-                            !emailOggetto.trim() ||
-                            (!emailMessaggio.trim() && allegatiEmailCard.length === 0)
-                          }
-                          className="cursor-pointer rounded-full bg-inchiostro px-3.5 py-1.5 text-xs font-medium text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          {sendingEmail ? "Invio..." : "Invia"}
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-[11px] text-caldo-testo">
-                        Nessuna email sul ticket: aggiungila nella card Cliente.
-                      </p>
-                    )}
-
-                    {emailLog.length === 0 ? (
-                      <p className="text-[11px] text-caldo-testo">Nessuna email inviata.</p>
-                    ) : (
-                      <div className="max-h-64 space-y-2 overflow-y-auto">
-                        {emailLog.map((e) => (
-                          <button
-                            key={e.id}
-                            type="button"
-                            onClick={() => setEmailSelezionata(e)}
-                            title="Apri l'email completa"
-                            className="block w-full cursor-pointer rounded-2xl border border-white/70 bg-white/70 p-2.5 text-left transition-colors duration-200 hover:border-crema-contorno hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
-                          >
-                            <span className="flex items-center justify-between gap-2">
-                              <span
-                                className={`text-[10px] font-semibold uppercase ${
-                                  e.stato === "inviata"
-                                    ? "text-stato-ok-testo"
-                                    : "text-stato-urgenza-testo"
-                                }`}
-                              >
-                                {e.tipo.replace("_", " ")}
-                              </span>
-                              <span className="tabular text-[10px] text-caldo-testo">
-                                {new Date(e.data_creazione).toLocaleString("it-IT", {
-                                  day: "2-digit",
-                                  month: "2-digit",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
-                            </span>
-                            <span className="mt-0.5 block truncate text-[10px] text-caldo-testo">
-                              {e.oggetto}
-                            </span>
-                            {e.errore && (
-                              <span className="mt-0.5 block text-[10px] text-stato-urgenza-testo">
-                                {e.errore}
-                              </span>
-                            )}
-                            <span className="mt-1 block text-[10px] font-semibold text-inchiostro">
-                              Vedi email completa →
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </Sezione>
-              </div>
-
           <Sezione
             id="ai"
             titolo="Assistente AI"
@@ -1655,6 +1549,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           >
             <AssistenteTicket ticketId={ticket.id} embedded />
           </Sezione>
+            </aside>
+          </div>
         </div>
       </main>
 

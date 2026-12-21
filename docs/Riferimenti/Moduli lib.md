@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-16
-commit: e21791c
+aggiornato: 2026-12-21
+commit: 10661bc
 ---
 
 
@@ -14,7 +14,7 @@ commit: e21791c
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (106). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (107). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -59,6 +59,7 @@ Moduli server/client di `lib/` (106). La descrizione e' il primo commento del fi
 | `lib/desktop-release.ts` | Stessa cartella servita da /api/desktop/updates/[file]: qui leggiamo il manifest per mostrare nell'app versione, data, peso e link dell'installer. |
 | `lib/direzione.ts` | =========================================================================== Direzione: la vista "oggi" dell'admin.  Non esiste un tracking di sessione: la presenza e' INFERITA.  - voce tempo aperta        -> "al lavoro" (e mostra su cosa)  - ultima azione… |
 | `lib/durata.ts` | =========================================================================== Tempi del progetto e del cronometro.  I progetti non hanno un tempo proprio memorizzato: il tempo reale arriva dalle voci di `voci_tempo` (task, ticket, tempo generico) e, per lo… |
+| `lib/email-body.ts` | Pulizia e interpretazione del corpo delle email.  Le email in arrivo vengono salvate integrali: contengono spesso la cronologia citata, le intestazioni di risposta/inoltro e — per le email in uscita — l'intero template HTML del sistema. Qui si isola il… |
 | `lib/email-classifier.ts` | Triage delle email in arrivo.  Ordine delle decisioni (dalla piu' economica alla piu' costosa):   1. regole sugli header e sul mittente (gratis, deterministiche);   2. modello, con output JSON validato qui (l'AI non puo' inventare esiti);   3. fallback… |
 | `lib/email-headers.ts` | Funzioni pure per gli header di threading (niente DB): testabili da sole. |
 | `lib/email-ignorati-config.ts` | Legge le righe valide salvate (indirizzi e @domini). Fail-open: una configurazione illeggibile non fa ignorare email a caso. |

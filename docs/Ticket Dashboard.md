@@ -51,6 +51,7 @@ agenti AI.
 ## Flussi end-to-end
 
 - [[Flussi/Email a ticket|Email a ticket]] — worker → webhook → triage → ticket
+- [[Flussi/Conversazione ticket|Conversazione ticket]] — layout due colonne, timeline stile WhatsApp, pulizia del corpo email
 - [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]] — aggiornamenti ticket, menzioni, messaggi interni
 - [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] — email automatiche + pagina pubblica `/traccia/<token>`
 - [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] — sollecito all'operatore per ticket vicini/oltre SLA

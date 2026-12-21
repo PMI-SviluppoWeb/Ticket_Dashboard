@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS email_log (
   destinatario   TEXT NOT NULL,
   oggetto        TEXT NOT NULL,
   corpo          TEXT NOT NULL,
+  corpo_testo    TEXT,
   stato          TEXT NOT NULL DEFAULT 'inviata' CHECK (stato IN ('inviata','errore')),
   errore         TEXT,
   data_creazione TEXT NOT NULL
@@ -993,6 +994,9 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE email_log ADD COLUMN message_id TEXT",
     "ALTER TABLE email_log ADD COLUMN in_reply_to TEXT",
     "ALTER TABLE email_log ADD COLUMN riferimenti TEXT",
+    // Testo semplice del messaggio (senza template HTML): la timeline del
+    // ticket mostra solo il corpo scritto dall'operatore.
+    "ALTER TABLE email_log ADD COLUMN corpo_testo TEXT",
     // Message-ID dell'email in ingresso da cui nasce il messaggio: permette
     // alla conversazione di mostrare oggetto/mittente/data reali e allegati.
     "ALTER TABLE messages ADD COLUMN email_message_id TEXT",

@@ -8,6 +8,7 @@ export async function logEmail(data: {
   destinatario: string;
   oggetto: string;
   corpo: string;
+  corpo_testo?: string | null;
   stato: "inviata" | "errore";
   errore?: string | null;
   message_id?: string | null;
@@ -19,9 +20,9 @@ export async function logEmail(data: {
 
   await db
     .prepare(
-      `INSERT INTO email_log (id, ticket_id, tipo, destinatario, oggetto, corpo, stato, errore,
+      `INSERT INTO email_log (id, ticket_id, tipo, destinatario, oggetto, corpo, corpo_testo, stato, errore,
                               message_id, in_reply_to, riferimenti, data_creazione)
-       VALUES (@id, @ticket_id, @tipo, @destinatario, @oggetto, @corpo, @stato, @errore,
+       VALUES (@id, @ticket_id, @tipo, @destinatario, @oggetto, @corpo, @corpo_testo, @stato, @errore,
                @message_id, @in_reply_to, @riferimenti, @data_creazione)`
     )
     .run({
@@ -31,6 +32,7 @@ export async function logEmail(data: {
       destinatario: data.destinatario,
       oggetto: data.oggetto,
       corpo: data.corpo,
+      corpo_testo: data.corpo_testo ?? null,
       stato: data.stato,
       errore: data.errore ?? null,
       message_id: data.message_id ?? null,
@@ -43,13 +45,13 @@ export async function logEmail(data: {
   // ordinata per ultima attività. Non blocca il log se il touch fallisce.
   await touchTicket(data.ticket_id);
 
-  return { id, ...data, errore: data.errore ?? null, data_creazione: ts };
+  return { id, ...data, corpo_testo: data.corpo_testo ?? null, errore: data.errore ?? null, data_creazione: ts };
 }
 
 export async function getEmailLog(ticketId: string): Promise<EmailLog[]> {
   const rows = await db
     .prepare(
-      `SELECT id, ticket_id, tipo, destinatario, oggetto, corpo, stato, errore,
+      `SELECT id, ticket_id, tipo, destinatario, oggetto, corpo, corpo_testo, stato, errore,
               message_id, in_reply_to, riferimenti, data_creazione
        FROM email_log WHERE ticket_id = @ticket_id ORDER BY data_creazione DESC`
     )
