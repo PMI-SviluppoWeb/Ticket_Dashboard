@@ -13,8 +13,6 @@ import type {
   StatoAttivita,
 } from "@/lib/types";
 import { PriorityBadge } from "@/components/badges";
-import AppHeader from "@/components/AppHeader";
-import PageHeader from "@/components/PageHeader";
 import SectionBar from "@/components/SectionBar";
 import Modal from "@/components/ui/Modal";
 import { ORIGINI, ORIGINI_LABELS, TIMEZONE_DEFAULT } from "@/lib/google-evento";
@@ -1989,25 +1987,43 @@ export default function CalendarioPage() {
           sezione dentro il contenuto: tutti insieme nella barra superiore
           sfondavano la larghezza e "Tutti gli stati", "Google" e "Nuovo
           evento" finivano fuori dallo schermo. */}
-      <AppHeader
-        azioni={
-          <>
+      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
+        <section
+          aria-label="Azioni calendario"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/85 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h1 className="flex items-center gap-2 font-display text-base font-semibold tracking-tight text-inchiostro">
+              <CalendarIcon className="h-4 w-4 text-caldo-testo" />
+              Calendario
+            </h1>
+            <div className="hidden flex-wrap items-center gap-2 border-l border-crema-bordo pl-2 text-[10px] text-caldo-testo lg:flex">
+              {(Object.keys(ORIGINE_LABELS) as OrigineEvento[]).map((o) => (
+                <span key={o} className="flex items-center gap-1.5">
+                  <span className={`h-2.5 w-2.5 rounded-sm border ${ORIGINE_STYLES[o]}`} />
+                  {ORIGINE_LABELS[o]}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowEtichette((v) => !v)}
               title="Gestisci le etichette del calendario"
               aria-expanded={showEtichette}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold shadow-sm transition-colors duration-200 ${
                 showEtichette
                   ? "border-inchiostro bg-inchiostro text-white"
-                  : "border-crema-contorno bg-white text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                  : "border-inchiostro/20 bg-white text-inchiostro hover:border-inchiostro/45 hover:bg-crema-scuro"
               }`}
             >
               <LayersIcon className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Etichette</span>
+              Etichette
               {etichette.length > 0 && (
                 <span
-                  className={`rounded-full px-1.5 text-[10px] font-bold ${
+                  className={`tabular rounded-full px-1.5 text-[10px] font-bold ${
                     showEtichette ? "bg-white/20 text-white" : "bg-crema-scuro text-caldo-testo"
                   }`}
                 >
@@ -2019,12 +2035,12 @@ export default function CalendarioPage() {
               <button
                 type="button"
                 onClick={() => setShowSorgenti((v) => !v)}
-                title="Calendari esterni collegati (import ICS)"
+                title="Calendari esterni collegati (ICS e Google)"
                 aria-expanded={showSorgenti}
-                className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold shadow-sm transition-colors duration-200 ${
                   showSorgenti
                     ? "border-inchiostro bg-inchiostro text-white"
-                    : "border-crema-contorno bg-white text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                    : "border-inchiostro/20 bg-white text-inchiostro hover:border-inchiostro/45 hover:bg-crema-scuro"
                 }`}
               >
                 <CalendarIcon className="h-3.5 w-3.5" />
@@ -2036,10 +2052,10 @@ export default function CalendarioPage() {
               onClick={() => setShowGoogle((v) => !v)}
               title="Sincronizzazione Google Calendar"
               aria-expanded={showGoogle}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors duration-200 ${
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-semibold shadow-sm transition-colors duration-200 ${
                 gStato?.abilitato
                   ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo hover:bg-stato-ok-bordo"
-                  : "border-crema-contorno bg-white text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
+                  : "border-inchiostro/20 bg-white text-inchiostro hover:border-inchiostro/45 hover:bg-crema-scuro"
               }`}
             >
               <span
@@ -2047,9 +2063,9 @@ export default function CalendarioPage() {
                   gStato?.abilitato ? "bg-stato-ok-testo" : "bg-caldo-testo/40"
                 }`}
               />
-              <span className="hidden sm:inline">Google</span>
+              Google
               {gStato && gStato.conteggi.in_errore > 0 && (
-                <span className="rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg px-1.5 text-[10px] font-bold text-stato-urgenza-testo">
+                <span className="tabular rounded-full border border-stato-urgenza-bordo bg-stato-urgenza-bg px-1.5 text-[10px] font-bold text-stato-urgenza-testo">
                   {gStato.conteggi.in_errore}
                 </span>
               )}
@@ -2057,33 +2073,13 @@ export default function CalendarioPage() {
             <button
               type="button"
               onClick={() => apriNuovoEvento()}
-              className="flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3.5 py-1.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors duration-200 hover:bg-inchiostro-profondo"
             >
               <PlusIcon className="h-3.5 w-3.5" />
               Nuovo evento
             </button>
-          </>
-        }
-      />
-
-      <main className="flex-1 overflow-y-auto px-6 py-5">
-        <PageHeader
-          titolo="Calendario condiviso"
-          sottotitolo="Attività dei progetti ed eventi del team, organizzati nel tempo."
-          azioni={
-            /* Legenda origini — sta accanto al titolo, non sotto: e' la
-               chiave di lettura di cio' che si vede nel calendario, quindi
-               serve dove lo sguardo arriva per primo. */
-            <div className="flex flex-wrap items-center gap-3">
-              {(Object.keys(ORIGINE_LABELS) as OrigineEvento[]).map((o) => (
-                <span key={o} className="flex items-center gap-1.5 text-[11px] text-caldo-testo">
-                  <span className={`h-2.5 w-2.5 rounded-sm border ${ORIGINE_STYLES[o]}`} />
-                  {ORIGINE_LABELS[o]}
-                </span>
-              ))}
-            </div>
-          }
-        />
+          </div>
+        </section>
 
         {/* Due pannelli come nella reference: a sinistra mini-mese, agende,
             etichette e squadra; a destra il periodo e la griglia. Sotto lg il
@@ -2221,13 +2217,21 @@ export default function CalendarioPage() {
           <FiltriAvanzati {...filtriAvanzati} />
         </Modal>
 
-        {showSorgenti && (
+        <Modal
+          open={showSorgenti}
+          onClose={() => setShowSorgenti(false)}
+          title="Calendari collegati"
+          eyebrow="Integrazione"
+          icon={<CalendarIcon className="h-5 w-5" />}
+          size="xl"
+        >
           <PannelloSorgenti
+            dentroModale
             operatori={operatori}
             onChiudi={() => setShowSorgenti(false)}
             onImportato={loadEventi}
           />
-        )}
+        </Modal>
 
         {showEtichette && (
           <EtichetteModal

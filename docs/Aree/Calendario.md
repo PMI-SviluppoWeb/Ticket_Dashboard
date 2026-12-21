@@ -5,7 +5,7 @@ aliases:
   - Agenda
 tags:
   - area/calendario
-verificato_al_commit: 7bf03a3
+verificato_al_commit: 365731e
 created: 2026-11-25
 ---
 
@@ -26,12 +26,22 @@ con write-back su Google. Vedi [[Flussi/Import calendari|Import calendari]].
 | --- | --- |
 | Pagina calendario | `app/calendario/page.tsx` |
 | Pannello laterale e filtri | `components/calendario/PannelloCalendario.tsx`, `FiltriAvanzati.tsx` |
-| Sorgenti esterne | `components/calendario/PannelloSorgenti.tsx` |
+| Sorgenti esterne | `components/calendario/PannelloSorgenti.tsx` (modale) |
 | Modali (config Google, calendari) | `components/ui/Modal.tsx` |
 | Vista settimana/giorno | `VistaSettimanaOraria.tsx`, `VistaGiorno.tsx`, `ColonnaGiorno.tsx` |
 | Editor evento | `PopoverEvento.tsx`, `EventoGriglia.tsx` |
 | Editor eventi esterni | `components/calendario/EditorEventoEsterno.tsx` |
 | Drag/resize | `components/calendario/useTrascinamentoEvento.ts` |
+
+## Layout
+
+- Nessun `AppHeader` né grande titolo "Calendario condiviso": in cima c'è una
+  toolbar chiara compatta con titolo **Calendario**, legenda delle origini e
+  azioni **Etichette**, **Calendari** (admin), **Google** e **Nuovo evento**.
+- Sidebar sinistra (`PannelloCalendario`): mini-mese, agende, **etichette come
+  chip colorati** con conteggio e toggle, team e filtri avanzati.
+- Sorgenti esterne e configurazione Google si aprono in modale; la barra del
+  periodo/vista resta nella `SectionBar` sopra la griglia.
 
 ## API
 

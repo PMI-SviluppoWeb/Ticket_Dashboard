@@ -19,6 +19,7 @@ interface Props {
   // Chiamata dopo un import riuscito: il calendario deve rifare la fetch per
   // mostrare subito gli eventi appena importati.
   onImportato?: () => void;
+  dentroModale?: boolean;
 }
 
 type TipoNuova = "ics" | "google_service_account" | "google_oauth";
@@ -56,7 +57,7 @@ function dataOra(iso: string | null): string {
   });
 }
 
-export default function PannelloSorgenti({ operatori, onChiudi, onImportato }: Props) {
+export default function PannelloSorgenti({ operatori, onChiudi, onImportato, dentroModale = false }: Props) {
   const [sorgenti, setSorgenti] = useState<CalendarioSorgente[]>([]);
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState("");
@@ -208,25 +209,33 @@ export default function PannelloSorgenti({ operatori, onChiudi, onImportato }: P
   };
 
   return (
-    <div className="mb-4 rounded-panel border border-crema-contorno bg-white p-4">
-      <div className="mb-3 flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-sm font-bold text-inchiostro">Calendari collegati</h3>
-          <p className="text-xs text-caldo-testo">
-            Fase 1: import in <strong>sola lettura</strong> da feed ICS/iCal. Gli
-            eventi esterni compaiono nel calendario ma non sono modificabili
-            (in futuro arriverà il two-way).
-          </p>
+    <div className={dentroModale ? "space-y-4" : "mb-4 rounded-panel border border-crema-contorno bg-white p-4"}>
+      {dentroModale ? (
+        <p className="text-xs leading-relaxed text-caldo-testo">
+          Collega feed ICS o calendari Google. Gli eventi esterni compaiono nel
+          calendario in <strong>sola lettura</strong>; per i Google bidirezionali
+          puoi modificarli dall&apos;app.
+        </p>
+      ) : (
+        <div className="mb-3 flex items-start justify-between gap-4">
+          <div>
+            <h3 className="text-sm font-bold text-inchiostro">Calendari collegati</h3>
+            <p className="text-xs text-caldo-testo">
+              Fase 1: import in <strong>sola lettura</strong> da feed ICS/iCal. Gli
+              eventi esterni compaiono nel calendario ma non sono modificabili
+              (in futuro arriverà il two-way).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onChiudi}
+            className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-xs font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
+          >
+            <XIcon className="h-3.5 w-3.5" />
+            Chiudi
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onChiudi}
-          className="flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-xs font-semibold text-caldo-testo transition-colors duration-200 hover:bg-crema-scuro hover:text-inchiostro"
-        >
-          <XIcon className="h-3.5 w-3.5" />
-          Chiudi
-        </button>
-      </div>
+      )}
 
       {(errore || esito) && (
         <p

@@ -149,43 +149,32 @@ export default function PannelloCalendario({
             Nessuna etichetta creata.
           </p>
         ) : (
-          <div className="max-h-44 space-y-0.5 overflow-y-auto pr-1">
+          <div className="flex max-h-36 flex-wrap gap-1.5 overflow-y-auto pr-0.5">
             {etichette.map((et) => {
-              const attiva = etichetteAttive.has(et.id);
+              const attiva =
+                etichetteAttive.size === 0 || etichetteAttive.has(et.id);
+              const spenta = etichetteAttive.size > 0 && !etichetteAttive.has(et.id);
               return (
                 <button
                   key={et.id}
                   type="button"
                   role="checkbox"
-                  aria-checked={etichetteAttive.size === 0 || etichetteAttive.has(et.id)}
+                  aria-checked={attiva}
                   onClick={() => onToggleEtichetta(et.id)}
-                  className={`flex w-full cursor-pointer items-center gap-2 rounded-control px-1.5 py-1 text-left transition-colors duration-200 hover:bg-crema-scuro focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro ${
-                    etichetteAttive.size > 0 && !etichetteAttive.has(et.id)
-                      ? "opacity-45"
-                      : ""
-                  }`}
+                  title={`${et.nome} · ${conteggioEtichette.get(et.id) ?? 0} eventi`}
+                  className={`inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro ${
+                    attiva
+                      ? "border-inchiostro bg-inchiostro text-white shadow-sm"
+                      : "border-crema-contorno bg-white text-caldo-testo hover:border-inchiostro/30 hover:text-inchiostro"
+                  } ${spenta ? "opacity-45" : ""}`}
                 >
                   <span
-                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-[4px] border ${
-                      etichetteAttive.size === 0 || attiva
-                        ? "border-inchiostro bg-inchiostro text-white"
-                        : "border-crema-contorno bg-white"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {(etichetteAttive.size === 0 || attiva) && (
-                      <CheckIcon className="h-2.5 w-3.5" />
-                    )}
-                  </span>
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    className="h-2 w-2 shrink-0 rounded-full ring-1 ring-white/50"
                     style={{ backgroundColor: et.colore }}
                     aria-hidden="true"
                   />
-                  <span className="min-w-0 flex-1 truncate text-xs font-medium text-inchiostro">
-                    {et.nome}
-                  </span>
-                  <span className="text-[10px] font-medium tabular-nums text-caldo-testo">
+                  <span className="max-w-[130px] truncate">{et.nome}</span>
+                  <span className="tabular text-[10px] opacity-70">
                     {conteggioEtichette.get(et.id) ?? 0}
                   </span>
                 </button>

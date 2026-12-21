@@ -5,7 +5,7 @@ aliases:
   - Kanban progetti
 tags:
   - area/progetti
-verificato_al_commit: 98bca87
+verificato_al_commit: 365731e
 created: 2026-11-25
 ---
 
@@ -24,6 +24,14 @@ scadenze, task, ticket collegati e tempi.
 | Board task | `components/ProgettoTaskBoard.tsx` |
 | Editor task | `components/ProgettoTaskDrawer.tsx` |
 | Persone (avatar/popover) | `components/PersoneCondivise.tsx` |
+
+## Layout
+
+La pagina elenco non ha più header separato né grande `PageHeader` né la barra
+`SectionBar "Iniziative"`: tutto è in un'unica toolbar compatta in cima con
+titolo **Progetti** e conteggio, ricerca, filtri stato/cliente, selettore
+Kanban/Card, **Nuovo progetto** e cronometro globale. Kanban o griglia partono
+subito sotto, con più spazio verticale per i progetti.
 
 ## Kanban
 

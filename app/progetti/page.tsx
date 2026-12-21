@@ -8,8 +8,6 @@ import type {
   StatoProgetto,
 } from "@/lib/types";
 import { PriorityBadge, ProgettoStatusBadge, chip } from "@/components/badges";
-import PageHeader from "@/components/PageHeader";
-import SectionBar from "@/components/SectionBar";
 import ProgettiKanban from "@/components/ProgettiKanban";
 import { useDebounce } from "@/lib/useDebounce";
 import { caricaApi, datoImmediato } from "@/lib/api-cache";
@@ -540,77 +538,83 @@ export default function ProgettiPage() {
     // La radice è trasparente: lascia vedere l'aurora del layout e permette
     // alle card dentro <main> di usare il vetro globale.
     <div className="flex h-full flex-col text-inchiostro">
-      <header className="flex flex-wrap items-center gap-2.5 border-b border-white/60 bg-white/65 px-6 py-4 backdrop-blur-xl">
-        <div className="relative w-full max-w-xs">
-          <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-caldo-testo" />
-          <input
-            value={q}
+      <main className="flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
+        <section
+          aria-label="Azioni progetti"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/85 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+        >
+          <h1 className="flex shrink-0 items-center gap-2 font-display text-base font-semibold tracking-tight text-inchiostro">
+            <FolderIcon className="h-4 w-4 text-caldo-testo" />
+            Progetti
+            {totale > 0 && (
+              <span className="tabular rounded-full bg-crema-scuro px-2 py-0.5 text-[10px] font-semibold text-caldo-testo">
+                {loading && totale === 0 ? "—" : totale}
+              </span>
+            )}
+          </h1>
+
+          <div className="relative min-w-[220px] flex-1">
+            <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-caldo-testo" />
+            <input
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPagina(1);
+              }}
+              placeholder="Cerca progetti, codici o clienti…"
+              className="w-full rounded-full border border-crema-contorno bg-white py-2 pl-10 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+            />
+          </div>
+
+          <select
+            value={filtroStato}
             onChange={(e) => {
-              setQ(e.target.value);
+              setFiltroStato(e.target.value as StatoProgetto | "TUTTI");
               setPagina(1);
             }}
-            placeholder="Cerca progetti, codici o clienti…"
-            className="w-full rounded-full border border-crema-contorno bg-white py-1.5 pl-10 pr-4 text-sm text-inchiostro placeholder:text-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
-          />
-        </div>
-        <select
-          value={filtroStato}
-          onChange={(e) => {
-            setFiltroStato(e.target.value as StatoProgetto | "TUTTI");
-            setPagina(1);
-          }}
-          // Nel kanban le colonne SONO gli stati: un filtro per stato
-          // lascerebbe le altre colonne vuote senza spiegazione.
-          className={`${FILTRO_CLASS} ${vista === "kanban" ? "hidden" : ""}`}
-        >
-          <option value="TUTTI">Tutti gli stati</option>
-          {STATI.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <select
-          value={filtroCliente}
-          onChange={(e) => {
-            setFiltroCliente(e.target.value);
-            setPagina(1);
-          }}
-          className={FILTRO_CLASS}
-        >
-          <option value="">Tutti i clienti</option>
-          {clienti.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.ragione_sociale}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          onClick={() => {
-            setShowForm(true);
-            setFormError("");
-          }}
-          className="ml-auto flex items-center gap-1.5 rounded-full bg-inchiostro px-4 py-2 text-sm font-semibold text-white transition hover:bg-inchiostro-profondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2 focus-visible:ring-offset-crema"
-        >
-          <PlusIcon className="h-3.5 w-3.5" />
-          Nuovo progetto
-        </button>
-        {/* La pagina Progetti ha il proprio header (non AppHeader): il
-            cronometro va comunque raggiungibile da qui, altrimenti il tempo
-            generico si potrebbe avviare solo da alcune schermate. */}
-        <CronometroHeader tema="chiaro" />
-      </header>
+            // Nel kanban le colonne SONO gli stati: un filtro per stato
+            // lascerebbe le altre colonne vuote senza spiegazione.
+            className={`${FILTRO_CLASS} ${vista === "kanban" ? "hidden" : ""}`}
+          >
+            <option value="TUTTI">Tutti gli stati</option>
+            {STATI.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+          <select
+            value={filtroCliente}
+            onChange={(e) => {
+              setFiltroCliente(e.target.value);
+              setPagina(1);
+            }}
+            className={FILTRO_CLASS}
+          >
+            <option value="">Tutti i clienti</option>
+            {clienti.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.ragione_sociale}
+              </option>
+            ))}
+          </select>
 
-      <main className="flex-1 overflow-y-auto px-6 py-5">
-        <PageHeader
-          eyebrow="Area di lavoro"
-          titolo="Progetti"
-          // Mentre carica non si mostra "(0)": un conteggio a zero e' un dato,
-          // uno zero provvisorio e' un'informazione falsa.
-          conteggio={loading && totale === 0 ? undefined : totale}
-          sottotitolo="Lavori organizzati per cliente, indipendenti dai ticket di assistenza."
-        />
+          {selettoreVista}
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowForm(true);
+              setFormError("");
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-inchiostro px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-inchiostro-profondo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2 focus-visible:ring-offset-crema"
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+            Nuovo progetto
+          </button>
+          {/* Cronometro globale raggiungibile anche dai progetti. */}
+          <CronometroHeader tema="chiaro" />
+        </section>
 
         {error && (
           <p className="mb-4 rounded-full bg-stato-urgenza-bg px-4 py-2 text-xs font-medium text-stato-urgenza-testo">
@@ -1166,13 +1170,6 @@ export default function ProgettiPage() {
           </div>
         )}
 
-        {/* La barra sta FUORI dal ramo vuoto/pieno: altrimenti, con zero
-            risultati in vista Card, il selettore sparirebbe e non si potrebbe
-            tornare al kanban. */}
-        <SectionBar titolo="Iniziative" conteggio={loading && totale === 0 ? undefined : totale}>
-          {selettoreVista}
-        </SectionBar>
-
         {vista === "kanban" ? (
           <ProgettiKanban
             q={qDebounce}
@@ -1198,7 +1195,7 @@ export default function ProgettiPage() {
             {/* `auto-rows-fr` + `h-full` sulla card + `mt-auto` sul piede: senza
                 questi, le righe della griglia avevano altezze diverse e il piede
                 di ogni card restava a meta', invece che allineato al fondo. */}
-            <div className="mt-5 grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {progetti.map((p, i) => (
                 <CardProgetto
                   key={p.id}

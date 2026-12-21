@@ -198,7 +198,7 @@ export default function ProgettiKanban({ q, clienteId, versione, onTotale }: Pro
   );
 
   return (
-    <div className="mt-5">
+    <div>
       {error && (
         <p className="mb-4 rounded-full bg-stato-urgenza-bg px-4 py-2 text-xs font-medium text-stato-urgenza-testo">
           {error}
