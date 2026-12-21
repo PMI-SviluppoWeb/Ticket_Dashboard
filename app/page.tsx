@@ -46,7 +46,10 @@ export default function Dashboard() {
   const [moduli, setModuli] = useState<string[]>([]);
   const [showNuovoTicket, setShowNuovoTicket] = useState(false);
   const [erroreAzioni, setErroreAzioni] = useState("");
-  const [ticketTrascinato, setTicketTrascinato] = useState<string | null>(null);
+  const [ticketTrascinato, setTicketTrascinato] = useState<{
+    ticket: TicketListRow;
+    origine: "arrivo" | "miei";
+  } | null>(null);
   const [dropAttivo, setDropAttivo] = useState(false);
   const [taskTrascinata, setTaskTrascinata] = useState<TaskScadenzaDashboard | null>(null);
   const [refreshNonce, setRefreshNonce] = useState(0);
@@ -403,16 +406,39 @@ export default function Dashboard() {
     [avviaTimer, dashboard?.mie_task]
   );
 
+  const ticketNonAssegnato = useCallback(
+    (ticket: TicketListRow): boolean =>
+      !(ticket.assegnatari && ticket.assegnatari.length > 0) && !ticket.operatore,
+    []
+  );
+
   const handleDragTicketStart = useCallback(
     (ticket: TicketListRow, event: DragEvent<HTMLAnchorElement>) => {
-      if (ticket.operatore) {
+      if (ticket.stato === "CHIUSO") {
+        event.preventDefault();
+        return;
+      }
+      // Trascinabile sia verso «I miei ticket» (presa in carico) sia verso il
+      // Gestore dei tempi (avvio timer sul ticket).
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-ticket-dashboard-id", ticket.id);
+      event.dataTransfer.setData("application/x-dashboard-ticket-id", ticket.id);
+      event.dataTransfer.setData("text/plain", ticket.id);
+      setTicketTrascinato({ ticket, origine: "arrivo" });
+    },
+    []
+  );
+
+  const handleDragTicketTimerStart = useCallback(
+    (ticket: TicketListRow, event: DragEvent<HTMLAnchorElement>) => {
+      if (ticket.stato === "CHIUSO") {
         event.preventDefault();
         return;
       }
       event.dataTransfer.effectAllowed = "move";
-      event.dataTransfer.setData("application/x-ticket-dashboard-id", ticket.id);
+      event.dataTransfer.setData("application/x-dashboard-ticket-id", ticket.id);
       event.dataTransfer.setData("text/plain", ticket.id);
-      setTicketTrascinato(ticket.id);
+      setTicketTrascinato({ ticket, origine: "miei" });
     },
     []
   );
@@ -425,35 +451,53 @@ export default function Dashboard() {
   const handleDragOverMiei = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
       const tipi = Array.from(event.dataTransfer.types);
-      if (!ticketTrascinato && !tipi.includes("application/x-ticket-dashboard-id")) {
-        return;
-      }
+      const daArrivo =
+        ticketTrascinato?.origine === "arrivo" ||
+        tipi.includes("application/x-ticket-dashboard-id");
+      if (!daArrivo) return;
+      if (ticketTrascinato && !ticketNonAssegnato(ticketTrascinato.ticket)) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = "move";
       setDropAttivo(true);
     },
-    [ticketTrascinato]
+    [ticketNonAssegnato, ticketTrascinato]
   );
 
   const handleDragLeaveMiei = useCallback((event: DragEvent<HTMLDivElement>) => {
     const prossimo = event.relatedTarget as Node | null;
-    if (!event.currentTarget.contains(prossimo)) setDropAttivo(false);
+    if (!prossimo || !event.currentTarget.contains(prossimo)) setDropAttivo(false);
   }, []);
 
   const handleDropMiei = useCallback(
     (event: DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
+      if (ticketTrascinato && ticketTrascinato.origine !== "arrivo") return;
       const id =
         event.dataTransfer.getData("application/x-ticket-dashboard-id") ||
-        event.dataTransfer.getData("text/plain");
+        (ticketTrascinato?.origine === "arrivo"
+          ? event.dataTransfer.getData("text/plain")
+          : "");
+      if (!id) return;
+      event.preventDefault();
       setDropAttivo(false);
       setTicketTrascinato(null);
-      if (!id) return;
       const ticket = inArrivo.find((t) => t.id === id);
-      if (!ticket || ticket.operatore) return;
+      if (!ticket || !ticketNonAssegnato(ticket)) return;
       void aggiornaStatoTicket(ticket.id, "IN_CORSO");
     },
-    [aggiornaStatoTicket, inArrivo]
+    [aggiornaStatoTicket, inArrivo, ticketNonAssegnato, ticketTrascinato]
+  );
+
+  const avviaTimerTicket = useCallback(
+    (ticketId: string) => {
+      const ticket =
+        ticketTrascinato?.ticket.id === ticketId
+          ? ticketTrascinato.ticket
+          : [...inArrivo, ...miei].find((t) => t.id === ticketId);
+      setTicketTrascinato(null);
+      if (!ticket || ticket.stato === "CHIUSO") return;
+      void avviaTimer({ ticket_id: ticket.id });
+    },
+    [avviaTimer, inArrivo, miei, ticketTrascinato]
   );
 
   const eliminaTicket = useCallback(
@@ -592,7 +636,7 @@ export default function Dashboard() {
                 setPaginaInArrivo(1);
               }}
               onRefresh={() => void loadInArrivo(true)}
-              canDragTicket={(ticket) => !ticket.operatore}
+              canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}
               className="max-h-[60vh] xl:max-h-[42vh]"
@@ -644,9 +688,13 @@ export default function Dashboard() {
                   setVistaMiei(vista);
                   setPaginaMiei(1);
                 }}
+                canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
+                onDragTicketStart={handleDragTicketTimerStart}
+                onDragTicketEnd={handleDragTicketEnd}
                 className="max-h-[60vh] xl:max-h-[44vh]"
               />
-              {ticketTrascinato && (
+              {ticketTrascinato?.origine === "arrivo" &&
+                ticketNonAssegnato(ticketTrascinato.ticket) && (
                 <div
                   className={`pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-card border-2 border-dashed transition-colors duration-200 ${
                     dropAttivo
@@ -678,7 +726,9 @@ export default function Dashboard() {
           <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
             <TimerDashboardCard
               taskTrascinata={taskTrascinata}
+              ticketTrascinato={ticketTrascinato?.ticket ?? null}
               onDropTask={avviaTimerTask}
+              onDropTicket={avviaTimerTicket}
             />
             <EmailDaVerificareCard
               refreshKey={refreshNonce}

@@ -5,11 +5,13 @@ import CronometroLive from "@/components/CronometroLive";
 import { useTempiAzioni, useTempiStato } from "@/components/TempiContext";
 import { TimerIcon } from "@/components/icons";
 import { formatDurata, secondiTrascorsi } from "@/lib/durata";
-import type { TaskScadenzaDashboard } from "@/lib/types";
+import type { TaskScadenzaDashboard, TicketListRow } from "@/lib/types";
 
 interface TimerDashboardCardProps {
   taskTrascinata: TaskScadenzaDashboard | null;
+  ticketTrascinato: TicketListRow | null;
   onDropTask: (taskId: string) => void;
+  onDropTicket: (ticketId: string) => void;
   className?: string;
 }
 
@@ -18,7 +20,9 @@ interface TimerDashboardCardProps {
 // attivita' (bersaglio attivita_id).
 export default function TimerDashboardCard({
   taskTrascinata,
+  ticketTrascinato,
   onDropTask,
+  onDropTicket,
   className = "",
 }: TimerDashboardCardProps) {
   const { aperta, voci, caricamento, errore } = useTempiStato();
@@ -39,7 +43,12 @@ export default function TimerDashboardCard({
 
   const accettaDrop = (event: DragEvent<HTMLElement>): boolean => {
     const tipi = Array.from(event.dataTransfer.types);
-    return Boolean(taskTrascinata) || tipi.includes("application/x-dashboard-task-id");
+    return (
+      Boolean(taskTrascinata) ||
+      Boolean(ticketTrascinato) ||
+      tipi.includes("application/x-dashboard-task-id") ||
+      tipi.includes("application/x-dashboard-ticket-id")
+    );
   };
 
   const onDragOver = (event: DragEvent<HTMLElement>) => {
@@ -60,13 +69,22 @@ export default function TimerDashboardCard({
     if (!accettaDrop(event)) return;
     event.preventDefault();
     setDropAttivo(false);
-    const id =
-      event.dataTransfer.getData("application/x-dashboard-task-id") ||
-      event.dataTransfer.getData("text/plain");
-    if (id) onDropTask(id);
+    const taskId = event.dataTransfer.getData("application/x-dashboard-task-id");
+    if (taskId) {
+      onDropTask(taskId);
+      return;
+    }
+    const ticketId = event.dataTransfer.getData("application/x-dashboard-ticket-id");
+    if (ticketId) onDropTicket(ticketId);
   };
 
-  const evidenziaDrop = dropAttivo || Boolean(taskTrascinata);
+  const evidenziaDrop =
+    dropAttivo || Boolean(taskTrascinata) || Boolean(ticketTrascinato);
+  const etichettaDrop = ticketTrascinato
+    ? ` su ${ticketTrascinato.numero} · ${ticketTrascinato.cliente}`
+    : taskTrascinata
+      ? ` su «${taskTrascinata.titolo}»`
+      : "";
 
   return (
     <section
@@ -131,8 +149,7 @@ export default function TimerDashboardCard({
 
       {evidenziaDrop && (
         <div className="pointer-events-none absolute inset-2 z-10 flex items-center justify-center rounded-[1.4rem] border-2 border-dashed border-lime bg-inchiostro/85 px-4 text-center text-xs font-semibold text-lime">
-          Rilascia per avviare il timer
-          {taskTrascinata ? ` su «${taskTrascinata.titolo}»` : ""}
+          Rilascia per avviare il timer{etichettaDrop}
         </div>
       )}
     </section>

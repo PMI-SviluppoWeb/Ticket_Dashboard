@@ -47,11 +47,13 @@ Tre viste diverse, spesso confuse tra loro:
   trascinabili verso **I miei ticket**; al drop parte
   `aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`. Il pulsante
   `Prendi in carico` resta per mobile e tastiera.
-- **Task → timer**: le task aperte di `TaskLavorareCard` sono trascinabili;
-  rilasciandole nella card **Gestione dei tempi** parte
-  `avvia({ attivita_id })`, il timer globale mostra la sessione attiva e il
-  pulsante **Pausa** ferma e salva la voce. Il bersaglio viene da
-  `voci_tempo`/`TempiContext`, quindi continua cambiando pagina.
+- **Task e ticket → timer**: le task aperte di `TaskLavorareCard` sono
+  trascinabili; rilasciandole nella card **Gestione dei tempi** parte
+  `avvia({ attivita_id })`. Anche i ticket aperti (non `CHIUSO`) sono
+  trascinabili da **Ticket in arrivo** e **I miei ticket** nella stessa card:
+  al rilascio parte `avvia({ ticket_id })`. La sessione attiva mostra bersaglio
+  e cronometro live; il pulsante **Pausa** ferma e salva la voce. Il bersaglio
+  viene da `voci_tempo`/`TempiContext`, quindi continua cambiando pagina.
 - **Email da verificare**: la card carica `/api/inbox?stato=da_verificare` e il
   pulsante **Verifica** apre `InboxDettaglio` (crea ticket / aggancia / ignora),
   lo stesso modale della pagina Notifiche e della Posta in arrivo.

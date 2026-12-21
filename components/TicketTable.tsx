@@ -227,7 +227,7 @@ export default function TicketTable({
                   onDragEnd={trascinabile ? onDragTicketEnd : undefined}
                   title={
                     trascinabile
-                      ? "Trascina su «I miei ticket» per prenderlo in carico"
+                      ? "Trascina su «I miei ticket» per prenderlo in carico, oppure nel Gestore dei tempi per avviare il timer"
                       : undefined
                   }
                   className={`group mx-1.5 my-0.5 flex items-center gap-2 rounded-2xl border border-transparent px-2.5 py-2 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
@@ -270,16 +270,35 @@ export default function TicketTable({
               );
             })
           : variante === "compatto"
-          ? tickets.map((t) => (
-              <Link
-                key={t.id}
-                href={`/tickets/${t.id}`}
-                className="group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
-              >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
-                    {t.numero}
-                  </span>
+          ? tickets.map((t) => {
+              const trascinabile = Boolean(canDragTicket?.(t));
+              return (
+                <Link
+                  key={t.id}
+                  href={`/tickets/${t.id}`}
+                  draggable={trascinabile}
+                  onDragStart={
+                    trascinabile
+                      ? (event) => onDragTicketStart?.(t, event)
+                      : undefined
+                  }
+                  onDragEnd={trascinabile ? onDragTicketEnd : undefined}
+                  title={
+                    trascinabile
+                      ? "Trascina nel Gestore dei tempi per avviare il timer su questo ticket"
+                      : undefined
+                  }
+                  className={`group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
+                    trascinabile ? "cursor-grab active:cursor-grabbing" : ""
+                  }`}
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    {trascinabile && (
+                      <GripVerticalIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
+                    )}
+                    <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                      {t.numero}
+                    </span>
                   <PriorityBadge priorita={t.priorita} />
                   {t.ha_aggiornamento && (
                     <span
@@ -325,7 +344,8 @@ export default function TicketTable({
                   />
                 </div>
               </Link>
-            ))
+              );
+            })
           : tickets.map((t) => (
               <Link
                 key={t.id}
