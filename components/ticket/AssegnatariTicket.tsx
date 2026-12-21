@@ -56,7 +56,7 @@ export default function AssegnatariTicket({
 
   return (
     <div ref={contenitoreRef} className="relative mt-1">
-      <div className="flex min-h-[30px] flex-wrap items-center gap-1 rounded-[18px] border border-white/70 bg-white/80 px-2 py-1 shadow-sm">
+      <div className="flex min-h-[30px] flex-wrap items-center gap-1 rounded-[18px] border border-inchiostro/20 bg-white px-2 py-1 shadow-sm">
         {selezionati.length === 0 && (
           <span className="px-1 text-[11px] font-medium text-caldo-testo">
             Non assegnato

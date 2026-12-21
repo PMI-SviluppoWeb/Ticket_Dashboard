@@ -39,6 +39,7 @@ interface TicketTableProps {
   // Eliminazione definitiva dalla card della dashboard. La conferma e il
   // controllo permessi restano al chiamante; qui e' solo l'azione visiva.
   onDeleteTicket?: (id: string) => void;
+  onAssignTicket?: (ticket: TicketListRow) => void;
   canDelete?: boolean;
   currentOperator?: string;
   // "tabella" e' la vista larga con colonne a larghezza fissa, per pagine con
@@ -64,6 +65,7 @@ export default function TicketTable({
   onTakeTicket,
   onReleaseTicket,
   onDeleteTicket,
+  onAssignTicket,
   canDelete = false,
   currentOperator = "",
   variante = "tabella",
@@ -87,10 +89,11 @@ export default function TicketTable({
     const puoPrendere = isUnassigned(t) && t.stato !== "CHIUSO" && Boolean(onTakeTicket);
     const puoRilasciare = isAssignedToMe(t) && t.stato !== "CHIUSO" && Boolean(onReleaseTicket);
     const puoEliminare = canDelete && Boolean(onDeleteTicket);
-    if (!puoPrendere && !puoRilasciare && !puoEliminare) return null;
+    const puoAssegnare = Boolean(onAssignTicket) && t.stato !== "CHIUSO";
+    if (!puoPrendere && !puoRilasciare && !puoEliminare && !puoAssegnare) return null;
     if (mini) {
       return (
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           {puoPrendere && onTakeTicket && (
             <button
               type="button"
@@ -104,6 +107,21 @@ export default function TicketTable({
               aria-label="Prendi in carico questo ticket"
             >
               Prendi in carico
+            </button>
+          )}
+          {puoAssegnare && onAssignTicket && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onAssignTicket(t);
+              }}
+              className="cursor-pointer rounded-full border border-inchiostro/20 bg-white px-2.5 py-1 text-[10px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+              title="Assegna a un altro operatore"
+              aria-label="Assegna questo ticket a un operatore"
+            >
+              Assegna
             </button>
           )}
           {puoRilasciare && onReleaseTicket && (

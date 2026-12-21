@@ -23,6 +23,7 @@ interface Props {
   onTakeTicket?: (id: string) => void;
   onReleaseTicket?: (id: string) => void;
   onDeleteTicket?: (id: string) => void;
+  onAssignTicket?: (ticket: TicketListRow) => void;
   canDelete?: boolean;
   onRefresh?: () => void;
   className?: string;
@@ -64,6 +65,7 @@ export default function PannelloListaTicket({
   onTakeTicket,
   onReleaseTicket,
   onDeleteTicket,
+  onAssignTicket,
   canDelete,
   onRefresh,
   className = "",
@@ -188,6 +190,7 @@ export default function PannelloListaTicket({
             onTakeTicket={onTakeTicket}
             onReleaseTicket={onReleaseTicket}
             onDeleteTicket={onDeleteTicket}
+            onAssignTicket={onAssignTicket}
             canDelete={canDelete}
             currentOperator={currentOperator}
             variante={variante}

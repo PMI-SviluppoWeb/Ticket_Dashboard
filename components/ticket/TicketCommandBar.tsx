@@ -8,7 +8,7 @@ import {
   STATUS_LABELS,
   STATUS_STYLES,
 } from "@/components/badges";
-import { MailIcon, PlusIcon, UserPlusIcon, CheckCircleIcon } from "@/components/icons";
+import { MailIcon, PlusIcon, UserIcon, UserPlusIcon, CheckCircleIcon } from "@/components/icons";
 
 export interface CommandBarItem {
   id: string;
@@ -23,6 +23,7 @@ interface TicketCommandBarProps {
   visible: boolean;
   items: readonly CommandBarItem[];
   onPrendiInCarico: () => void;
+  onAssegna: () => void;
   onRispondi: () => void;
   onRichiediChiudi: () => void;
   onRiapri: () => void;
@@ -44,6 +45,7 @@ export default function TicketCommandBar({
   visible,
   items,
   onPrendiInCarico,
+  onAssegna,
   onRispondi,
   onRichiediChiudi,
   onRiapri,
@@ -114,11 +116,22 @@ export default function TicketCommandBar({
                   <span className="hidden sm:inline">Prendi</span>
                 </button>
               )}
+              {!isClosed && (
+                <button
+                  type="button"
+                  onClick={onAssegna}
+                  disabled={saving}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro disabled:opacity-50"
+                >
+                  <UserIcon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Assegna</span>
+                </button>
+              )}
               {!isClosed && emailInviabile && (
                 <button
                   type="button"
                   onClick={onRispondi}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-white"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
                 >
                   <MailIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Rispondi</span>
@@ -128,7 +141,7 @@ export default function TicketCommandBar({
                 <button
                   type="button"
                   onClick={onRichiediChiudi}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-white"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
                 >
                   <CheckCircleIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Chiudi</span>
@@ -137,7 +150,7 @@ export default function TicketCommandBar({
                 <button
                   type="button"
                   onClick={onRiapri}
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-white"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
                 >
                   <PlusIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Riapri</span>

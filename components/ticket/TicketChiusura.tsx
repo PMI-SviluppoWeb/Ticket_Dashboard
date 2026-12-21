@@ -194,7 +194,7 @@ export default function TicketChiusura({
                     type="button"
                     onClick={onGenera}
                     disabled={generando}
-                    className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-white hover:text-inchiostro disabled:opacity-50"
+                    className="cursor-pointer rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-medium text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro disabled:opacity-50"
                   >
                     {generando ? "Rigenero…" : "Rigenera dai dati"}
                   </button>

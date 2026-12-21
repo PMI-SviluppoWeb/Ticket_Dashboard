@@ -39,7 +39,10 @@ Tre viste diverse, spesso confuse tra loro:
     verificare** (`EmailDaVerificareCard`) ed **Eventi della settimana**
     (`EventiSettimanaCard`).
 - **Ticket in arrivo** ha il toggle **In arrivo / Del team** (`__UNASSIGNED__` /
-  `__ASSEGNATI__`). **I miei ticket** ha il filtro locale **Aperti / Chiusi /
+  `__ASSEGNATI__`) e sulle righe aperte l'azione **Assegna**: apre
+  `AssegnaTicketModal` e assegna direttamente il ticket a uno o più operatori
+  senza doverlo prendere prima in carico (portandolo in `IN_CORSO`).
+  **I miei ticket** ha il filtro locale **Aperti / Chiusi /
   Tutti** (`?includi_chiusi=1` per Tutti). Le liste usano `PannelloListaTicket` e
   `TicketTable` con varianti `mini` (sinistra) e `compatto` (centro), con
   paginazione separata.

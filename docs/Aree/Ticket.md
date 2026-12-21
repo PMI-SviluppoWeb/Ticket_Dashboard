@@ -281,6 +281,13 @@ client vecchi; `Prendi in carico` aggiunge l'operatore corrente, `Rilascia` lo
 toglie (se restano altri il ticket resta nel loro stato). Tutti gli assegnatari
 ricevono notifiche (email in ingresso, cambi stato/priorità, riaperture,
 escalation) e il ticket compare in **I miei ticket** per ciascuno di loro.
+L'assegnazione diretta è disponibile sia dall'header/command bar del ticket
+(pulsante rapido **Assegna** → `components/ticket/AssegnaTicketModal.tsx`) sia
+dalle righe di **Ticket in arrivo** in dashboard: si scelgono uno o più
+operatori e il PATCH invia `assegnatari_ids` senza obbligare a prendere prima in
+carico il ticket; se il ticket non è già `IN_CORSO` viene portato in `IN_CORSO`.
+I pulsanti rapidi dell'header e della command bar usano bordo/scuro e ombra
+leggera per staccarsi dal fondo chiaro.
 
 ### Scadenza
 

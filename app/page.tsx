@@ -27,6 +27,7 @@ import TimerDashboardCard from "@/components/dashboard/TimerDashboardCard";
 import EmailDaVerificareCard from "@/components/dashboard/EmailDaVerificareCard";
 import EventiSettimanaCard from "@/components/dashboard/EventiSettimanaCard";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
+import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
 import {
   EyeIcon,
   PlusIcon,
@@ -45,6 +46,7 @@ export default function Dashboard() {
   const [erroreDashboard, setErroreDashboard] = useState("");
   const [moduli, setModuli] = useState<string[]>([]);
   const [showNuovoTicket, setShowNuovoTicket] = useState(false);
+  const [ticketDaAssegnare, setTicketDaAssegnare] = useState<TicketListRow | null>(null);
   const [erroreAzioni, setErroreAzioni] = useState("");
   const [ticketTrascinato, setTicketTrascinato] = useState<{
     ticket: TicketListRow;
@@ -263,6 +265,11 @@ export default function Dashboard() {
   const taskAperte = useMemo(
     () => (dashboard?.mie_task ?? []).filter((t) => t.stato !== "COMPLETATA"),
     [dashboard?.mie_task]
+  );
+
+  const assegnatariInizialiModal = useMemo(
+    () => (ticketDaAssegnare?.assegnatari ?? []).map((a) => a.id),
+    [ticketDaAssegnare]
   );
 
   useEffect(() => {
@@ -628,6 +635,7 @@ export default function Dashboard() {
               }
               currentOperator={currentOperator}
               onTakeTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "IN_CORSO")}
+              onAssignTicket={(ticket) => setTicketDaAssegnare(ticket)}
               onDeleteTicket={eliminaTicket}
               canDelete
               vistaTicket={vistaInArrivo}
@@ -738,6 +746,21 @@ export default function Dashboard() {
           </div>
         </div>
       </main>
+
+      <AssegnaTicketModal
+        aperto={Boolean(ticketDaAssegnare)}
+        ticketId={ticketDaAssegnare?.id ?? ""}
+        numeroTicket={ticketDaAssegnare?.numero ?? null}
+        assegnatariIniziali={assegnatariInizialiModal}
+        statoIniziale={ticketDaAssegnare?.stato ?? "NUOVO"}
+        onChiudi={() => setTicketDaAssegnare(null)}
+        onAssegnato={() => {
+          setTicketDaAssegnare(null);
+          void loadDashboard(true);
+          void loadInArrivo(true);
+          void loadMiei(true);
+        }}
+      />
 
       <NuovoTicketModal
         aperto={showNuovoTicket}

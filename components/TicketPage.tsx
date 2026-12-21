@@ -39,6 +39,7 @@ import TimerBersaglio from "@/components/TimerBersaglio";
 import GestoreTempoTicket from "@/components/ticket/GestoreTempoTicket";
 import ProgettoTicketCard from "@/components/ticket/ProgettoTicketCard";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
+import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
 import EmailInviataModal from "@/components/ticket/EmailInviataModal";
 import InfoClienteModal from "@/components/ticket/InfoClienteModal";
 import { useOperatore } from "@/lib/operatore-client";
@@ -152,6 +153,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [aiAperta, setAiAperta] = useState(false);
   const [tempoAperto, setTempoAperto] = useState(false);
   const [mostraInfoCliente, setMostraInfoCliente] = useState(false);
+  const [mostraAssegna, setMostraAssegna] = useState(false);
   const [attivitaAperto, setAttivitaAperto] = useState(false);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
@@ -495,6 +497,14 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
       if (rimasti.length === 0) setSelectedStato("NUOVO");
     });
   }, [run, updateTicket, sessione?.id, selectedAssegnatari, selectedStato]);
+
+  const handleAssegnato = useCallback((aggiornato: Ticket) => {
+    setTicket(aggiornato);
+    setSelectedAssegnatari((aggiornato.assegnatari ?? []).map((a) => a.id));
+    setSelectedStato(aggiornato.stato);
+    setSelectedPriorita(aggiornato.priorita);
+    setSelectedScadenza(aggiornato.data_scadenza ?? "");
+  }, []);
 
   const handlePrendiInCarico = useCallback(() => {
     void run(async () => {
@@ -933,6 +943,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             visible={barraVisibile}
             items={SUBNAV}
             onPrendiInCarico={handlePrendiInCarico}
+            onAssegna={() => setMostraAssegna(true)}
             onRispondi={apriEmail}
             onRichiediChiudi={() => setConfirmClose(true)}
             onRiapri={handleRiapri}
@@ -994,6 +1005,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
             onScadenza={setSelectedScadenza}
             onSalvaLavorazione={handleSalvaLavorazione}
             onPrendiInCarico={handlePrendiInCarico}
+            onAssegna={() => setMostraAssegna(true)}
             onRilascia={handleRilascia}
             onRispondi={apriEmail}
             onRichiediChiudi={() => setConfirmClose(true)}
@@ -1046,7 +1058,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   <button
                     type="button"
                     onClick={() => setMostraInfoCliente(true)}
-                    className="shrink-0 cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition-colors duration-200 hover:bg-white"
+                    className="shrink-0 cursor-pointer rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
                   >
                     Dettagli
                   </button>
@@ -1312,7 +1324,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                               setFormNotaAperto((v) => !v);
                             }}
                             aria-expanded={formNotaAperto}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-semibold text-inchiostro transition hover:bg-white"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
                           >
                             {formNotaAperto ? "Chiudi" : "Nuova nota"}
                           </button>
@@ -1758,6 +1770,16 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         onClose={() => setEmailSelezionata(null)}
       />
 
+      <AssegnaTicketModal
+        aperto={mostraAssegna && Boolean(ticket)}
+        ticketId={ticket.id}
+        numeroTicket={ticket.numero}
+        assegnatariIniziali={selectedAssegnatari}
+        statoIniziale={ticket.stato}
+        onChiudi={() => setMostraAssegna(false)}
+        onAssegnato={handleAssegnato}
+      />
+
       <InfoClienteModal
         open={mostraInfoCliente && Boolean(ticket)}
         onClose={() => setMostraInfoCliente(false)}
@@ -1776,7 +1798,8 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
         schedaStato={schedaStato}
         onSalvaContatti={handleSalvaContatti}
         onCollegaAnagrafica={() => {
-          setMostraInfoCliente(false);
+    setMostraInfoCliente(false);
+    setMostraAssegna(false);
           setMostraCollegaCliente(true);
         }}
       />

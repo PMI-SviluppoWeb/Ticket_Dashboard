@@ -41,7 +41,7 @@ const STATUS_OPTIONS: StatoTicket[] = ["NUOVO", "IN_CORSO", "RISOLTO", "CHIUSO"]
 const PRIORITY_OPTIONS: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
 
 const SELECT_CLASS =
-  "mt-1 w-full cursor-pointer rounded-full border border-white/70 bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:bg-white focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+  "mt-1 w-full cursor-pointer rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:border-inchiostro/45 hover:bg-crema-scuro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
 function iniziali(nome: string): string {
   const parti = nome.trim().split(/\s+/).slice(0, 2);
@@ -93,6 +93,7 @@ interface TicketHeaderProps {
   onScadenza: (v: string) => void;
   onSalvaLavorazione: () => void;
   onPrendiInCarico: () => void;
+  onAssegna: () => void;
   onRilascia: () => void;
   onRispondi: () => void;
   onRichiediChiudi: () => void;
@@ -122,14 +123,14 @@ function Bottone({
     tono === "primario"
       ? "border-transparent bg-inchiostro text-white shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)] hover:bg-inchiostro-profondo"
       : tono === "pericolo"
-        ? "border-transparent bg-pericolo/10 text-pericolo hover:bg-pericolo/20"
-        : "border-white/70 bg-white/70 text-inchiostro hover:bg-white";
+        ? "border-pericolo/30 bg-pericolo/10 text-pericolo shadow-[0_4px_14px_-8px_rgba(190,40,40,0.45)] hover:border-pericolo/50 hover:bg-pericolo/20"
+        : "border-inchiostro/20 bg-white text-inchiostro shadow-[0_4px_14px_-8px_rgba(21,21,21,0.25)] hover:border-inchiostro/45 hover:bg-crema-scuro";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
+      className={`inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:opacity-50 ${classi}`}
     >
       {children}
     </button>
@@ -161,6 +162,7 @@ export default function TicketHeader({
   onScadenza,
   onSalvaLavorazione,
   onPrendiInCarico,
+  onAssegna,
   onRilascia,
   onRispondi,
   onRichiediChiudi,
@@ -341,6 +343,12 @@ export default function TicketHeader({
               Prendi in carico
             </Bottone>
           )}
+          {!isClosed && (
+            <Bottone onClick={onAssegna} disabled={saving}>
+              <UserIcon className="h-3.5 w-3.5" />
+              Assegna
+            </Bottone>
+          )}
           {!isClosed && emailInviabile && (
             <Bottone onClick={onRispondi}>
               <MailIcon className="h-3.5 w-3.5" />
@@ -387,13 +395,7 @@ export default function TicketHeader({
                 >
                   {saving ? "Chiusura…" : "Conferma chiusura"}
                 </button>
-                <button
-                  type="button"
-                  onClick={onAnnullaChiudi}
-                  className="cursor-pointer rounded-full border border-white/70 bg-white/70 px-3 py-1.5 text-[11px] font-medium text-caldo-testo hover:bg-white"
-                >
-                  Annulla
-                </button>
+                <Bottone onClick={onAnnullaChiudi}>Annulla</Bottone>
               </span>
             ) : (
               <Bottone onClick={onRichiediChiudi}>Chiudi ticket</Bottone>
@@ -425,7 +427,7 @@ export default function TicketHeader({
           <details className="group relative">
             <summary
               aria-label="Altre azioni"
-              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-white/70 bg-white/70 text-caldo-testo transition hover:bg-white hover:text-inchiostro [&::-webkit-details-marker]:hidden"
+              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-inchiostro/20 bg-white text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro [&::-webkit-details-marker]:hidden"
             >
               <MoreHorizontalIcon className="h-4 w-4" />
             </summary>
