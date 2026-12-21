@@ -27,18 +27,20 @@ interface Props {
 const SELECT_CLASS =
   "cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-xs font-semibold text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
-// Barra filtri condivisa dalle due liste della dashboard. Niente filtro
-// operatore: ogni pannello ha già il suo scope (non assegnati / miei).
+// Barra ricerca + filtri condivisa dalle liste ticket. La ricerca occupa la
+// riga come nella nuova dashboard; i filtri restano compatti a destra e vanno
+// a capo sugli schermi stretti.
 export default function FiltriDashboard({ filtri, onChange, onAzzera }: Props) {
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-card border border-crema-contorno bg-white p-2 shadow-sm">
-      <div className="relative min-w-[190px] flex-1 sm:max-w-xs">
-        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-caldo-testo" />
+    <div className="mt-3 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/85 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl">
+      <div className="relative min-w-[220px] flex-1">
+        <SearchIcon className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-caldo-testo" />
         <input
           value={filtri.q}
           onChange={(e) => onChange({ q: e.target.value })}
-          placeholder="Cerca ticket…"
-          className="w-full rounded-full border border-crema-contorno bg-white py-1.5 pl-9 pr-3 text-xs text-inchiostro placeholder-caldo-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+          placeholder="Cerca ticket, clienti, moduli, numero…"
+          aria-label="Cerca ticket"
+          className="w-full rounded-full border border-white/70 bg-white/80 py-2.5 pl-11 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
         />
       </div>
 
@@ -76,7 +78,7 @@ export default function FiltriDashboard({ filtri, onChange, onAzzera }: Props) {
       <button
         type="button"
         onClick={onAzzera}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-crema-scuro hover:text-inchiostro"
+        className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/70 bg-white/70 px-2.5 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-white hover:text-inchiostro"
       >
         <XIcon className="h-3 w-3" />
         Azzera

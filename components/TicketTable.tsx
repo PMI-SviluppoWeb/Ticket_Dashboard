@@ -11,23 +11,21 @@ import {
   UserIcon,
 } from "@/components/icons";
 
-function dataArrivo(t: TicketListRow): string {
+function oraArrivo(t: TicketListRow): string {
   const data = String(t.data_creazione ?? "");
-  const giorno = data.slice(0, 5);
   const orario = /,\s*(\d{1,2}:\d{2})/.exec(data)?.[1];
-  if (orario) return `${giorno} ${orario.padStart(5, "0")}`;
+  if (orario) return orario.padStart(5, "0");
   if (t.creato_il) {
     const d = new Date(t.creato_il);
     if (!Number.isNaN(d.getTime())) {
-      const ora = d.toLocaleTimeString("it-IT", {
+      return d.toLocaleTimeString("it-IT", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "Europe/Rome",
       });
-      return `${giorno} ${ora}`;
     }
   }
-  return giorno;
+  return data.slice(0, 5);
 }
 
 interface TicketTableProps {
@@ -90,8 +88,59 @@ export default function TicketTable({
     const puoRilasciare = isAssignedToMe(t) && t.stato !== "CHIUSO" && Boolean(onReleaseTicket);
     const puoEliminare = canDelete && Boolean(onDeleteTicket);
     if (!puoPrendere && !puoRilasciare && !puoEliminare) return null;
-    const dimBtn = mini ? "h-6 w-6" : "h-7 w-7";
-    const dimIcona = mini ? "h-3 w-3" : "h-3.5 w-3.5";
+    if (mini) {
+      return (
+        <div className="flex shrink-0 items-center gap-1">
+          {puoPrendere && onTakeTicket && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onTakeTicket(t.id);
+              }}
+              className="cursor-pointer rounded-full bg-lime px-2.5 py-1 text-[10px] font-semibold text-lime-testo transition hover:bg-lime-scuro focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+              title="Prendi in carico"
+              aria-label="Prendi in carico questo ticket"
+            >
+              Prendi in carico
+            </button>
+          )}
+          {puoRilasciare && onReleaseTicket && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onReleaseTicket(t.id);
+              }}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-control border border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo transition hover:bg-stato-attesa-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+              title="Rilascia ticket"
+              aria-label="Rilascia questo ticket"
+            >
+              <UserMinusIcon className="h-3 w-3" />
+            </button>
+          )}
+          {puoEliminare && onDeleteTicket && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onDeleteTicket(t.id);
+              }}
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-control text-caldo-testo opacity-0 transition hover:bg-stato-urgenza-bg hover:text-stato-urgenza-testo focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro group-hover:opacity-100"
+              title="Elimina ticket"
+              aria-label="Elimina definitivamente questo ticket"
+            >
+              <TrashIcon className="h-3 w-3" />
+            </button>
+          )}
+        </div>
+      );
+    }
+    const dimBtn = "h-7 w-7";
+    const dimIcona = "h-3.5 w-3.5";
     return (
       <div className="flex shrink-0 items-center gap-1">
         {puoPrendere && onTakeTicket && (
@@ -181,44 +230,42 @@ export default function TicketTable({
                       ? "Trascina su «I miei ticket» per prenderlo in carico"
                       : undefined
                   }
-                  className={`group mx-2 my-0.5 flex flex-col gap-0.5 rounded-xl border border-transparent px-2.5 py-1.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
+                  className={`group mx-1.5 my-0.5 flex items-center gap-2 rounded-2xl border border-transparent px-2.5 py-2 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
                     trascinabile ? "cursor-grab active:cursor-grabbing" : ""
                   }`}
                 >
-                <div className="flex min-w-0 items-center gap-1.5">
                   {trascinabile && (
-                    <GripVerticalIcon className="h-3 w-3 shrink-0 text-caldo-testo/40 transition group-hover:text-caldo-testo" />
+                    <GripVerticalIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
                   )}
-                  <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
-                    {t.numero}
-                  </span>
-                  {t.ha_aggiornamento && (
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
-                      title="Aggiornamento non letto"
-                      aria-label="Aggiornamento non letto"
-                    />
-                  )}
-                  <span className="truncate text-[11px] font-semibold text-inchiostro">
-                    {t.cliente}
-                  </span>
-                  <span
-                    className="tabular ml-auto shrink-0 text-[9px] text-caldo-testo/70"
-                    title={t.data_creazione}
-                  >
-                    {dataArrivo(t)}
-                  </span>
-                </div>
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <p className="min-w-0 flex-1 truncate text-[10px] text-caldo-testo">
-                    {t.sommario_problema}
-                  </p>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <PriorityBadge priorita={t.priorita} />
-                    <StatusBadge stato={t.stato} />
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                        {t.numero}
+                      </span>
+                      <PriorityBadge priorita={t.priorita} />
+                      {t.ha_aggiornamento && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                          title="Aggiornamento non letto"
+                          aria-label="Aggiornamento non letto"
+                        />
+                      )}
+                      <span
+                        className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"
+                        title={t.data_creazione}
+                      >
+                        {oraArrivo(t)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-sm font-semibold text-inchiostro">
+                      {t.sommario_problema}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-caldo-testo">
+                      {t.cliente}
+                      {t.contatto && t.contatto !== t.cliente ? ` · ${t.contatto}` : ""}
+                    </p>
+                  </div>
                   {azioniTicket(t, true)}
-                </div>
                 </Link>
               );
             })
@@ -227,56 +274,55 @@ export default function TicketTable({
               <Link
                 key={t.id}
                 href={`/tickets/${t.id}`}
-                className="group mx-2 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-3 transition-colors duration-200 hover:border-white/70 hover:bg-white/70 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
+                className="group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-display text-xs font-semibold ${avatarTint(t.priorita)}`}
-                    aria-hidden="true"
-                  >
-                    {inizialiCliente(t.cliente)}
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                    {t.numero}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate text-sm font-semibold text-inchiostro">
-                        {t.cliente}
-                      </span>
-                      <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
-                        {t.numero}
-                      </span>
-                      {t.ha_aggiornamento && (
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
-                          title="Aggiornamento non letto"
-                          aria-label="Aggiornamento non letto"
-                        />
-                      )}
-                    </div>
-                    <p className="truncate text-xs text-caldo-testo">{t.sommario_problema}</p>
-                  </div>
+                  <PriorityBadge priorita={t.priorita} />
+                  {t.ha_aggiornamento && (
+                    <span
+                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                      title="Aggiornamento non letto"
+                      aria-label="Aggiornamento non letto"
+                    />
+                  )}
+                  <span
+                    className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"
+                    title={t.data_creazione}
+                  >
+                    {oraArrivo(t)}
+                  </span>
                   {azioniTicket(t)}
                 </div>
 
-                <div className="flex min-w-0 items-center gap-2 pl-[50px] text-[11px] text-caldo-testo">
-                  <span className="hidden truncate sm:inline">{t.modulo_software}</span>
-                  <span
-                    className="hidden h-1 w-1 shrink-0 rounded-full bg-caldo-testo/30 sm:inline-block"
-                    aria-hidden="true"
-                  />
+                <div className="flex min-w-0 items-start gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-inchiostro">
+                      {t.sommario_problema}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-caldo-testo">
+                      {t.cliente}
+                      {t.modulo_software ? ` · ${t.modulo_software}` : ""}
+                    </p>
+                  </div>
+                  <span className="mt-0.5 shrink-0 rounded-full border border-crema-contorno bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-inchiostro shadow-sm transition group-hover:border-inchiostro/30">
+                    Apri
+                  </span>
+                </div>
+
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] text-caldo-testo">
+                  <StatusBadge stato={t.stato} />
+                  {t.data_scadenza && (
+                    <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
+                  )}
+                  <SlaBadge evidenza={t.sla_evidenza} />
                   <OperatoreChip
                     ticket={t}
                     assegnatoAMe={isAssignedToMe(t)}
                     nonAssegnato={isUnassigned(t)}
                   />
-                  {t.data_scadenza && (
-                    <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
-                  )}
-                  <span className="ml-auto flex shrink-0 items-center gap-1.5">
-                    <SlaBadge evidenza={t.sla_evidenza} />
-                    <PriorityBadge priorita={t.priorita} />
-                    <StatusBadge stato={t.stato} />
-                  </span>
-                  <span className="tabular shrink-0">{t.data_creazione}</span>
                 </div>
               </Link>
             ))
@@ -388,27 +434,6 @@ export default function TicketTable({
       )}
     </div>
   );
-}
-
-function inizialiCliente(nome: string): string {
-  const parti = nome.trim().split(/\s+/).filter(Boolean);
-  if (parti.length === 0) return "?";
-  return parti
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-// L'avatar porta la priorità come TINTA: è lo stesso significato del chip
-// accanto, ma in un punto più grande e leggibile a colpo d'occhio.
-function avatarTint(priorita: TicketListRow["priorita"]): string {
-  if (priorita === "ALTA") {
-    return "bg-stato-urgenza-bg text-stato-urgenza-testo ring-1 ring-stato-urgenza-bordo";
-  }
-  if (priorita === "MEDIA") {
-    return "bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo";
-  }
-  return "bg-stato-ok-bg text-stato-ok-testo ring-1 ring-stato-ok-bordo";
 }
 
 function SlaBadge({ evidenza }: { evidenza: TicketListRow["sla_evidenza"] }) {

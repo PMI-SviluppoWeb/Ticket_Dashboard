@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 0d4858c
+verificato_al_commit: a6910fc
 created: 2026-11-25
 ---
 
@@ -25,64 +25,50 @@ Tre viste diverse, spesso confuse tra loro:
 ## Dashboard operativa
 
 - Pagina `app/page.tsx`; sintesi da `GET /api/dashboard`, liste da
-  `GET /api/tickets`.
-- Layout: **strip compatta**, **barra filtri condivisa**, poi due colonne in
-  alto: sinistra (4/12) **Ticket in arrivo**, destra (8/12) **Ticket urgenti**
-  (chiusi) sopra **I miei ticket**. Sotto, a tutta larghezza, **Calendario** e
-  **Le mie task** affiancati (6/12 + 6/12).
-- **Ticket urgenti non ancora lavorati** (`components/dashboard/TicketUrgentiBanner.tsx`):
-  riquadro **chiuso di default** sopra `I miei ticket`: al clic si apre un
-  **pop-up** con l'elenco dei ticket `priorita = 'ALTA'`, stato
-  `NUOVO`/`IN_CORSO`, assegnati all'operatore loggato oppure non ancora presi in
-  carico. Ogni riga mostra numero, cliente, sommario, badge `Mio`/`Non
-  assegnato` ed è cliccabile verso il ticket. Lo stesso riquadro-pop-up è
-  disponibile nella pagina `/notifiche` (sopra Menzioni/Ticket). Query
-  condivisa in `lib/ticket-urgenti.ts` (inclusa nel `batchRead` della
-  dashboard).
-- **Ticket in arrivo** ha un toggle **In arrivo / Del team**: `In arrivo` mostra
-  i ticket non assegnati (`operatore=__UNASSIGNED__`), `Del team` mostra i
-  ticket già presi in carico da qualsiasi operatore (`operatore=__ASSEGNATI__`,
-  `TRIM(COALESCE(operatore,'')) <> ''`). Così anche gli altri operatori possono
-  aprire un ticket assegnato e partecipare senza essere invitati dal primo
-  assegnatario.
-- **Strip** (`components/dashboard/HeroSintesi.tsx`): niente saluto/data (sono
-  nell'`AppHeader`); chip I miei ticket, Da prendere, Task in ritardo, chip
-  **Critici** con popover, bottoni email. Il conteggio email viene da
-  `DashboardData.inbox_da_verificare`, calcolato con lo stesso filtro caselle di
-  `/api/inbox` (admin: tutte).
-- **Liste ticket** (`components/dashboard/PannelloListaTicket.tsx`): `TicketTable`
-  con variante `mini` a sinistra e `compatto` a destra; paginazione separata.
-  Prendi in carico a sinistra, rilascia/elimina a destra.
+  `GET /api/tickets`, progetti in lavorazione da `GET /api/progetti`, eventi da
+  `GET /api/calendario`, email da `GET /api/inbox`.
+- Layout: `AppHeader` (saluto, data, timer globale, stato sync, azioni e
+  campanella), barra ricerca/filtri condivisa (`FiltriDashboard`), strip KPI
+  (`DashboardKpiStrip`) con **Ticket in arrivo**, **In scadenza**, **Progetti
+  attivi**, **Task da lavorare**, **Email da verificare** e orario di
+  aggiornamento. Sotto, tre colonne (`xl:grid-cols-3`):
+  - sinistra: **Ticket in arrivo** + **Progetti in lavorazione**
+    (`ProgettiLavorazioneCard`, prime 3 card con avanzamento);
+  - centro: **I miei ticket** + **Task da lavorare** (`TaskLavorareCard`);
+  - destra: **Gestione dei tempi** (`TimerDashboardCard`), **Email da
+    verificare** (`EmailDaVerificareCard`) ed **Eventi della settimana**
+    (`EventiSettimanaCard`).
+- **Ticket in arrivo** ha il toggle **In arrivo / Del team** (`__UNASSIGNED__` /
+  `__ASSEGNATI__`). **I miei ticket** ha il filtro locale **Aperti / Chiusi /
+  Tutti** (`?includi_chiusi=1` per Tutti). Le liste usano `PannelloListaTicket` e
+  `TicketTable` con varianti `mini` (sinistra) e `compatto` (centro), con
+  paginazione separata.
 - **Trascina per prendere in carico**: le righe `mini` non assegnate sono
-  trascinabili (`draggable`, maniglia `GripVerticalIcon`) verso il pannello
-  **I miei ticket**. Durante il trascinamento il pannello mostra l'area di
-  rilascio; al drop parte lo stesso flusso del pulsante Prendi in carico
-  (`aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`), che
-  assegna il ticket all'operatore loggato. Il pulsante resta disponibile per
-  mobile e tastiera.
-- La riga superiore occupa tutta l'altezza rimanente della viewport su desktop
-  (`lg:h-[calc(100dvh-17rem)]`, minimo 420px): **Ticket in arrivo** e **I miei
-  ticket** riempiono le rispettive colonne (`PannelloListaTicket` con `riempi`),
-  senza spazio vuoto sotto. Le righe `mini` sono compatte (due righe: numero,
-  cliente, data e ora di arrivo; sommario, priorità/stato, azioni) e la pagina
-  carica **20** ticket per volta, così il primo schermo è già pieno.
-- **Calendario** e **Le mie task** stanno nella riga inferiore, affiancati a
-  pari larghezza (`lg:col-span-6`, altezza `lg:h-[50vh]`, minimo 430px); su
-  mobile si impilano. Nel pannello Calendario il mini-mese usa la variante
-  `compatto` e lascia sempre spazio sotto per **Eventi · giorno selezionato**
-  (lista scorrevole), così i pallini sui giorni corrispondono a eventi
-  effettivamente visibili.
+  trascinabili verso **I miei ticket**; al drop parte
+  `aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`. Il pulsante
+  `Prendi in carico` resta per mobile e tastiera.
+- **Task → timer**: le task aperte di `TaskLavorareCard` sono trascinabili;
+  rilasciandole nella card **Gestione dei tempi** parte
+  `avvia({ attivita_id })`, il timer globale mostra la sessione attiva e il
+  pulsante **Pausa** ferma e salva la voce. Il bersaglio viene da
+  `voci_tempo`/`TempiContext`, quindi continua cambiando pagina.
+- **Email da verificare**: la card carica `/api/inbox?stato=da_verificare` e il
+  pulsante **Verifica** apre `InboxDettaglio` (crea ticket / aggancia / ignora),
+  lo stesso modale della pagina Notifiche e della Posta in arrivo.
+- **Eventi della settimana**: carica `/api/calendario` sulla settimana corrente
+  (`rangeVista("settimana")`), raggruppa per giorno (`raggruppaPerGiorno`) e
+  mostra i primi giorni con eventi; link a `/calendario`.
+- **Ticket urgenti non ancora lavorati** (`components/dashboard/TicketUrgentiBanner.tsx`):
+  riquadro chiuso di default con pop-up dei ticket `ALTA` in `NUOVO`/`IN_CORSO`
+  assegnati all'operatore o non presi in carico; query condivisa in
+  `lib/ticket-urgenti.ts`.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
   L'operatore non è un filtro: è lo scope del pannello.
-- **Critici**: il vecchio pannello è sostituito dal chip nella strip, con
-  popover dei ticket in scadenza/oltre SLA.
-- **Email**: `components/dashboard/EmailAzioni.tsx` → `/inbox` e
-  `/inbox?stato=da_verificare`. La pagina inbox legge `?stato=` e apre la tab.
 - L'ordinamento dei ticket resta **Ultima attività**: una nuova email/nota fa
   risalire il ticket; il pallino lime indica un aggiornamento non letto
   (`ha_aggiornamento`). Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
-- Aggiornamento periodico con `usePolling`.
+- Aggiornamento periodico con `usePolling` (dashboard, liste, progetti).
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.
 - KPI: ticket miei/tutti (con conteggio `critici`), task in scadenza/ritardo,

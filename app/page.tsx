@@ -1,28 +1,31 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type DragEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import Link from "next/link";
 import { useDebounce } from "@/lib/useDebounce";
 import { usePolling } from "@/lib/usePolling";
 import { caricaApi, datoImmediato } from "@/lib/api-cache";
 import { useOperatore } from "@/lib/operatore-client";
-import type { DashboardData, TicketListRow } from "@/lib/types";
+import { useTempiAzioni } from "@/components/TempiContext";
+import type {
+  DashboardData,
+  ProgettoListRow,
+  TaskScadenzaDashboard,
+  TicketListRow,
+} from "@/lib/types";
 import AppHeader from "@/components/AppHeader";
-import HeroSintesi from "@/components/dashboard/HeroSintesi";
+import DashboardKpiStrip from "@/components/dashboard/DashboardKpiStrip";
 import TicketUrgentiBanner from "@/components/dashboard/TicketUrgentiBanner";
 import FiltriDashboard, {
   FILTRI_DASHBOARD_DEFAULT,
   type FiltriDashboardState,
 } from "@/components/dashboard/FiltriDashboard";
 import PannelloListaTicket from "@/components/dashboard/PannelloListaTicket";
-import PannelloCalendarioDashboard from "@/components/dashboard/PannelloCalendarioDashboard";
-import PannelloTask from "@/components/dashboard/PannelloTask";
+import ProgettiLavorazioneCard from "@/components/dashboard/ProgettiLavorazioneCard";
+import TaskLavorareCard from "@/components/dashboard/TaskLavorareCard";
+import TimerDashboardCard from "@/components/dashboard/TimerDashboardCard";
+import EmailDaVerificareCard from "@/components/dashboard/EmailDaVerificareCard";
+import EventiSettimanaCard from "@/components/dashboard/EventiSettimanaCard";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import {
   EyeIcon,
@@ -41,11 +44,18 @@ export default function Dashboard() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [erroreDashboard, setErroreDashboard] = useState("");
   const [moduli, setModuli] = useState<string[]>([]);
-  const [operatori, setOperatori] = useState<string[]>([]);
   const [showNuovoTicket, setShowNuovoTicket] = useState(false);
   const [erroreAzioni, setErroreAzioni] = useState("");
   const [ticketTrascinato, setTicketTrascinato] = useState<string | null>(null);
   const [dropAttivo, setDropAttivo] = useState(false);
+  const [taskTrascinata, setTaskTrascinata] = useState<TaskScadenzaDashboard | null>(null);
+  const [refreshNonce, setRefreshNonce] = useState(0);
+
+  const [progettiLavorazione, setProgettiLavorazione] = useState<ProgettoListRow[]>([]);
+  const [loadingProgetti, setLoadingProgetti] = useState(true);
+  const [erroreProgetti, setErroreProgetti] = useState("");
+  const seqProgetti = useRef(0);
+  const { avvia: avviaTimer } = useTempiAzioni();
 
   // Filtri condivisi dalle due liste. L'operatore non è un filtro: è lo scope
   // del pannello (sinistra = non assegnati, destra = miei).
@@ -211,6 +221,47 @@ export default function Dashboard() {
     ]
   );
 
+  const loadProgetti = useCallback(async (forza = false) => {
+    const seq = ++seqProgetti.current;
+    setErroreProgetti("");
+    try {
+      const data = await caricaApi<{ progetti?: ProgettoListRow[] }>(
+        "/api/progetti?stato=IN_CORSO&paginaSize=6",
+        { forza }
+      );
+      if (seq !== seqProgetti.current) return;
+      setProgettiLavorazione(data.progetti ?? []);
+    } catch (err) {
+      if (seq !== seqProgetti.current) return;
+      setErroreProgetti(
+        err instanceof Error ? err.message : "Errore nel caricamento dei progetti."
+      );
+    } finally {
+      if (seq === seqProgetti.current) setLoadingProgetti(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadProgetti();
+  }, [loadProgetti]);
+
+  const progettiMedia = useMemo(() => {
+    const valori = progettiLavorazione
+      .map((p) => {
+        const totale = Number(p.num_attivita ?? 0);
+        if (totale <= 0) return null;
+        return Math.round((Number(p.num_attivita_completate ?? 0) / totale) * 100);
+      })
+      .filter((v): v is number => v !== null);
+    if (valori.length === 0) return null;
+    return Math.round(valori.reduce((acc, v) => acc + v, 0) / valori.length);
+  }, [progettiLavorazione]);
+
+  const taskAperte = useMemo(
+    () => (dashboard?.mie_task ?? []).filter((t) => t.stato !== "COMPLETATA"),
+    [dashboard?.mie_task]
+  );
+
   useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
@@ -229,7 +280,8 @@ export default function Dashboard() {
       void loadDashboard(true);
       void loadInArrivo(true);
       void loadMiei(true);
-    }, [loadDashboard, loadInArrivo, loadMiei]),
+      void loadProgetti(true);
+    }, [loadDashboard, loadInArrivo, loadMiei, loadProgetti]),
     30000
   );
 
@@ -245,27 +297,6 @@ export default function Dashboard() {
       "",
       `${window.location.pathname}${qs ? `?${qs}` : ""}`
     );
-  }, []);
-
-  // Elenco operatori per il pannello Task (toggle team admin).
-  useEffect(() => {
-    let annullato = false;
-    caricaApi<{ operatori?: { nome: string; attivo?: boolean }[] }>("/api/operatori")
-      .then((data) => {
-        if (annullato) return;
-        setOperatori(
-          (data.operatori ?? [])
-            .filter((o) => o.attivo !== false)
-            .map((o) => o.nome)
-            .sort((a, b) => a.localeCompare(b, "it"))
-        );
-      })
-      .catch(() => {
-        // Il pannello Task funziona anche senza elenco operatori.
-      });
-    return () => {
-      annullato = true;
-    };
   }, []);
 
   const handleFiltersChange = useCallback((patch: Partial<FiltriDashboardState>) => {
@@ -285,11 +316,14 @@ export default function Dashboard() {
     void loadDashboard(true);
     void loadInArrivo(true);
     void loadMiei(true);
-  }, [loadDashboard, loadInArrivo, loadMiei]);
+    void loadProgetti(true);
+    setRefreshNonce((n) => n + 1);
+  }, [loadDashboard, loadInArrivo, loadMiei, loadProgetti]);
 
   const aggiornaTask = useCallback(() => {
     void loadDashboard(true);
-  }, [loadDashboard]);
+    void loadProgetti(true);
+  }, [loadDashboard, loadProgetti]);
 
   // Prendi/rilascia: aggiornamento ottimistico su entrambe le liste, poi
   // riallineamento dal server (una riga può passare da una lista all'altra).
@@ -341,6 +375,32 @@ export default function Dashboard() {
       }
     },
     [currentOperator, loadDashboard, loadInArrivo, loadMiei, operatore?.id]
+  );
+
+  const handleDragTaskStart = useCallback(
+    (task: TaskScadenzaDashboard, event: DragEvent<HTMLDivElement>) => {
+      if (task.stato === "COMPLETATA") {
+        event.preventDefault();
+        return;
+      }
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("application/x-dashboard-task-id", task.id);
+      event.dataTransfer.setData("text/plain", task.id);
+      setTaskTrascinata(task);
+    },
+    []
+  );
+
+  const handleDragTaskEnd = useCallback(() => setTaskTrascinata(null), []);
+
+  const avviaTimerTask = useCallback(
+    (taskId: string) => {
+      const task = (dashboard?.mie_task ?? []).find((t) => t.id === taskId);
+      setTaskTrascinata(null);
+      if (!task || task.stato === "COMPLETATA") return;
+      void avviaTimer({ attivita_id: task.id });
+    },
+    [avviaTimer, dashboard?.mie_task]
   );
 
   const handleDragTicketStart = useCallback(
@@ -459,13 +519,23 @@ export default function Dashboard() {
         }
       />
 
-      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-5">
-        <HeroSintesi
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-6 pt-1 sm:px-6">
+        <FiltriDashboard
+          filtri={filtri}
+          onChange={handleFiltersChange}
+          onAzzera={azzeraFiltri}
+        />
+
+        <DashboardKpiStrip
           sintesi={dashboard?.sintesi ?? null}
-          generatoIl={dashboard?.generato_il ?? null}
-          caricamento={caricamentoSintesi}
+          ticketUrgenti={dashboard?.ticket_urgenti.length ?? 0}
+          ticketCritici={dashboard?.ticket_critici.length ?? 0}
+          taskInLavorazione={taskAperte.length}
+          taskInScadenza={dashboard?.sintesi.task_miei.in_scadenza ?? 0}
+          progettiAttivi={dashboard?.sintesi.progetti_attivi ?? progettiLavorazione.length}
+          progettiMedia={progettiMedia}
           inboxDaVerificare={dashboard?.inbox_da_verificare ?? 0}
-          ticketCritici={dashboard?.ticket_critici ?? []}
+          generatoIl={dashboard?.generato_il ?? null}
         />
 
         {erroreDashboard && (
@@ -477,12 +547,6 @@ export default function Dashboard() {
           </p>
         )}
 
-        <FiltriDashboard
-          filtri={filtri}
-          onChange={handleFiltersChange}
-          onAzzera={azzeraFiltri}
-        />
-
         {erroreAzioni && (
           <p
             role="alert"
@@ -492,8 +556,10 @@ export default function Dashboard() {
           </p>
         )}
 
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <div className="flex min-w-0 flex-col lg:col-span-4 lg:h-[calc(100dvh-17rem)] lg:min-h-[420px]">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+          {/* Colonna sinistra: ticket in arrivo + progetti */}
+          <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
+            <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
             <PannelloListaTicket
               id="ticket-in-arrivo"
               titolo="Ticket in arrivo"
@@ -506,7 +572,6 @@ export default function Dashboard() {
               loading={loadingInArrivo}
               error={erroreInArrivo}
               variante="mini"
-              riempi
               vuotoTitolo={
                 vistaInArrivo === "team"
                   ? "Nessun ticket preso in carico"
@@ -530,14 +595,19 @@ export default function Dashboard() {
               canDragTicket={(ticket) => !ticket.operatore}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}
-              className="max-h-[70vh] lg:max-h-none"
+              className="max-h-[60vh] xl:max-h-[42vh]"
+            />
+            <ProgettiLavorazioneCard
+              progetti={progettiLavorazione}
+              loading={loadingProgetti}
+              errore={erroreProgetti}
             />
           </div>
 
-          <div className="flex min-w-0 flex-col gap-3 lg:col-span-8 lg:h-[calc(100dvh-17rem)] lg:min-h-[420px]">
-            <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
+          {/* Colonna centrale: i miei ticket + task da lavorare */}
+          <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
             <div
-              className="relative flex flex-col lg:min-h-0 lg:flex-1"
+              className="relative"
               onDragOver={handleDragOverMiei}
               onDragLeave={handleDragLeaveMiei}
               onDrop={handleDropMiei}
@@ -554,7 +624,6 @@ export default function Dashboard() {
                 loading={loadingMiei}
                 error={erroreMiei}
                 variante="compatto"
-                riempi
                 vuotoTitolo={
                   vistaMiei === "chiusi"
                     ? "Nessun ticket chiuso"
@@ -575,7 +644,7 @@ export default function Dashboard() {
                   setVistaMiei(vista);
                   setPaginaMiei(1);
                 }}
-                className="max-h-[70vh] lg:max-h-none"
+                className="max-h-[60vh] xl:max-h-[44vh]"
               />
               {ticketTrascinato && (
                 <div
@@ -593,19 +662,30 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <PannelloCalendarioDashboard className="h-[56vh] min-h-[400px] lg:col-span-6 lg:h-[50vh] lg:min-h-[430px]" />
-          <PannelloTask
-            className="h-[56vh] min-h-[400px] lg:col-span-6 lg:h-[50vh] lg:min-h-[430px]"
-            task={dashboard?.mie_task ?? []}
-            caricamento={caricamentoSintesi}
-            isAdmin={isAdmin}
-            operatori={operatori}
-            onModificata={aggiornaTask}
-          />
+            <TaskLavorareCard
+              task={taskAperte}
+              caricamento={caricamentoSintesi}
+              onModificata={aggiornaTask}
+              onDragTaskStart={handleDragTaskStart}
+              onDragTaskEnd={handleDragTaskEnd}
+              taskTrascinataId={taskTrascinata?.id ?? null}
+              className="max-h-[52vh] xl:max-h-[36vh]"
+            />
+          </div>
+
+          {/* Colonna destra: timer, email da verificare, eventi della settimana */}
+          <div className="flex min-w-0 flex-col gap-4 xl:col-span-4">
+            <TimerDashboardCard
+              taskTrascinata={taskTrascinata}
+              onDropTask={avviaTimerTask}
+            />
+            <EmailDaVerificareCard
+              refreshKey={refreshNonce}
+              className="max-h-[36vh]"
+            />
+            <EventiSettimanaCard refreshKey={refreshNonce} className="max-h-[40vh]" />
+          </div>
         </div>
       </main>
 
