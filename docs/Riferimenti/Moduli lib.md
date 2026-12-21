@@ -6,7 +6,7 @@ tags:
   - riferimento
   - moduli
 aggiornato: 2026-12-21
-commit: 10661bc
+commit: 53af484
 ---
 
 
@@ -14,7 +14,7 @@ commit: 10661bc
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (107). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (109). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -25,6 +25,7 @@ Moduli server/client di `lib/` (107). La descrizione e' il primo commento del fi
 | `lib/ai-provider.ts` | =========================================================================== Provider AI parametrico per l'esecuzione degli agenti.  Due backend con lo STESSO formato di risposta (OpenAI Chat Completions):   - "hermes"    → Hermes Agent (API server… |
 | `lib/allegati-client.ts` | — |
 | `lib/allegati-file.ts` | — |
+| `lib/allegati-inbox.ts` | Salva gli allegati di un'email parcheggiata in coda (Da verificare / Ignorate): il file va in uploads/, i metadati in allegati_inbox. Verranno spostati in allegati_messaggi quando la conversazione diventa un ticket. |
 | `lib/allegati.ts` | Tipi di allegato ammessi e regole di visualizzazione.  Il MIME NON si prende mai dal client: un file .html dichiarato "image/png" verrebbe servito come immagine, ma alcuni browser lo annusano comunque come HTML ed eseguono lo script. Qui il tipo si deriva… |
 | `lib/api-cache.ts` | =========================================================================== Cache delle risposte GET, in memoria di scheda.  Perche' esiste: ogni pagina fa la propria `fetch` in `useEffect`, e tornare su una pagina gia' visitata significa rifare il giro… |
 | `lib/arca-clienti.ts` | =========================================================================== Scrittura anagrafica cliente sulla API pubblica Arca.  La sync automatica fa Arca → app. Questo modulo fa il verso opposto, su richiesta esplicita dell'admin: un cliente presente… |
@@ -85,6 +86,7 @@ Moduli server/client di `lib/` (107). La descrizione e' il primo commento del fi
 | `lib/imap-worker.ts` | Timeout della POST al webhook. Il triage AI può essere lento, ma un'email non deve bloccare il poll per sempre: oltre questo limite l'UID resta da ritentare al ciclo successivo. Il resto della casella continua. |
 | `lib/import-calendario.ts` | =========================================================================== Import dei calendari esterni (sola lettura).  Tipi supportati:  - "ics": feed iCal lungo (snapshot completo);  - "google_service_account": Google Calendar API, con o senza… |
 | `lib/impostazioni.ts` | Store chiave/valore generico per la configurazione modificabile a runtime.  Non contiene SEGRETI: le credenziali Google stanno in variabili d'ambiente (il DB e' Turso, remoto e condiviso). Qui solo dati non sensibili. |
+| `lib/inbox-thread.ts` | Se per qualche motivo la riga non e' nel gruppo (es. storico), non perderla: la si aggiunge in coda. |
 | `lib/knowledge-links.ts` | — |
 | `lib/knowledge.ts` | — |
 | `lib/nav.ts` | =========================================================================== Navigazione ad AREE, non a singole pagine.  Prima la rail aveva una voce per ogni schermata (11 da admin): due icone Mail identiche, due "dashboard", due icone tempo e un overflow… |

@@ -18,9 +18,11 @@ import { trovaClienteDaEmail } from "@/lib/clienti-contatti";
 import {
   estraiRiferimenti,
   normalizzaMessageId,
+  risolviRadiceThread,
   risolviThread,
 } from "@/lib/threading";
 import { estensione, mimeDaNome, nomeOriginaleSicuro } from "@/lib/allegati";
+import { salvaAllegatiInbox } from "@/lib/allegati-inbox";
 import { registra } from "@/lib/registro";
 import { corpoTroppoGrande } from "@/lib/http-guard";
 import type { Priorita } from "@/lib/types";
@@ -152,6 +154,8 @@ async function salvaInbox(data: {
   ticketId: string | null;
   // Candidato unico ma ambiguo: la UI lo mostra come "ticket suggerito".
   ticketSuggeritoId?: string | null;
+  // Message-ID della radice del thread (default: il messaggio stesso).
+  threadRootId?: string | null;
   casellaId: string | null;
   // Valori ammessi dal CHECK storico della colonna.
   stato: "processata" | "errore" | "ignorata";
@@ -168,11 +172,11 @@ async function salvaInbox(data: {
     .prepare(
       `INSERT INTO email_inbox
          (id, message_id, from_email, from_nome, subject, body_preview, body_text, body_html,
-          ticket_id, ticket_suggerito_id, casella_id, stato, stato_triage, esito_ai, confidenza, motivo, in_reply_to, riferimenti,
+          ticket_id, ticket_suggerito_id, thread_root_id, casella_id, stato, stato_triage, esito_ai, confidenza, motivo, in_reply_to, riferimenti,
           correzione_umana, data_creazione)
        VALUES
          (@id, @message_id, @from_email, @from_nome, @subject, @body_preview, @body_text, @body_html,
-          @ticket_id, @ticket_suggerito_id, @casella_id, @stato, @stato_triage, @esito_ai, @confidenza, @motivo, @in_reply_to, @riferimenti,
+          @ticket_id, @ticket_suggerito_id, @thread_root_id, @casella_id, @stato, @stato_triage, @esito_ai, @confidenza, @motivo, @in_reply_to, @riferimenti,
           @correzione_umana, @data_creazione)
        ON CONFLICT (message_id) DO UPDATE SET
          from_email = excluded.from_email,
@@ -183,6 +187,7 @@ async function salvaInbox(data: {
          body_html = excluded.body_html,
          ticket_id = excluded.ticket_id,
          ticket_suggerito_id = excluded.ticket_suggerito_id,
+         thread_root_id = COALESCE(excluded.thread_root_id, email_inbox.thread_root_id),
          casella_id = excluded.casella_id,
          stato = excluded.stato,
          stato_triage = excluded.stato_triage,
@@ -204,6 +209,7 @@ async function salvaInbox(data: {
       body_html: data.bodyHtml,
       ticket_id: data.ticketId,
       ticket_suggerito_id: data.ticketSuggeritoId ?? null,
+      thread_root_id: data.threadRootId ?? data.messageId,
       casella_id: data.casellaId,
       stato: data.stato,
       stato_triage: data.statoTriage,
@@ -256,6 +262,12 @@ export async function POST(request: Request) {
     const riferimenti = email.references ?? null;
     const casellaId =
       typeof email.casellaId === "string" && email.casellaId ? email.casellaId : null;
+    const radiceThread = await risolviRadiceThread({
+      messageId: email.messageId,
+      inReplyTo,
+      riferimenti,
+    });
+    const threadRootId = radiceThread.rootMessageId;
 
     // -------------------------------------------------------------------
     // 0. Mittenti interni: non creano ticket.
@@ -319,6 +331,7 @@ export async function POST(request: Request) {
               : "Messaggio interno agganciato al ticket.",
             inReplyTo,
             riferimenti,
+            threadRootId,
             correzioneUmana: "interno",
           });
 
@@ -356,6 +369,7 @@ export async function POST(request: Request) {
         motivo: "Messaggio inviato da un indirizzo interno.",
         inReplyTo,
         riferimenti,
+        threadRootId,
         correzioneUmana: "interno",
       });
 
@@ -392,6 +406,7 @@ export async function POST(request: Request) {
         motivo: "Mittente nell'elenco da ignorare per la creazione dei ticket.",
         inReplyTo,
         riferimenti,
+        threadRootId,
         correzioneUmana: "ignorato",
       });
       await registra({
@@ -493,6 +508,7 @@ export async function POST(request: Request) {
           motivo: "Risposta agganciata a un ticket esistente.",
           inReplyTo,
           riferimenti,
+          threadRootId,
         });
 
         await registra({
@@ -521,9 +537,12 @@ export async function POST(request: Request) {
     const sembraRispostaAlThread =
       Boolean(inReplyTo) || estraiRiferimenti(riferimenti).length > 0;
     if (sembraRispostaAlThread) {
-      const motivo = threading.suggeritoTicketId
-        ? "Risposta a un thread non riconosciuto: c'e' un ticket suggerito."
-        : "Risposta a un thread non riconosciuto.";
+      const suggerito = threading.suggeritoTicketId ?? radiceThread.rootSuggeritoTicketId ?? null;
+      const motivo = suggerito
+        ? "Risposta in un thread non riconosciuto: c'e' un ticket suggerito."
+        : radiceThread.rootExists
+          ? "Risposta in un thread gia' in attesa di verifica."
+          : "Risposta in un thread non presente in archivio.";
 
       await salvaInbox({
         messageId: email.messageId,
@@ -534,7 +553,8 @@ export async function POST(request: Request) {
         bodyText: email.body || null,
         bodyHtml: email.bodyHtml ?? null,
         ticketId: null,
-        ticketSuggeritoId: threading.suggeritoTicketId,
+        ticketSuggeritoId: suggerito,
+        threadRootId,
         casellaId,
         stato: "processata",
         statoTriage: "da_verificare",
@@ -544,12 +564,19 @@ export async function POST(request: Request) {
         inReplyTo,
         riferimenti,
       });
+      // Gli allegati delle email in attesa non devono andare persi: restano
+      // in uploads/allegati_inbox finche' la conversazione non diventa ticket.
+      await salvaAllegatiInbox(email.attachments, email.messageId);
 
-      await createNotification({
-        titolo: "Email da verificare",
-        messaggio: `${email.subject} — ${email.from}`,
-        tipo: "triage",
-      });
+      // Una sola notifica per thread: le risposte successive aggiornano il
+      // gruppo in coda senza moltiplicare gli avvisi.
+      if (!radiceThread.rootExists || radiceThread.rootStatoTriage !== "da_verificare") {
+        await createNotification({
+          titolo: "Email da verificare",
+          messaggio: `${email.subject} — ${email.from}`,
+          tipo: "triage",
+        });
+      }
 
       await registra({
         origine: "sistema",
@@ -560,14 +587,15 @@ export async function POST(request: Request) {
           from: email.from,
           subject: email.subject,
           motivo_threading: threading.motivo,
-          suggerito: threading.suggeritoTicketId,
+          suggerito,
+          thread_root_id: threadRootId,
         },
       });
 
       return NextResponse.json({
         ok: true,
         skipped: "da_verificare",
-        suggerito: threading.suggeritoTicketId,
+        suggerito,
       });
     }
 
@@ -634,6 +662,7 @@ export async function POST(request: Request) {
       motivo: regola?.motivo ?? classification.motivo,
       inReplyTo,
       riferimenti,
+      threadRootId,
     };
 
     if (decisione === "ignorata") {
@@ -662,6 +691,7 @@ export async function POST(request: Request) {
         statoTriage: "da_verificare",
         esitoAi: classification.esito,
       });
+      await salvaAllegatiInbox(email.attachments, email.messageId);
       await createNotification({
         titolo: "Email da verificare",
         messaggio: `${email.subject} — ${email.from}`,

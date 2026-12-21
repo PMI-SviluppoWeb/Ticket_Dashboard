@@ -354,7 +354,7 @@ export async function caricaDashboard(
     // per un operatore solo quelle delle caselle a lui assegnate (stessa
     // regola di /api/inbox). La strip della dashboard la usa per il bottone.
     {
-      sql: `SELECT COUNT(*) AS n
+      sql: `SELECT COUNT(DISTINCT COALESCE(i.thread_root_id, i.message_id)) AS n
             FROM email_inbox i
             WHERE i.stato_triage = 'da_verificare'
               AND (

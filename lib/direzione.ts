@@ -253,7 +253,8 @@ export async function caricaDirezione(
       },
       // 8 — Email in attesa di decisione umana.
       {
-        sql: `SELECT COUNT(*) AS n FROM email_inbox
+        sql: `SELECT COUNT(DISTINCT COALESCE(thread_root_id, message_id)) AS n
+              FROM email_inbox
               WHERE stato_triage = 'da_verificare'`,
         params: {},
       },

@@ -52,6 +52,7 @@ agenti AI.
 
 - [[Flussi/Email a ticket|Email a ticket]] — worker → webhook → triage → ticket
 - [[Flussi/Conversazione ticket|Conversazione ticket]] — layout due colonne, timeline stile WhatsApp, pulizia del corpo email
+- [[Flussi/Email in attesa e thread|Email in attesa e thread]] — risposte raggruppate, allegati e azioni sull'intero thread
 - [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]] — aggiornamenti ticket, menzioni, messaggi interni
 - [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] — email automatiche + pagina pubblica `/traccia/<token>`
 - [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] — sollecito all'operatore per ticket vicini/oltre SLA
@@ -65,6 +66,7 @@ agenti AI.
 ## Integrazioni
 
 - [[Integrazioni/Arca - Rapportini|Arca - Rapportini]] — creazione documento V05 con CreateDocEng
+- [[Integrazioni/Centralino e numero chiamante|Centralino e numero chiamante]] — MCP Ticket, Retell e `telefono_chiamante`
 - [[Integrazioni/Calendari esterni (ICS)|Calendari esterni (ICS)]] — feed iCal provider-agnostico
 - [[Integrazioni/Google Calendar API (import)|Google Calendar API (import)]] — service account / domain-wide delegation
 
@@ -85,6 +87,7 @@ agenti AI.
 - [[Operatività/Monitoraggio e health|Monitoraggio e health]] — `/api/health`, battito worker, Uptime Kuma
 - [[Operatività/App desktop (Electron)|App desktop (Electron)]] — client Windows 10/11
 - [[Operatività/Troubleshooting|Troubleshooting]] — problemi ricorrenti
+- [[Operatività/Disco pieno e deploy bloccato|Disco pieno e deploy bloccato]] — runner Proxmox, prune Docker e rilancio deploy
 
 ## Documenti storici
 

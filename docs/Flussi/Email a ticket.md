@@ -5,7 +5,7 @@ aliases:
   - Triage email
 tags:
   - flusso
-verificato_al_commit: 10661bc
+verificato_al_commit: 53af484
 created: 2026-11-25
 ---
 
@@ -77,6 +77,10 @@ testo nuovo: `lib/email-body.ts` rimuove citazioni, intestazioni di risposta e
 blocchi di inoltro. Per le email in uscita il testo scritto dall'operatore è in
 `email_log.corpo_testo`; i template hanno il marker `data-email-body`. Dettagli
 in [[Flussi/Conversazione ticket|Conversazione ticket]].
+
+Le risposte non riconosciute vengono raggruppate per thread (`email_inbox.thread_root_id`),
+con allegati conservati in `allegati_inbox` e decisione umana unica sulla
+conversazione: vedi [[Flussi/Email in attesa e thread|Email in attesa e thread]].
 
 ## Azioni umane in inbox
 

@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 88b62da
+verificato_al_commit: 53af484
 created: 2026-11-25
 ---
 
@@ -36,7 +36,8 @@ legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
 | `/api/hooks/email` | POST (webhook worker) |
 | `/api/inbox` | GET lista |
 | `/api/inbox/[id]` | GET dettaglio |
-| `/api/inbox/[id]/azione` | POST `crea_ticket`, `aggancia`, `ignora`, `recupera` |
+| `/api/inbox/[id]/azione` | POST `crea_ticket`, `aggancia`, `ignora`, `recupera` (sull'intero thread) |
+| `/api/inbox/allegati/[id]` | GET download allegato di un'email in coda |
 | `/api/caselle` + `[id]` | CRUD caselle (admin) |
 | `/api/caselle/[id]/test`, `/poll`, `/accessi` | admin |
 | `/api/caselle/visibili`, `/scopri` | visibili: tutti; scopri: admin |
@@ -52,13 +53,17 @@ legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
 - `lib/caselle.ts` — CRUD caselle, credenziali cifrate, visibilità.
 - `lib/email-classifier.ts` — regole deterministiche + triage AI + fallback.
 - `lib/threading.ts`, `lib/email-headers.ts` — aggancio risposte (header,
-  catena del thread, token, fallback oggetto).
+  catena del thread, token, fallback oggetto) e calcolo di `thread_root_id`.
+- `lib/inbox-thread.ts`, `lib/allegati-inbox.ts` — thread in coda "Da
+  verificare", dettaglio conversazione, suggerimento ticket e allegati in
+  attesa. Dettagli in [[Flussi/Email in attesa e thread|Email in attesa e thread]].
 - I messaggi creati da email salvano `messages.email_message_id`: la
   conversazione del ticket usa il join su `email_inbox` per mostrare oggetto,
   mittente, data reale e allegati.
 - `lib/email-interni*.ts` — mittenti interni.
 - Tabelle: `email_inbox`, `caselle_email`, `caselle_operatori`, `tickets`,
-  `messages`, `allegati_messaggi`, `email_log`, `impostazioni`.
+  `messages`, `allegati_messaggi`, `allegati_inbox`, `email_log`,
+  `impostazioni`.
 
 ## Da quale indirizzo partono le email al cliente
 
@@ -155,8 +160,10 @@ rimuove `UNREAD`.
    la catena del thread, poi il token `[TICK-xxxx]` se il mittente è del ticket;
    infine il fallback per oggetto normalizzato, solo se il candidato è unico.
 5. Una risposta con thread non riconosciuto **non** crea un ticket nuovo e non
-   passa dall'AI: va in "Da verificare" con `ticket_suggerito_id`, che la UI
-   propone per l'aggancio in un click.
+   passa dall'AI: va in "Da verificare" agganciata a `thread_root_id` (con
+   `ticket_suggerito_id` ereditato dalla radice se presente). La coda mostra un
+   thread unico con conteggio messaggi e gli allegati sono in `allegati_inbox`
+   fino alla decisione umana. Dettagli in [[Flussi/Email in attesa e thread|Email in attesa e thread]].
 6. Risposta su ticket esistente: aggiorna l'ultima attività (`touchTicket`) e
    crea una notifica in-app per l'assegnatario (o per gli admin se non
    assegnato). Una risposta su ticket chiuso/risolto lo riapre a `IN_CORSO` con
@@ -173,10 +180,10 @@ rimuove `UNREAD`.
 
 | Azione | Effetto |
 | --- | --- |
-| `crea_ticket` | crea ticket canale email, priorità MEDIA, note con esito AI |
-| `aggancia` | aggiunge il messaggio a un ticket (id o `TICK-…`) e riapre se chiuso |
-| `ignora` | stato `ignorata`, triage `ignora`, correzione umana |
-| `recupera` | riporta a `da_verificare` |
+| `crea_ticket` | crea ticket canale email dall'intero thread, priorità MEDIA, note con esito AI, allegati spostati in `allegati_messaggi` |
+| `aggancia` | aggiunge tutti i messaggi del thread al ticket scelto (id o `TICK-…`), sposta gli allegati e riapre se chiuso |
+| `ignora` | ignora tutte le email non collegate del thread, correzione umana |
+| `recupera` | riporta a `da_verificare` le email ignorate del thread |
 
 ### Caselle
 
@@ -217,10 +224,10 @@ stessa impostazione, in modo idempotente.
 >   decisione**: l'esito AI vale sempre.
 > - Esistono due colonne di stato: `email_inbox.stato` (vincolo storico) e
 >   `stato_triage` (usato dalla UI con fallback).
-> - Gli allegati email sono salvati in `allegati_messaggi` e si scaricano dal
->   ticket (`/api/tickets/[id]/allegati-email/[allegatoId]`). Le email ferme in
->   "Da verificare" non hanno ancora gli allegati su disco: vengono salvati
->   quando la mail viene agganciata/creata come ticket. Il volume `uploads/`
+> - Gli allegati email sono salvati in `allegati_inbox` finché l'email è in coda
+>   (scaricabili da `/api/inbox/allegati/[id]`) e vengono spostati in
+>   `allegati_messaggi` quando si crea/aggancia il ticket. Dal ticket si scaricano
+>   da `/api/tickets/[id]/allegati-email/[allegatoId]`. Il volume `uploads/`
 >   deve essere scrivibile dall'utente `app` (uid 100, gid 101) del container,
 >   altrimenti il salvataggio fallisce con `EACCES` (gestito dal workflow di
 >   deploy).

@@ -75,6 +75,9 @@ export interface Ticket {
   cliente: string;
   contatto: string;
   telefono: string | null;
+  // Numero da cui il cliente ha chiamato il centralino (null se non e' una
+  // chiamata o se il centralino non l'ha trasmesso).
+  telefono_chiamante?: string | null;
   email: string | null;
   modulo_software: string;
   sommario_problema: string;
@@ -113,6 +116,7 @@ export interface TicketRow {
   cliente: string;
   contatto: string;
   telefono: string | null;
+  telefono_chiamante?: string | null;
   email: string | null;
   modulo_software: string;
   sommario_problema: string;
@@ -144,6 +148,7 @@ export interface TicketInput {
   cliente: string;
   contatto: string;
   telefono?: string | null;
+  telefono_chiamante?: string | null;
   email: string;
   modulo_software: string;
   sommario_problema: string;

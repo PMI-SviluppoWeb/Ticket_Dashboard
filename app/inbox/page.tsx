@@ -17,6 +17,8 @@ interface InboxRiga {
   body_preview: string | null;
   ticket_id: string | null;
   ticket_suggerito_id: string | null;
+  thread_root_id?: string | null;
+  thread_count?: number;
   numero_ticket: string | null;
   numero_ticket_suggerito: string | null;
   casella_id: string | null;
@@ -256,7 +258,7 @@ export default function InboxPage() {
               caselle.length === 0 ? "ml-auto" : ""
             }`}
           >
-            {righe.length} email
+            {righe.length} {tab === "da_verificare" ? "conversazioni" : "email"}
           </span>
         </div>
 
@@ -317,6 +319,14 @@ export default function InboxPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
+                      {(r.thread_count ?? 1) > 1 && (
+                        <span
+                          className="rounded-full border border-stato-info-bordo bg-stato-info-bg px-2 py-0.5 text-[10px] font-semibold text-stato-info-testo"
+                          title="Messaggi nella conversazione"
+                        >
+                          {r.thread_count} messaggi
+                        </span>
+                      )}
                       {r.casella_etichetta && (
                         <span
                           className="hidden max-w-[160px] truncate rounded border border-crema-contorno bg-crema-scuro px-1.5 py-0.5 text-[10px] font-medium text-caldo-testo sm:inline"
@@ -332,6 +342,12 @@ export default function InboxPage() {
                     </div>
                   </div>
 
+                  {(r.thread_count ?? 1) > 1 && (
+                    <p className="mt-1 text-[11px] font-medium text-stato-info-testo">
+                      Conversazione con {r.thread_count} messaggi: crea o aggancia il ticket
+                      una volta sola.
+                    </p>
+                  )}
                   {r.body_preview && (
                     <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-caldo-testo">{r.body_preview}</p>
                   )}

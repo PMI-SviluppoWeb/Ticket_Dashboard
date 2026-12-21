@@ -33,6 +33,7 @@ import {
   SendIcon,
   SparklesIcon,
   UserIcon,
+  HeadsetIcon,
 } from "@/components/icons";
 import TimerBersaglio from "@/components/TimerBersaglio";
 import CollegaAnagraficaModal from "@/components/ticket/CollegaAnagraficaModal";
@@ -93,6 +94,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [saved, setSaved] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
+  const [numeroChiamanteCopiato, setNumeroChiamanteCopiato] = useState(false);
 
   const [note, setNote] = useState("");
   const [selectedOperatore, setSelectedOperatore] = useState("");
@@ -830,6 +832,11 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
 
   const isClosed = ticket.stato === "CHIUSO";
   const emailInviabile = emailInvocabile(ticket.email);
+  // Il numero del centralino ha una colonna propria; per i ticket creati
+  // prima della colonna si usa il telefono solo se il canale e' "telefono".
+  const telefonoChiamante =
+    ticket.telefono_chiamante ??
+    (ticket.canale === "telefono" ? ticket.telefono : null);
   const statoArcaCliente: "carica" | "collegato" | "locale" | "non_collegato" =
     schedaStato === "carica"
       ? "carica"
@@ -968,6 +975,37 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   </button>
                 </div>
                 <dl className="mt-3 space-y-1.5 text-xs">
+                  {telefonoChiamante && (
+                    <div className="flex items-center justify-between gap-2 rounded-control border border-stato-info-bordo bg-stato-info-bg/60 px-3 py-2">
+                      <div className="min-w-0">
+                        <dt className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-stato-info-testo">
+                          <HeadsetIcon className="h-3 w-3" />
+                          Chiamata dal centralino
+                        </dt>
+                        <dd className="mt-0.5">
+                          <a
+                            href={`tel:${telefonoChiamante}`}
+                            className="tabular break-all font-mono text-sm font-semibold text-inchiostro underline-offset-2 hover:underline"
+                            title="Chiama questo numero"
+                          >
+                            {telefonoChiamante}
+                          </a>
+                        </dd>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(telefonoChiamante).then(() => {
+                            setNumeroChiamanteCopiato(true);
+                            window.setTimeout(() => setNumeroChiamanteCopiato(false), 1600);
+                          });
+                        }}
+                        className="shrink-0 cursor-pointer rounded-full border border-stato-info-bordo bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-stato-info-testo transition-colors duration-200 hover:bg-white"
+                      >
+                        {numeroChiamanteCopiato ? "Copiato" : "Copia"}
+                      </button>
+                    </div>
+                  )}
                   <div className="flex gap-2">
                     <dt className="w-20 shrink-0 text-caldo-testo">Cliente</dt>
                     <dd className="min-w-0 break-words font-semibold text-inchiostro">

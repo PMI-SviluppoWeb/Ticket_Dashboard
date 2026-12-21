@@ -155,6 +155,11 @@ Test dopo il deploy:
 - email di test → ticket in `/inbox`;
 - allegato → file in `uploads/`.
 
+> [!warning] Disco pieno sul runner Proxmox
+> Se il job fallisce in "Verifiche statiche" con `No space left on device`,
+> l'immagine non viene ricostruita e la produzione resta sul codice vecchio:
+> vedi [[Operatività/Disco pieno e deploy bloccato|Disco pieno e deploy bloccato]].
+
 ## Aggiornare
 
 1. Push su `main` (la CI fa backup + check + deploy), oppure sul server:

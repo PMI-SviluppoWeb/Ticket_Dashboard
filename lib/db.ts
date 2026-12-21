@@ -2,6 +2,7 @@ import { type InArgs, type Client } from "@libsql/client";
 import "server-only";
 import { getTursoClient } from "./turso-client";
 import { dataOraMs } from "./tempo";
+import { calcolaRadiciThread } from "./email-headers";
 
 // Client condiviso con l'IMAP worker: la creazione vive in lib/turso-client.ts
 // (senza "server-only"), qui resta solo l'inoltro.
@@ -30,6 +31,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   cliente              TEXT NOT NULL,
   contatto             TEXT NOT NULL,
   telefono             TEXT,
+  telefono_chiamante   TEXT,
   email                TEXT,
   modulo_software      TEXT NOT NULL,
   sommario_problema    TEXT NOT NULL,
@@ -253,6 +255,9 @@ CREATE TABLE IF NOT EXISTS email_inbox (
   body_preview   TEXT,
   body_html      TEXT,
   ticket_id      TEXT,
+  -- Message-ID della prima email del thread (radice), anche se non ha ancora
+  -- un ticket: raggruppa le risposte in coda "Da verificare".
+  thread_root_id TEXT,
   -- Casella che ha ricevuto il messaggio (FK soft: la casella può essere
   -- eliminata, la colonna resta come storico). Serve a rispondere con lo
   -- stesso account che ha ricevuto la mail.
@@ -265,6 +270,21 @@ CREATE TABLE IF NOT EXISTS email_inbox (
 CREATE INDEX IF NOT EXISTS idx_email_inbox_message_id ON email_inbox (message_id);
 CREATE INDEX IF NOT EXISTS idx_email_inbox_ticket     ON email_inbox (ticket_id);
 CREATE INDEX IF NOT EXISTS idx_email_inbox_stato      ON email_inbox (stato);
+
+-- Allegati delle email in coda (Da verificare / Ignorate): il file vive in
+-- uploads/ e viene collegato a allegati_messaggi quando si crea/aggancia il
+-- ticket. Senza questa tabella gli allegati andrebbero persi.
+CREATE TABLE IF NOT EXISTS allegati_inbox (
+  id             TEXT PRIMARY KEY,
+  message_id     TEXT NOT NULL,
+  nome_file      TEXT NOT NULL,
+  nome_originale TEXT NOT NULL,
+  dimensione     INTEGER NOT NULL,
+  tipo_mime      TEXT NOT NULL,
+  data_creazione TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_allegati_inbox_message ON allegati_inbox (message_id);
 -- NOTA: l'indice su casella_id NON sta qui: su un DB esistente la colonna
 -- casella_id non esiste ancora a questo punto (CREATE TABLE IF NOT EXISTS e'
 -- un no-op) e l'indice fallirebbe, bloccando executeMultiple prima della
@@ -957,6 +977,9 @@ async function initSchema(): Promise<void> {
     // scritte in parallelo finche' la migrazione non e' consolidata).
     "ALTER TABLE tickets ADD COLUMN operatore_id TEXT",
     "ALTER TABLE tickets ADD COLUMN cliente_id TEXT",
+    // Numero da cui il cliente ha chiamato il centralino: distinto dal
+    // telefono del referente/cliente (tickets.telefono).
+    "ALTER TABLE tickets ADD COLUMN telefono_chiamante TEXT",
     "ALTER TABLE tickets ADD COLUMN creato_il TEXT",
     "ALTER TABLE tickets ADD COLUMN aggiornato_il TEXT",
     "ALTER TABLE tickets ADD COLUMN chiuso_il TEXT",
@@ -983,6 +1006,8 @@ async function initSchema(): Promise<void> {
     // Corpo testuale completo: serve a creare/agganciare il ticket dalla coda
     // "Da verificare" senza riprocessare l'email.
     "ALTER TABLE email_inbox ADD COLUMN body_text TEXT",
+    // Radice del thread per raggruppare le risposte in "Da verificare".
+    "ALTER TABLE email_inbox ADD COLUMN thread_root_id TEXT",
     // Esito FINALE del triage: ticket | da_verificare | ignora.
     // La colonna storica `stato` continua a usare i valori ammessi dal suo
     // CHECK (processata/errore/ignorata): il nuovo stato vive qui, senza
@@ -1059,6 +1084,7 @@ async function initSchema(): Promise<void> {
     // per la vecchia `stato`: senza indice era una scansione a ogni apertura
     // della dashboard e a ogni poll del pannello.
     "CREATE INDEX IF NOT EXISTS idx_email_inbox_triage ON email_inbox (stato_triage, data_creazione DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_email_inbox_thread ON email_inbox (thread_root_id)",
     // Threading delle risposte: lookup per In-Reply-To e per Message-ID inviato.
     "CREATE INDEX IF NOT EXISTS idx_email_inbox_in_reply_to ON email_inbox (in_reply_to)",
     "CREATE INDEX IF NOT EXISTS idx_email_log_message_id ON email_log (message_id)",
@@ -1257,6 +1283,13 @@ async function initSchema(): Promise<void> {
   // di manutenzione, quindi gira una volta sola (il gate di versione sopra).
   await migraIdempotenzaPerChiave(client);
 
+  // v6: radice dei thread in email_inbox per raggruppare le risposte in coda.
+  try {
+    await backfillThreadInbox(client);
+  } catch (err) {
+    console.error("Backfill thread email_inbox non applicato:", err);
+  }
+
   // Solo se tutte le migrazioni sono andate a termine si registra la versione:
   // in caso di errore il prossimo avvio le ritenta.
   try {
@@ -1280,7 +1313,45 @@ async function initSchema(): Promise<void> {
 // v4: default modello agenti DeepSeek; i vecchi gpt-4o-mini vengono migrati.
 // v5: multi-tenant per credenziale. Backfill di tickets.created_by_key_id e
 //     riformattazione delle chiavi di idempotenza a "<chiave_api_id>:<key>".
-const SCHEMA_VERSION = 5;
+// v6: thread_root_id su email_inbox per raggruppare le risposte in coda.
+const SCHEMA_VERSION = 6;
+
+// Calcola thread_root_id per tutte le email gia' presenti. Gira una volta per
+// database; per le righe nuove lo scrive direttamente il webhook.
+async function backfillThreadInbox(client: Client): Promise<void> {
+  const { rows } = await client.execute(
+    `SELECT message_id, in_reply_to, riferimenti, data_creazione, thread_root_id
+     FROM email_inbox`
+  );
+  const righe = rows.map((r) => ({
+    message_id: String(r.message_id ?? ""),
+    in_reply_to: r.in_reply_to != null ? String(r.in_reply_to) : null,
+    riferimenti: r.riferimenti != null ? String(r.riferimenti) : null,
+    data_creazione: r.data_creazione != null ? String(r.data_creazione) : null,
+    thread_root_id: r.thread_root_id != null ? String(r.thread_root_id) : null,
+  })).filter((r) => r.message_id);
+  if (righe.length === 0) return;
+
+  // Si ricalcolano tutte le radici (non solo quelle nulle) per assorbire
+  // eventuali gruppi creati prima della colonna.
+  const senzaRadice = righe.map((r) => ({ ...r, thread_root_id: null }));
+  const radici = calcolaRadiciThread(senzaRadice);
+  const updates = righe
+    .map((r) => ({
+      sql: `UPDATE email_inbox SET thread_root_id = ? WHERE message_id = ?`,
+      args: [radici.get(r.message_id) ?? r.message_id, r.message_id],
+    }))
+    .filter((_, i) => {
+      const r = righe[i];
+      const nuova = radici.get(r.message_id) ?? r.message_id;
+      return r.thread_root_id !== nuova;
+    });
+
+  for (let i = 0; i < updates.length; i += 200) {
+    await client.batch(updates.slice(i, i + 200), "write");
+  }
+  console.log(`[db] Backfill v6: ${updates.length} thread aggiornati su ${righe.length} email.`);
+}
 
 // Chiavi di idempotenza scritte prima della v5: "<key>" senza prefisso di
 // chiave. Sono tutte attribuibili al bot unico che ha prodotto la risposta,

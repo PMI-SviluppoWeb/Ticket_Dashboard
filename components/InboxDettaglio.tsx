@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LoaderIcon, XIcon } from "@/components/icons";
+import { LoaderIcon, PaperclipIcon, XIcon } from "@/components/icons";
 
 export type AzioneInbox = "crea_ticket" | "aggancia" | "ignora" | "recupera";
 
@@ -16,6 +16,8 @@ export interface RigaInboxDettaglio {
   body_preview: string | null;
   ticket_id: string | null;
   ticket_suggerito_id: string | null;
+  thread_root_id?: string | null;
+  thread_count?: number;
   numero_ticket: string | null;
   numero_ticket_suggerito: string | null;
   stato: string;
@@ -25,6 +27,33 @@ export interface RigaInboxDettaglio {
   motivo: string | null;
   correzione_umana: string | null;
   data_creazione: string;
+}
+
+export interface MessaggioThreadInbox {
+  id: string;
+  message_id: string;
+  from_email: string;
+  from_nome: string | null;
+  subject: string;
+  body_text: string;
+  body_preview: string | null;
+  data_creazione: string;
+  e_risposta: boolean;
+  allegati: Array<{
+    id: string;
+    nome_originale: string;
+    dimensione: number;
+    tipo_mime: string;
+  }>;
+}
+
+export interface TicketSuggeritoInbox {
+  id: string;
+  numero: string;
+  sommario_problema: string;
+  stato: string;
+  data_aggiornamento: string;
+  origine: "email" | "cliente";
 }
 
 export interface DettaglioInbox extends RigaInboxDettaglio {
@@ -37,6 +66,10 @@ export interface DettaglioInbox extends RigaInboxDettaglio {
   in_reply_to: string | null;
   riferimenti: string | null;
   corretto_da: string | null;
+  thread_root_id?: string | null;
+  thread_count?: number;
+  thread?: MessaggioThreadInbox[];
+  ticket_suggeriti?: TicketSuggeritoInbox[];
 }
 
 interface Props {
@@ -182,16 +215,88 @@ export default function InboxDettaglio({
             {dettaglio?.numero_ticket && (
               <Info label="Ticket collegato" value={dettaglio.numero_ticket} />
             )}
+            {(dettaglio?.thread?.length ?? riga.thread_count ?? 1) > 1 && (
+              <Info
+                label="Thread"
+                value={`${dettaglio?.thread?.length ?? riga.thread_count} messaggi`}
+              />
+            )}
           </div>
 
           <div className="mt-4 rounded-control border border-crema-contorno bg-crema-scuro/40 p-4">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-caldo-testo">
-              Messaggio
+            <p className="mb-2 flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-caldo-testo">
+              <span>
+                {(dettaglio?.thread?.length ?? riga.thread_count ?? 1) > 1
+                  ? `Conversazione (${dettaglio?.thread?.length ?? riga.thread_count} messaggi)`
+                  : "Messaggio"}
+              </span>
+              {riga.thread_root_id && (
+                <span className="rounded-full bg-white/70 px-2 py-0.5 font-medium normal-case tracking-normal text-caldo-testo">
+                  Thread
+                </span>
+              )}
             </p>
             {caricando ? (
               <div className="flex items-center gap-2 py-4 text-xs text-caldo-testo">
                 <LoaderIcon className="h-4 w-4 animate-spin" />
                 Caricamento del messaggio completo...
+              </div>
+            ) : dettaglio?.thread && dettaglio.thread.length > 0 ? (
+              <div className="space-y-3">
+                {dettaglio.thread.map((m, idx) => {
+                  const ultimo = idx === dettaglio.thread!.length - 1;
+                  return (
+                    <div
+                      key={m.id}
+                      className={`rounded-control border p-3 ${
+                        ultimo
+                          ? "border-stato-info-bordo bg-white"
+                          : "border-crema-contorno bg-white/55"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                        <p className="text-xs font-semibold text-inchiostro">
+                          {m.from_nome || m.from_email}
+                        </p>
+                        {m.from_nome && m.from_nome !== m.from_email && (
+                          <span className="text-[11px] text-caldo-testo">&lt;{m.from_email}&gt;</span>
+                        )}
+                        {m.e_risposta && (
+                          <span className="rounded-full border border-crema-contorno bg-crema-scuro px-1.5 py-0.5 text-[9px] font-semibold uppercase text-caldo-testo">
+                            Risposta
+                          </span>
+                        )}
+                        <span className="tabular ml-auto text-[10px] text-caldo-testo">
+                          {quando(m.data_creazione)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] font-medium text-caldo-testo">{m.subject}</p>
+                      <div className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-inchiostro">
+                        {m.body_text || "(nessun corpo testuale)"}
+                      </div>
+                      {m.allegati.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-t border-crema-bordo pt-2">
+                          {m.allegati.map((a) => (
+                            <li key={a.id}>
+                              <a
+                                href={`/api/inbox/allegati/${a.id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stato-info-testo underline-offset-2 hover:underline"
+                              >
+                                <PaperclipIcon className="h-3 w-3" />
+                                {a.nome_originale}
+                                <span className="text-caldo-testo">
+                                  {Math.max(1, Math.round(a.dimensione / 1024))} KB
+                                </span>
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : dettaglio ? (
               <div className="whitespace-pre-wrap break-words text-sm leading-relaxed text-inchiostro">
@@ -208,6 +313,37 @@ export default function InboxDettaglio({
               </p>
             )}
           </div>
+
+          {dettaglio?.ticket_suggeriti && dettaglio.ticket_suggeriti.length > 0 && (
+            <div className="mt-4 rounded-control border border-stato-attesa-bordo bg-stato-attesa-bg/50 p-3">
+              <p className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-stato-attesa-testo">
+                Ticket recenti di questo mittente / cliente
+              </p>
+              <ul className="space-y-2">
+                {dettaglio.ticket_suggeriti.map((t) => (
+                  <li
+                    key={t.id}
+                    className="flex flex-wrap items-center gap-2 rounded-control border border-white/70 bg-white/80 px-2.5 py-2"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-semibold text-inchiostro">
+                        {t.numero} <span className="font-normal text-caldo-testo">· {t.stato}</span>
+                      </p>
+                      <p className="truncate text-[11px] text-caldo-testo">{t.sommario_problema}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void esegui("aggancia", t.id)}
+                      className="cursor-pointer rounded-control bg-inchiostro px-2.5 py-1 text-[11px] font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      Aggancia qui
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {dettaglio && (
             <details className="mt-4 rounded-control border border-crema-contorno p-3 text-xs text-caldo-testo">
@@ -271,7 +407,9 @@ export default function InboxDettaglio({
                   onClick={() => void esegui("crea_ticket")}
                   className="cursor-pointer rounded-control bg-inchiostro px-2.5 py-1.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  Crea ticket
+                  {(dettaglio?.thread?.length ?? riga.thread_count ?? 1) > 1
+                    ? "Crea ticket dalla conversazione"
+                    : "Crea ticket"}
                 </button>
                 <button
                   type="button"

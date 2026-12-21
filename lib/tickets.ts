@@ -28,7 +28,7 @@ export const STATI: StatoTicket[] = ["NUOVO", "IN_CORSO", "RISOLTO", "CHIUSO"];
 export const PRIORITA: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
 
 const ROW_FIELDS = `
-  id, numero, cliente, contatto, telefono, email, modulo_software, sommario_problema,
+  id, numero, cliente, contatto, telefono, telefono_chiamante, email, modulo_software, sommario_problema,
   descrizione_dettagliata, priorita, stato, note, operatore,
   data_creazione, data_aggiornamento, data_chiusura,
   data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
@@ -40,7 +40,7 @@ const ROW_FIELDS = `
 // trasportarli costa quanto il resto della riga moltiplicato. Il dettaglio usa
 // ROW_FIELDS.
 const ROW_FIELDS_LIST = `
-  id, numero, cliente, contatto, telefono, email, modulo_software, sommario_problema,
+  id, numero, cliente, contatto, telefono, telefono_chiamante, email, modulo_software, sommario_problema,
   priorita, stato, operatore,
   data_creazione, data_aggiornamento, data_chiusura,
   data_inizio_lavoro, tempo_stimato_minuti, tempo_effettivo_minuti,
@@ -101,7 +101,7 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
     },
     {
       sql: `INSERT INTO tickets (
-              id, numero, cliente, contatto, telefono, email, modulo_software, sommario_problema,
+              id, numero, cliente, contatto, telefono, telefono_chiamante, email, modulo_software, sommario_problema,
               descrizione_dettagliata, priorita, stato, note, operatore,
               data_creazione, data_aggiornamento, data_chiusura,
               canale, operatore_id, cliente_id, creato_il, aggiornato_il, chiuso_il, preso_in_carico_il,
@@ -110,7 +110,7 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
               @id,
               COALESCE(@numero, 'TICK-' || printf('%06d', COALESCE(
                 (SELECT CAST(valore AS INTEGER) FROM impostazioni WHERE chiave = 'contatore_ticket'), 0))),
-              @cliente, @contatto, @telefono, @email, @modulo_software, @sommario_problema,
+              @cliente, @contatto, @telefono, @telefono_chiamante, @email, @modulo_software, @sommario_problema,
               @descrizione_dettagliata, @priorita, 'NUOVO', @note, NULL,
               @data_creazione, @data_aggiornamento, NULL,
               @canale, @operatore_id, @cliente_id, @creato_il, @creato_il, NULL, NULL,
@@ -122,6 +122,7 @@ export async function createTicket(input: TicketInput): Promise<TicketRow> {
         cliente: input.cliente,
         contatto: input.contatto,
         telefono: input.telefono ?? null,
+        telefono_chiamante: input.telefono_chiamante ?? null,
         email: input.email ?? null,
         modulo_software: input.modulo_software,
         sommario_problema: input.sommario_problema,

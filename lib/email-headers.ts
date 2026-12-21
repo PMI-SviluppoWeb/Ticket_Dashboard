@@ -65,3 +65,57 @@ export function decidiCandidatoOggetto(candidati: string[]): {
   }
   return { ticketId: null, suggeritoTicketId: null };
 }
+
+export interface RigaRadiceThread {
+  message_id: string;
+  in_reply_to?: string | null;
+  riferimenti?: string | null;
+  data_creazione?: string | null;
+  // Se gia' calcolata, si considera quella (utile ai chiamanti che leggono
+  // solo una parte del thread). Il backfill la ricalcola sulle righe nuove.
+  thread_root_id?: string | null;
+}
+
+// Calcola per ogni message_id il message_id della radice del thread, seguendo
+// In-Reply-To/References tra le sole righe disponibili. Usata dal webhook e
+// dal backfill di email_inbox: non tocca il DB.
+export function calcolaRadiciThread(righe: RigaRadiceThread[]): Map<string, string> {
+  const perId = new Map<string, RigaRadiceThread>();
+  for (const riga of righe) perId.set(riga.message_id, riga);
+
+  const radici = new Map<string, string>();
+  const inCorso = new Set<string>();
+
+  function risolvi(id: string): string {
+    const gia = radici.get(id);
+    if (gia) return gia;
+    const riga = perId.get(id);
+    if (!riga) return id;
+    if (riga.thread_root_id) {
+      radici.set(id, riga.thread_root_id);
+      return riga.thread_root_id;
+    }
+    if (inCorso.has(id)) return id;
+    inCorso.add(id);
+
+    const riferimenti = estraiRiferimenti(riga.in_reply_to, riga.riferimenti)
+      .filter((rif) => rif !== id && perId.has(rif));
+    let radice = id;
+    if (riferimenti.length > 0) {
+      const candidate = riferimenti.map((rif) => risolvi(rif));
+      candidate.sort((a, b) => {
+        const da = String(perId.get(a)?.data_creazione ?? "");
+        const db = String(perId.get(b)?.data_creazione ?? "");
+        return da.localeCompare(db);
+      });
+      radice = candidate[0] ?? id;
+    }
+
+    inCorso.delete(id);
+    radici.set(id, radice);
+    return radice;
+  }
+
+  for (const riga of righe) risolvi(riga.message_id);
+  return radici;
+}

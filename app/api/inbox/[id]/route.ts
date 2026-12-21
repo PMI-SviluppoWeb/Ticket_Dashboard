@@ -3,6 +3,12 @@ import { db } from "@/lib/db";
 import { puoVedereCasella } from "@/lib/caselle";
 import { richiediOperatore } from "@/lib/auth";
 import { stripHtml } from "@/lib/email-classifier";
+import { analizzaCorpoEmail } from "@/lib/email-body";
+import {
+  dettaglioThreadInbox,
+  leggiThreadInbox,
+  type RigaThreadInbox,
+} from "@/lib/inbox-thread";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,7 +28,8 @@ export async function GET(
     const row = await db
       .prepare(
         `SELECT i.id, i.message_id, i.from_email, i.from_nome, i.subject,
-                i.body_preview, i.body_text, i.body_html, i.ticket_id, i.ticket_suggerito_id, i.casella_id,
+                i.body_preview, i.body_text, i.body_html, i.ticket_id, i.ticket_suggerito_id,
+                i.thread_root_id, i.casella_id,
                 i.stato, i.stato_triage, i.esito_ai, i.confidenza, i.motivo,
                 i.in_reply_to, i.riferimenti, i.correzione_umana, i.corretto_da,
                 i.data_creazione,
@@ -55,7 +62,10 @@ export async function GET(
 
     const bodyText = String(row.body_text ?? "").trim();
     const bodyHtml = row.body_html ? String(row.body_html) : "";
-    const testo = bodyText || (bodyHtml ? stripHtml(bodyHtml) : String(row.body_preview ?? ""));
+    const testoGrezzo = bodyText || (bodyHtml ? stripHtml(bodyHtml) : String(row.body_preview ?? ""));
+    const testo = analizzaCorpoEmail(testoGrezzo).testo || testoGrezzo;
+    const threadRows = await leggiThreadInbox(row as unknown as RigaThreadInbox);
+    const { messaggi, ticketSuggeriti } = await dettaglioThreadInbox(threadRows);
 
     return NextResponse.json({
       email: {
@@ -74,6 +84,10 @@ export async function GET(
         numero_ticket_suggerito: row.numero_ticket_suggerito
           ? String(row.numero_ticket_suggerito)
           : null,
+        thread_root_id: row.thread_root_id ? String(row.thread_root_id) : null,
+        thread_count: messaggi.length,
+        thread: messaggi,
+        ticket_suggeriti: ticketSuggeriti,
         casella_id: row.casella_id ? String(row.casella_id) : null,
         casella_etichetta: row.casella_etichetta ? String(row.casella_etichetta) : null,
         casella_indirizzo: row.casella_indirizzo ? String(row.casella_indirizzo) : null,

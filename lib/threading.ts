@@ -1,5 +1,6 @@
 import { db } from "./db";
 import {
+  calcolaRadiciThread,
   decidiCandidatoOggetto,
   estraiRiferimenti,
   normalizzaMessageId,
@@ -7,6 +8,7 @@ import {
   oggettoConToken,
   sembraRisposta,
 } from "./email-headers";
+import { trovaClienteDaEmail } from "./clienti-contatti";
 
 export {
   decidiCandidatoOggetto,
@@ -274,6 +276,187 @@ export async function trovaTicketPerThread(opts: {
 }): Promise<string | null> {
   const esito = await risolviThread(opts);
   return esito.ticketId;
+}
+
+export interface EsitoRadiceThread {
+  rootMessageId: string;
+  rootInboxId: string | null;
+  rootTicketId: string | null;
+  rootSuggeritoTicketId: string | null;
+  rootStatoTriage: string | null;
+  rootExists: boolean;
+}
+
+// Trova la radice del thread tra le email gia' in email_inbox, seguendo
+// In-Reply-To/References anche quando nessun messaggio del thread ha ancora un
+// ticket. Serve a raggruppare le risposte in "Da verificare".
+export async function risolviRadiceThread(opts: {
+  messageId: string;
+  inReplyTo?: string | null;
+  riferimenti?: string | null;
+}): Promise<EsitoRadiceThread> {
+  const ids = estraiRiferimenti(opts.inReplyTo, opts.riferimenti).filter(
+    (id) => id !== opts.messageId
+  );
+  const vuoto: EsitoRadiceThread = {
+    rootMessageId: opts.messageId,
+    rootInboxId: null,
+    rootTicketId: null,
+    rootSuggeritoTicketId: null,
+    rootStatoTriage: null,
+    rootExists: false,
+  };
+  if (ids.length === 0) return vuoto;
+
+  interface RigaCatena {
+    id: string;
+    message_id: string;
+    in_reply_to: string | null;
+    riferimenti: string | null;
+    data_creazione: string | null;
+    thread_root_id: string | null;
+    ticket_id: string | null;
+    ticket_suggerito_id: string | null;
+    stato_triage: string | null;
+  }
+
+  const trovate = new Map<string, RigaCatena>();
+  let frontiera = ids;
+  const visti = new Set<string>();
+  for (let livello = 0; livello < 8 && frontiera.length > 0; livello++) {
+    const daCercare = frontiera.filter((id) => !visti.has(id));
+    if (daCercare.length === 0) break;
+    daCercare.forEach((id) => visti.add(id));
+    const params = Object.fromEntries(daCercare.map((id, i) => [`id${i}`, id]));
+    const rows = await db
+      .prepare(
+        `SELECT id, message_id, in_reply_to, riferimenti, data_creazione,
+                thread_root_id, ticket_id, ticket_suggerito_id, stato_triage
+         FROM email_inbox WHERE message_id IN (${segnaposto(daCercare.length)})`
+      )
+      .all(params);
+    const prossimi: string[] = [];
+    for (const r of rows) {
+      const row: RigaCatena = {
+        id: String(r.id),
+        message_id: String(r.message_id),
+        in_reply_to: r.in_reply_to != null ? String(r.in_reply_to) : null,
+        riferimenti: r.riferimenti != null ? String(r.riferimenti) : null,
+        data_creazione: r.data_creazione != null ? String(r.data_creazione) : null,
+        thread_root_id: r.thread_root_id != null ? String(r.thread_root_id) : null,
+        ticket_id: r.ticket_id != null ? String(r.ticket_id) : null,
+        ticket_suggerito_id:
+          r.ticket_suggerito_id != null ? String(r.ticket_suggerito_id) : null,
+        stato_triage: r.stato_triage != null ? String(r.stato_triage) : null,
+      };
+      trovate.set(row.message_id, row);
+      for (const rif of estraiRiferimenti(row.in_reply_to, row.riferimenti)) {
+        if (!visti.has(rif)) prossimi.push(rif);
+      }
+    }
+    frontiera = prossimi;
+  }
+
+  if (trovate.size === 0) return vuoto;
+
+  const righe = [
+    ...Array.from(trovate.values()).map((r) => ({
+      message_id: r.message_id,
+      in_reply_to: r.in_reply_to,
+      riferimenti: r.riferimenti,
+      data_creazione: r.data_creazione,
+      thread_root_id: r.thread_root_id,
+    })),
+    {
+      message_id: opts.messageId,
+      in_reply_to: opts.inReplyTo ?? null,
+      riferimenti: opts.riferimenti ?? null,
+      data_creazione: new Date().toISOString(),
+      thread_root_id: null,
+    },
+  ];
+  const radici = calcolaRadiciThread(righe);
+  const rootMessageId = radici.get(opts.messageId) ?? opts.messageId;
+  const root = trovate.get(rootMessageId) ?? null;
+  return {
+    rootMessageId,
+    rootInboxId: root?.id ?? null,
+    rootTicketId: root?.ticket_id ?? null,
+    rootSuggeritoTicketId: root?.ticket_suggerito_id ?? null,
+    rootStatoTriage: root?.stato_triage ?? null,
+    rootExists: Boolean(root),
+  };
+}
+
+export interface TicketSuggeritoInbox {
+  id: string;
+  numero: string;
+  sommario_problema: string;
+  stato: string;
+  data_aggiornamento: string;
+  origine: "email" | "cliente";
+}
+
+// Ticket recenti del cliente/mittente da proporre nella coda "Da verificare":
+// l'operatore puo' agganciare la conversazione con un clic invece di cercare
+// a mano il numero.
+export async function suggerisciTicketPerInbox(
+  fromEmail: string
+): Promise<TicketSuggeritoInbox[]> {
+  const email = fromEmail.trim().toLowerCase();
+  if (!email) return [];
+
+  const trovati = new Map<string, TicketSuggeritoInbox>();
+  const daEmail = await db
+    .prepare(
+      `SELECT id, numero, sommario_problema, stato, data_aggiornamento
+       FROM tickets
+       WHERE eliminato_il IS NULL AND lower(email) = ?
+       ORDER BY data_aggiornamento DESC
+       LIMIT 5`
+    )
+    .all(email);
+  for (const r of daEmail) {
+    trovati.set(String(r.id), {
+      id: String(r.id),
+      numero: String(r.numero),
+      sommario_problema: String(r.sommario_problema ?? ""),
+      stato: String(r.stato ?? ""),
+      data_aggiornamento: String(r.data_aggiornamento ?? ""),
+      origine: "email",
+    });
+  }
+
+  try {
+    const collegamento = await trovaClienteDaEmail(email);
+    if (collegamento?.cliente?.id) {
+      const dalCliente = await db
+        .prepare(
+          `SELECT id, numero, sommario_problema, stato, data_aggiornamento
+           FROM tickets
+           WHERE eliminato_il IS NULL AND cliente_id = ?
+           ORDER BY data_aggiornamento DESC
+           LIMIT 5`
+        )
+        .all(collegamento.cliente.id);
+      for (const r of dalCliente) {
+        const id = String(r.id);
+        if (trovati.has(id)) continue;
+        trovati.set(id, {
+          id,
+          numero: String(r.numero),
+          sommario_problema: String(r.sommario_problema ?? ""),
+          stato: String(r.stato ?? ""),
+          data_aggiornamento: String(r.data_aggiornamento ?? ""),
+          origine: "cliente",
+        });
+      }
+    }
+  } catch {
+    /* il suggerimento cliente e' un extra, non deve bloccare la coda */
+  }
+
+  return Array.from(trovati.values()).slice(0, 6);
 }
 
 function msData(valore: unknown): number {

@@ -339,9 +339,14 @@ il container con la procedura del punto 5.
 6. Apri l'app e verifica il comportamento atteso.
 7. Se il problema persiste, distingui tra **env mancante**, **codice vecchio** (deploy GitHub) e **stato salvato nel DB** (es. badge Arca storico).
 
+> [!warning] Se il deploy si blocca
+> Un errore `No space left on device` sul runner impedisce build e riavvio:
+> procedura di sblocco in [[Operatività/Disco pieno e deploy bloccato|Disco pieno e deploy bloccato]].
+
 ## Collegamenti
 
 - [[Operatività/Deploy Docker|Deploy Docker]]
+- [[Operatività/Disco pieno e deploy bloccato|Disco pieno e deploy bloccato]]
 - [[Operatività/Troubleshooting|Troubleshooting]]
 - [[Integrazioni/Arca - Rapportini|Arca - Rapportini]]
 - [[Architettura/Runtime e processi|Runtime e processi]]

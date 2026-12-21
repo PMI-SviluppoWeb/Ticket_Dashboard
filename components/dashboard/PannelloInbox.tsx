@@ -20,6 +20,8 @@ interface InboxRiga {
   from_nome: string | null;
   subject: string;
   body_preview: string | null;
+  thread_root_id?: string | null;
+  thread_count?: number;
   numero_ticket: string | null;
   stato_triage: string | null;
   confidenza: number | null;
@@ -166,7 +168,7 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
             <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime text-lime-testo shadow-[0_12px_30px_-14px_rgba(180,224,60,0.9)]">
               <CheckCircleIcon className="h-6 w-6" />
             </span>
-            <p className="text-sm font-medium text-inchiostro">Nessuna email da verificare</p>
+            <p className="text-sm font-medium text-inchiostro">Nessuna conversazione da verificare</p>
             <p className="text-xs text-caldo-testo">La coda di triage e&apos; vuota.</p>
           </div>
         ) : (
@@ -187,7 +189,14 @@ function PannelloInbox({ className = "" }: PannelloInboxProps) {
                   </span>
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-inchiostro">{r.subject}</p>
+                    <p className="truncate text-sm font-semibold text-inchiostro">
+                      {r.subject}
+                      {(r.thread_count ?? 1) > 1 && (
+                        <span className="ml-2 rounded-full border border-stato-info-bordo bg-stato-info-bg px-1.5 py-0.5 text-[9px] font-semibold uppercase text-stato-info-testo">
+                          {r.thread_count} msg
+                        </span>
+                      )}
+                    </p>
                     <p className="truncate text-[11px] text-caldo-testo">
                       Da {r.from_nome || r.from_email} · {quando(r.data_creazione)}
                     </p>

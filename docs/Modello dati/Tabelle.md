@@ -6,7 +6,7 @@ tags:
   - riferimento
   - database
 aggiornato: 2026-12-21
-commit: 10661bc
+commit: 53af484
 ---
 
 
@@ -14,7 +14,7 @@ commit: 10661bc
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (42). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (43). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -25,6 +25,7 @@ Indice rapido:
 - `agenti_proposte`
 - `allegati`
 - `allegati_file`
+- `allegati_inbox`
 - `allegati_messaggi`
 - `attivita`
 - `attivita_etichette`
@@ -162,6 +163,18 @@ Indice rapido:
 | `entita_tipo` | TEXT NOT NULL DEFAULT 'temporaneo' |
 | `entita_id` | TEXT NOT NULL DEFAULT '' |
 | `ticket_id` | TEXT |
+| `nome_file` | TEXT NOT NULL |
+| `nome_originale` | TEXT NOT NULL |
+| `dimensione` | INTEGER NOT NULL |
+| `tipo_mime` | TEXT NOT NULL |
+| `data_creazione` | TEXT NOT NULL |
+
+## allegati_inbox
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `message_id` | TEXT NOT NULL |
 | `nome_file` | TEXT NOT NULL |
 | `nome_originale` | TEXT NOT NULL |
 | `dimensione` | INTEGER NOT NULL |
@@ -354,6 +367,7 @@ Indice rapido:
 | `body_preview` | TEXT |
 | `body_html` | TEXT |
 | `ticket_id` | TEXT |
+| `thread_root_id` | TEXT |
 | `casella_id` | TEXT |
 | `stato` | TEXT NOT NULL DEFAULT 'processata' |
 | `data_creazione` | TEXT NOT NULL |
@@ -634,6 +648,7 @@ Indice rapido:
 | `cliente` | TEXT NOT NULL |
 | `contatto` | TEXT NOT NULL |
 | `telefono` | TEXT |
+| `telefono_chiamante` | TEXT |
 | `email` | TEXT |
 | `modulo_software` | TEXT NOT NULL |
 | `sommario_problema` | TEXT NOT NULL |

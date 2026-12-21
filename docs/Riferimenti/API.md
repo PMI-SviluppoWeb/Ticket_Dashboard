@@ -6,7 +6,7 @@ tags:
   - riferimento
   - api
 aggiornato: 2026-12-21
-commit: 10661bc
+commit: 53af484
 ---
 
 
@@ -14,7 +14,7 @@ commit: 10661bc
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (118). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (119). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -96,6 +96,7 @@ Route HTTP dell'app (118). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/inbox | GET | `app/api/inbox/route.ts` |
 | /api/inbox/[id] | GET | `app/api/inbox/[id]/route.ts` |
 | /api/inbox/[id]/azione | POST | `app/api/inbox/[id]/azione/route.ts` |
+| /api/inbox/allegati/[id] | GET | `app/api/inbox/allegati/[id]/route.ts` |
 | /api/knowledge | GET, POST | `app/api/knowledge/route.ts` |
 | /api/knowledge/[id] | GET, PATCH, DELETE | `app/api/knowledge/[id]/route.ts` |
 | /api/knowledge/links | GET, POST | `app/api/knowledge/links/route.ts` |

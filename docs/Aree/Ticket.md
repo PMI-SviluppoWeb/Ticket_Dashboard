@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 10661bc
+verificato_al_commit: 53af484
 created: 2026-11-25
 ---
 
@@ -48,7 +48,10 @@ gutter ridotti.
      (`TicketConversazione`) con il composer in fondo alla card (email al
      cliente o nota interna, casella `Da:`, allegati/copia-incolla). Sui ticket
      chiusi il composer sparisce e resta l'avviso.
-   - **rail laterale 4/12**: card **Cliente** (riepilogo e pulsante Dettagli),
+   - **rail laterale 4/12**: card **Cliente** (riepilogo, pulsante Dettagli e,
+     se presente, **Chiamata dal centralino** con `tickets.telefono_chiamante`
+     cliccabile/copiabile; dettagli in
+     [[Integrazioni/Centralino e numero chiamante|Centralino e numero chiamante]]),
      **Gestore Tempo** (`TimerBersaglio`) oppure **Chiusura**
      (`TicketChiusura`) sui chiusi, **Note Tecniche / Lavoro Svolto** con
      segmenti *Interne* e *Tecniche*, **Cronologia del Ticket**
@@ -123,6 +126,9 @@ stava guardando.
   [[Flussi/Conversazione ticket|Conversazione ticket]]).
 - `lib/email.ts` + `lib/email-templates.ts` + `lib/email-log.ts` — invio, log e
   `email_log.corpo_testo` (testo semplice del messaggio).
+- `lib/inbox-thread.ts` + `lib/allegati-inbox.ts` — raggruppamento per thread e
+  allegati delle email in coda (vedi
+  [[Flussi/Email in attesa e thread|Email in attesa e thread]]).
 - `lib/tracking.ts` — token del link pubblico, timeline e proiezione sicura.
 - `lib/rapportini.ts` — generazione alla chiusura.
 - Tabelle: `tickets`, `messages`, `technical_notes`, `allegati`,
@@ -276,8 +282,9 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 >   nota appartenga al ticket nell'URL.
 > - Un non-admin che passa `operatore=TUTTI` vede i ticket di tutti: il default
 >   è "miei + non assegnati", ma il parametro esplicito apre.
-> - Il canale `telefono` è ammesso dal tipo ma non viene mai impostato; la UI
->   non mostra il canale.
+> - Il canale `telefono` viene impostato dal server MCP del centralino, che
+>   scrive il numero del chiamante in `tickets.telefono_chiamante`; il canale
+>   non è ancora mostrato come badge nella UI.
 > - `tickets_storico_stati` è scritto ma non esposto in UI/API: serve al tasso
 >   di riapertura del cruscotto.
 > - Gli allegati dei messaggi (`allegati_messaggi` per le email in ingresso e
@@ -296,6 +303,6 @@ Obiettivi per priorità in minuti lavorativi (default: ALTA 60/480, MEDIA
 
 ## Collegamenti
 
-- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Conversazione ticket|Conversazione ticket]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
+- [[Flussi/Email a ticket|Email a ticket]] · [[Flussi/Conversazione ticket|Conversazione ticket]] · [[Flussi/Email in attesa e thread|Email in attesa e thread]] · [[Integrazioni/Centralino e numero chiamante|Centralino e numero chiamante]] · [[Flussi/Tracciamento ticket e email al cliente|Tracciamento ticket e email al cliente]] · [[Flussi/Escalation ticket prioritari|Escalation ticket prioritari]] · [[Flussi/Chiusura e rapportino|Chiusura e rapportino]]
 - [[Aree/Report ore|Report ore]] · [[Aree/Rapportini|Rapportini]]
 - [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] · [[Modello dati/Panoramica e ER|Modello dati]]
