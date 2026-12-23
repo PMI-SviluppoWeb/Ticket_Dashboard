@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { BellIcon, CheckCircleIcon, MessageIcon, TicketIcon } from "@/components/icons";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
@@ -12,14 +13,42 @@ export default function NotificationBell({ compatta = false }: { compatta?: bool
   const { notifications, count, loading, refresh, markRead, markAllRead } =
     useNotifiche();
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<{ top: number; right: number; width: number } | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
+
+  // Il pannello è montato in un portal sul body con posizione fixed: nelle
+  // card con backdrop-filter (es. cockpit della dashboard) un pannello
+  // assoluto resterebbe intrappolato nello stacking context del contenitore.
+  const aggiornaPosizione = useCallback(() => {
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const larghezza = Math.min(320, window.innerWidth - 16);
+    setPos({
+      top: rect.bottom + 8,
+      right: Math.max(8, window.innerWidth - rect.right),
+      width: larghezza,
+    });
+  }, []);
 
   // Apertura: aggiornamento immediato, senza spinner se l'elenco c'è già.
   useEffect(() => {
     if (!open) return;
     void refresh();
   }, [open, refresh]);
+
+  // Posizionamento ancorato alla campanella; si aggiorna su resize e scroll
+  // (anche dello scroll interno di `main`, che non fa bubbling).
+  useEffect(() => {
+    if (!open) return;
+    aggiornaPosizione();
+    window.addEventListener("resize", aggiornaPosizione);
+    window.addEventListener("scroll", aggiornaPosizione, true);
+    return () => {
+      window.removeEventListener("resize", aggiornaPosizione);
+      window.removeEventListener("scroll", aggiornaPosizione, true);
+    };
+  }, [open, aggiornaPosizione]);
 
   // Chiusura cliccando fuori o con Escape.
   useEffect(() => {
@@ -87,56 +116,67 @@ export default function NotificationBell({ compatta = false }: { compatta?: bool
         )}
       </button>
 
-      {open && (
-        <div
-          ref={panelRef}
-          className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg"
-        >
-          <div className="flex items-center justify-between border-b border-crema-bordo px-4 py-3">
-            <h3 className="text-sm font-semibold text-inchiostro">Notifiche</h3>
-            {count > 0 && (
-              <button
-                type="button"
-                onClick={() => void markAllRead()}
-                className="cursor-pointer text-xs font-medium text-caldo-testo transition-colors duration-200 hover:text-inchiostro hover:underline"
-              >
-                Segna tutte come lette
-              </button>
-            )}
-          </div>
-
-          <div className="max-h-80 overflow-y-auto">
-            {loading && notifications.length === 0 ? (
-              <div className="py-8 text-center text-sm text-caldo-testo">Caricamento…</div>
-            ) : notifications.length === 0 ? (
-              <div className="px-4 py-8 text-center">
-                <p className="text-sm font-medium text-inchiostro">Nessuna notifica</p>
-                <p className="mt-1 text-xs text-caldo-testo">
-                  Qui arrivano aggiornamenti, menzioni e messaggi.
-                </p>
-              </div>
-            ) : (
-              notifications.map((n) => (
-                <RigaNotifica
-                  key={n.id}
-                  n={n}
-                  formatTime={formatTime}
-                  onRead={() => void markRead(n.id)}
-                  onNavigate={() => setOpen(false)}
-                />
-              ))
-            )}
-          </div>
-
-          <Link
-            href="/notifiche"
-            onClick={() => setOpen(false)}
-            className="block border-t border-crema-bordo bg-crema-scuro/50 px-4 py-2.5 text-center text-xs font-semibold text-inchiostro hover:bg-crema-scuro"
+      {open &&
+        pos &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={panelRef}
+            style={{
+              position: "fixed",
+              top: pos.top,
+              right: pos.right,
+              width: pos.width,
+              maxHeight: `calc(100dvh - ${pos.top + 8}px)`,
+            }}
+            className="z-[110] flex flex-col overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg"
           >
-            Apri il centro notifiche
-          </Link>
-        </div>
-      )}
+            <div className="flex shrink-0 items-center justify-between border-b border-crema-bordo px-4 py-3">
+              <h3 className="text-sm font-semibold text-inchiostro">Notifiche</h3>
+              {count > 0 && (
+                <button
+                  type="button"
+                  onClick={() => void markAllRead()}
+                  className="cursor-pointer text-xs font-medium text-caldo-testo transition-colors duration-200 hover:text-inchiostro hover:underline"
+                >
+                  Segna tutte come lette
+                </button>
+              )}
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {loading && notifications.length === 0 ? (
+                <div className="py-8 text-center text-sm text-caldo-testo">Caricamento…</div>
+              ) : notifications.length === 0 ? (
+                <div className="px-4 py-8 text-center">
+                  <p className="text-sm font-medium text-inchiostro">Nessuna notifica</p>
+                  <p className="mt-1 text-xs text-caldo-testo">
+                    Qui arrivano aggiornamenti, menzioni e messaggi.
+                  </p>
+                </div>
+              ) : (
+                notifications.map((n) => (
+                  <RigaNotifica
+                    key={n.id}
+                    n={n}
+                    formatTime={formatTime}
+                    onRead={() => void markRead(n.id)}
+                    onNavigate={() => setOpen(false)}
+                  />
+                ))
+              )}
+            </div>
+
+            <Link
+              href="/notifiche"
+              onClick={() => setOpen(false)}
+              className="block shrink-0 border-t border-crema-bordo bg-crema-scuro/50 px-4 py-2.5 text-center text-xs font-semibold text-inchiostro hover:bg-crema-scuro"
+            >
+              Apri il centro notifiche
+            </Link>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

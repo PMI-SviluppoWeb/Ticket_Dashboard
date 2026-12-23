@@ -56,7 +56,10 @@ tagli e zoom involontari.
 
 - Modali condivisi (`components/ui/Modal.tsx`): padding responsive, footer con
   safe-area.
-- Popover notifiche (`components/NotificationBell.tsx`): `max-w-[calc(100vw-1rem)]`.
+- Popover notifiche (`components/NotificationBell.tsx`): montato in portal sul
+  `body` con posizione `fixed` ancorata alla campanella (`z-[110]`), così non
+  resta confinato nello stacking context del cockpit/barra e copre qualsiasi
+  contenuto; larghezza massima 320px o viewport-16px.
 - Inbox (`app/inbox`, `components/InboxDettaglio.tsx`): campi "aggancia ticket"
   a piena larghezza su mobile, dettaglio con padding ridotti.
 - Calendario (`components/calendario/VistaSettimanaOraria.tsx`): la griglia
