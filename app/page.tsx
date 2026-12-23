@@ -28,7 +28,7 @@ import NuovoTicketModal from "@/components/NuovoTicketModal";
 import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
 import { TicketIcon, UserIcon } from "@/components/icons";
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 12;
 // La coda "Ticket in arrivo" è il pannello più alto della dashboard: carica
 // più righe per pagina così lo scroll iniziale è già pieno di ticket.
 const PAGE_SIZE_IN_ARRIVO = 20;
@@ -604,7 +604,7 @@ export default function Dashboard() {
               canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}
-              className="max-h-[60vh] xl:max-h-[42vh]"
+               className="max-h-[75vh] xl:max-h-[58vh]"
             />
             <ProgettiLavorazioneCard
               progetti={progettiLavorazione}
@@ -656,7 +656,7 @@ export default function Dashboard() {
                 canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
                 onDragTicketStart={handleDragTicketTimerStart}
                 onDragTicketEnd={handleDragTicketEnd}
-                className="max-h-[60vh] xl:max-h-[44vh]"
+                className="max-h-[75vh] xl:max-h-[60vh]"
               />
               {ticketTrascinato?.origine === "arrivo" &&
                 ticketNonAssegnato(ticketTrascinato.ticket) && (

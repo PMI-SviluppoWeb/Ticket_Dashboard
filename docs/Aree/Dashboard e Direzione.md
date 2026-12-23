@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: a6910fc
+verificato_al_commit: 20d81b9
 created: 2026-11-25
 ---
 
@@ -48,7 +48,10 @@ Tre viste diverse, spesso confuse tra loro:
   **I miei ticket** ha il filtro locale **Aperti / Chiusi /
   Tutti** (`?includi_chiusi=1` per Tutti). Le liste usano `PannelloListaTicket` e
   `TicketTable` con varianti `mini` (sinistra) e `compatto` (centro), con
-  paginazione separata.
+  paginazione separata. Per mostrare più ticket insieme i due pannelli hanno
+  altezza massima `max-h-[75vh] xl:max-h-[58vh]` (**Ticket in arrivo**) e
+  `max-h-[75vh] xl:max-h-[60vh]` (**I miei ticket**); le pagine caricano 20
+  righe in arrivo e 12 nei miei ticket.
 - **Trascina per prendere in carico**: le righe `mini` non assegnate sono
   trascinabili verso **I miei ticket**; al drop parte
   `aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`. Il pulsante
