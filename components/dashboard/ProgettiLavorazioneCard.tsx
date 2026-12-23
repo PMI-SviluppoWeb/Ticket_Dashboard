@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ProgettoListRow } from "@/lib/types";
 import SectionBar from "@/components/SectionBar";
+import { PRIORITY_SURFACE_STYLES } from "@/components/badges";
 import Pannello from "./Pannello";
 import { ArrowRightIcon, FolderIcon, LoaderIcon } from "@/components/icons";
 
@@ -82,7 +83,9 @@ export default function ProgettiLavorazioneCard({
                   <li key={p.id}>
                     <Link
                       href={`/progetti/${p.id}`}
-                      className="block rounded-2xl border border-crema-bordo/70 bg-white/70 p-3 transition hover:border-white hover:bg-white hover:shadow-soft"
+                      className={`block rounded-2xl border p-2.5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro/40 hover:shadow-soft ${
+                        PRIORITY_SURFACE_STYLES[p.priorita]
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">

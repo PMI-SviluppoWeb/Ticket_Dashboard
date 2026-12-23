@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 8a7d0e6
+verificato_al_commit: 4c0a8c8
 created: 2026-11-25
 ---
 
@@ -51,7 +51,20 @@ Tre viste diverse, spesso confuse tra loro:
   paginazione separata. Per mostrare più ticket insieme i due pannelli hanno
   altezza massima `max-h-[75vh] xl:max-h-[58vh]` (**Ticket in arrivo**) e
   `max-h-[75vh] xl:max-h-[60vh]` (**I miei ticket**); le pagine caricano 20
-  righe in arrivo e 12 nei miei ticket.
+  righe in arrivo e 16 nei miei ticket. Le righe `mini`/`compatto` sono state
+  compattate (padding, gap e tipografia ridotti) per mostrarne di più a parità
+  di altezza.
+- **Priorità a colpo d'occhio**: le righe ticket della dashboard e le card di
+  **Progetti in lavorazione** usano come sfondo i token tenui della priorità
+  (`PRIORITY_SURFACE_STYLES`: rosso/urgenza per `ALTA`, ambra/attesa per
+  `MEDIA`, verde/ok per `BASSA`); il badge **Risposta cliente** resta leggibile
+  con un ring lime.
+- **Data di arrivo**: le righe dashboard mostrano `gg/mm HH:mm` (da
+  `data_creazione` o `creato_il`, con anno nel tooltip), non più solo l'orario.
+- **Ordinamento memorizzato**: la scelta di `OrdinaPill` viene salvata in
+  `localStorage` (`ticket-dashboard:ordina`) e ripristinata al caricamento;
+  valori non validi ricadono su `attivita`. **Azzera** riporta l'ordinamento
+  al default.
 - **Risposta del cliente**: le righe con una risposta in ingresso non ancora
   letta mostrano il badge **Risposta cliente** (con data/ora nel tooltip) e
   sfondo lime, al posto del pallino generico; l'API espone
@@ -84,7 +97,9 @@ Tre viste diverse, spesso confuse tra loro:
   `lib/ticket-urgenti.ts`.
 - **Filtri** (`components/dashboard/FiltriDashboard.tsx`): ricerca, stato,
   priorità e ordinamento (default **Ultima attività**) condivisi dalle due liste.
-  L'operatore non è un filtro: è lo scope del pannello.
+  L'operatore non è un filtro: è lo scope del pannello. L'ordinamento è
+  persistente tra le sessioni, mentre ricerca/stato/priorità ripartono dai
+  default.
 - L'ordinamento dei ticket resta **Ultima attività**: una nuova email/nota fa
   risalire il ticket; il pallino lime indica un aggiornamento non letto
   (`ha_aggiornamento`), mentre **Risposta cliente** evidenzia le risposte del

@@ -5,7 +5,7 @@ aliases:
   - Kanban progetti
 tags:
   - area/progetti
-verificato_al_commit: 365731e
+verificato_al_commit: 4c0a8c8
 created: 2026-11-25
 ---
 
@@ -35,6 +35,9 @@ subito sotto, con più spazio verticale per i progetti.
 
 ## Kanban
 
+- Le card **Progetti in lavorazione** della dashboard (`ProgettiLavorazioneCard`)
+  usano lo sfondo tenue della priorità (`PRIORITY_SURFACE_STYLES` in
+  `components/badges.tsx`), così il colore è visibile subito anche in home.
 - Le colonne sono **stati reali**: `PIANIFICATO`, `IN_CORSO`, `IN_PAUSA`,
   `COMPLETATO`, `ANNULLATO`.
 - Ogni progetto sta in una sola colonna.

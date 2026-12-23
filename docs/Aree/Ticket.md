@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 8a7d0e6
+verificato_al_commit: 4c0a8c8
 created: 2026-11-25
 ---
 
@@ -63,6 +63,7 @@ gutter ridotti.
      collegamento a progetto esistente), **Gestore Tempo**
      (`GestoreTempoTicket`) oppure **Chiusura** (`TicketChiusura`) sui chiusi,
      **Note Tecniche / Lavoro Svolto** con segmenti *Interne* e *Tecniche*,
+     **Allegati** (`TicketAllegati`, sezione/tab sempre nella pagina),
      **Cronologia del Ticket** (`TicketAttività`) e **Assistente AI**
      (`AssistenteTicket`, chiuso di default).
 3. **Conversazione stile WhatsApp** (dettagli in
@@ -80,7 +81,7 @@ gutter ridotti.
 4. La **Command bar sticky** (`TicketCommandBar`) compare quando il blocco
    superiore esce dallo schermo e resta a tutta larghezza: comandi rapidi
    (`Prendi in carico`, `Rispondi`, `Chiudi`/`Riapri`) e ancore a *Nuovo
-   messaggio*, *Conversazione*, *Note tecniche*, *Cronologia*.
+   messaggio*, *Conversazione*, *Note tecniche*, *Allegati*, *Cronologia*.
 5. **Ticket chiuso**: header in sola lettura con `Riapri ticket`; composer
    bloccato; la card **Chiusura** mostra data, tempo effettivo, rapportino e
    stato invio Arca al posto del Gestore Tempo. I contatti si possono ancora
@@ -113,6 +114,8 @@ stava guardando.
 | `/api/tickets/[id]/notes/[noteId]/send-email` | POST | invio nota al cliente |
 | `/api/tickets/[id]/email` | GET, POST | log email; invio manuale con casella e allegati |
 | `/api/tickets/[id]/allegati-email/[allegatoId]` | GET | download allegato di un messaggio (email o nota interna) |
+| `/api/tickets/[id]/allegati` | GET, POST | elenco unificato allegati del ticket (email ricevute/inviate, note, upload diretti); upload diretto |
+| `/api/tickets/[id]/allegati/[allegatoId]` | GET, DELETE | download unificato; eliminazione admin dei soli allegati caricati direttamente |
 | `/api/tickets/[id]/ignora-mittente` | POST | aggiunge il mittente del ticket alla lista da ignorare (qualsiasi operatore) |
 | `/api/tickets/[id]/collega-anagrafica` | POST | collega il ticket a un'anagrafica Arca e ricorda il mittente (qualsiasi operatore) |
 | `/api/allegati`, `/api/allegati/[id]` | GET, POST, DELETE | allegati generici: bozze, progetti, attivit` |
@@ -130,6 +133,10 @@ stava guardando.
 - `lib/sla.ts` — calcolo SLA su **minuti lavorativi** (orario, pausa, festivi).
 - `lib/sla-config.ts` — configurazione in `impostazioni.sla_config`.
 - `lib/allegati.ts` — whitelist MIME, nomi sanitizzati.
+- `lib/allegati-ticket.ts` — elenco unificato allegati del ticket (da
+  `allegati_ticket`, `allegati_messaggi`, `allegati_file` di messaggi/email e
+  `allegati` delle note tecniche), creazione/eliminazione upload diretti e
+  risoluzione sicura per il download; tabella `allegati_ticket`.
 - `lib/email-body.ts` — pulizia corpo email: HTML→testo, rimozione citazioni/
   inoltri, estrazione del testo dai template di uscita (vedi
   [[Flussi/Conversazione ticket|Conversazione ticket]]).
@@ -246,6 +253,14 @@ il suo dominio sono già ignorati lo segnala) e registra
 creeranno nuovi ticket; il ticket corrente non viene toccato.
 
 ### Allegati
+
+- **Tab Allegati** (`components/ticket/TicketAllegati.tsx`, sezione `#allegati`):
+  elenco unificato di tutti gli allegati del ticket con origine (email ricevuta,
+  email inviata, nota interna, nota tecnica, caricato), data, dimensione,
+  contesto e download. Consente l'**upload diretto** (pulsante, drag&drop o
+  incolla immagine) nella tabella `allegati_ticket`; upload bloccato sui ticket
+  `CHIUSO`. Gli allegati caricati direttamente sono eliminabili solo da admin.
+  I file vivono sempre in `uploads/` con le regole MIME/sanitizzazione comuni.
 
 Upload max 10 MB, MIME derivato dall'estensione, salvataggio in
 `uploads/<uuid>.<ext>`. Download con MIME ricalcolato e CSP sandbox.

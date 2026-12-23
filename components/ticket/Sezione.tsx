@@ -34,6 +34,7 @@ export default function Sezione({
 }: SezioneProps) {
   return (
     <section
+      id={id}
       className={`rounded-card border shadow-glass ring-1 backdrop-blur-xl ${
         tono === "attenzione"
           ? "border-stato-attesa-bordo bg-stato-attesa-bg/70 ring-stato-attesa-bordo/50"

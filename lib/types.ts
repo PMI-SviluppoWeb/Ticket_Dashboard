@@ -11,6 +11,25 @@ export interface AllegatoEmail {
   tipo_mime: string;
 }
 
+export type OrigineAllegatoTicket =
+  | "caricato"
+  | "email_ricevuta"
+  | "email_inviata"
+  | "nota_interna"
+  | "nota_tecnica";
+
+export interface AllegatoTicket {
+  id: string;
+  origine: OrigineAllegatoTicket;
+  nome_originale: string;
+  dimensione: number;
+  tipo_mime: string;
+  data_creazione: string;
+  contesto: string | null;
+  download_url: string;
+  eliminabile: boolean;
+}
+
 export type EntitaAllegato =
   | "temporaneo"
   | "messaggio"

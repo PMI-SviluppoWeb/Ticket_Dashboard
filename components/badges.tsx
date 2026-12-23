@@ -81,6 +81,17 @@ export const PRIORITY_STYLES: Record<Priorita, string> = {
   BASSA: OK,
 };
 
+// Sfondo/bordo tenui per righe e card in dashboard: stessa semantica del
+// badge, ma estesa alla superficie per rendere la priorità visibile subito.
+export const PRIORITY_SURFACE_STYLES: Record<Priorita, string> = {
+  ALTA:
+    "border-stato-urgenza-bordo bg-stato-urgenza-bg/75 hover:border-stato-urgenza-testo/30 hover:bg-stato-urgenza-bg",
+  MEDIA:
+    "border-stato-attesa-bordo bg-stato-attesa-bg/75 hover:border-stato-attesa-testo/30 hover:bg-stato-attesa-bg",
+  BASSA:
+    "border-stato-ok-bordo bg-stato-ok-bg/70 hover:border-stato-ok-testo/30 hover:bg-stato-ok-bg",
+};
+
 export const STATUS_STYLES: Record<StatoTicket, string> = {
   NUOVO: INFO,
   IN_CORSO: MALVA,

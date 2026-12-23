@@ -1,7 +1,11 @@
 import type { DragEvent } from "react";
 import Link from "next/link";
 import type { TicketListRow } from "@/lib/types";
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import {
+  PRIORITY_SURFACE_STYLES,
+  PriorityBadge,
+  StatusBadge,
+} from "@/components/badges";
 import {
   GripVerticalIcon,
   TicketIcon,
@@ -11,21 +15,47 @@ import {
   UserIcon,
 } from "@/components/icons";
 
-function oraArrivo(t: TicketListRow): string {
-  const data = String(t.data_creazione ?? "");
-  const orario = /,\s*(\d{1,2}:\d{2})/.exec(data)?.[1];
-  if (orario) return orario.padStart(5, "0");
-  if (t.creato_il) {
-    const d = new Date(t.creato_il);
-    if (!Number.isNaN(d.getTime())) {
-      return d.toLocaleTimeString("it-IT", {
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZone: "Europe/Rome",
-      });
-    }
+const RE_DATA_ARRIVO_IT = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:,\s*(\d{1,2}):(\d{2}))?/;
+
+function dataArrivo(t: TicketListRow): { testo: string; titolo: string } {
+  const raw = String(t.data_creazione ?? "").trim();
+  const it = RE_DATA_ARRIVO_IT.exec(raw);
+  if (it) {
+    const giorno = it[1].padStart(2, "0");
+    const mese = it[2].padStart(2, "0");
+    const anno = it[3];
+    const ora = (it[4] ?? "00").padStart(2, "0");
+    const minuto = (it[5] ?? "00").padStart(2, "0");
+    const dataCompleta = `${giorno}/${mese}/${anno} ${ora}:${minuto}`;
+    return {
+      testo: `${giorno}/${mese} ${ora}:${minuto}`,
+      titolo: `Arrivato il ${dataCompleta}`,
+    };
   }
-  return data.slice(0, 5);
+  const iso = t.creato_il ?? raw;
+  const d = new Date(iso);
+  if (iso && !Number.isNaN(d.getTime())) {
+    const formato = new Intl.DateTimeFormat("it-IT", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Rome",
+    }).format(d);
+    const completo = new Intl.DateTimeFormat("it-IT", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Europe/Rome",
+    }).format(d);
+    return {
+      testo: formato.replace(",", ""),
+      titolo: `Arrivato il ${completo}`,
+    };
+  }
+  return { testo: raw.slice(0, 5) || "—", titolo: raw || "Data di arrivo non disponibile" };
 }
 
 function formatRispostaQuando(valore?: string | null): string {
@@ -262,6 +292,7 @@ export default function TicketTable({
         {variante === "mini"
           ? tickets.map((t) => {
               const trascinabile = Boolean(canDragTicket?.(t));
+              const arrivo = dataArrivo(t);
               return (
                 <Link
                   key={t.id}
@@ -278,18 +309,18 @@ export default function TicketTable({
                       ? "Trascina su «I miei ticket» per prenderlo in carico, oppure nel Gestore dei tempi per avviare il timer"
                       : undefined
                   }
-                  className={`group mx-1.5 my-0.5 flex items-center gap-2 rounded-2xl border px-2.5 py-2 transition-colors duration-200 focus-visible:outline-none ${
-                    t.ha_risposta_cliente
-                      ? "border-lime/80 bg-lime/15 hover:border-lime hover:bg-lime/20 focus-visible:border-lime focus-visible:bg-lime/20"
-                      : "border-transparent hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80"
+                  className={`group mx-1 my-0.5 flex items-center gap-1.5 rounded-xl border px-2 py-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro/40 ${
+                    PRIORITY_SURFACE_STYLES[t.priorita]
+                  } ${
+                    t.ha_risposta_cliente ? "ring-1 ring-lime ring-offset-1 ring-offset-white" : ""
                   } ${trascinabile ? "cursor-grab active:cursor-grabbing" : ""}`}
                 >
                   {trascinabile && (
-                    <GripVerticalIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
+                    <GripVerticalIcon className="h-3 w-3 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
                   )}
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                    <div className="flex min-w-0 items-center gap-1">
+                      <span className="tabular shrink-0 text-[10px] font-semibold leading-4 text-caldo-testo">
                         {t.numero}
                       </span>
                       <PriorityBadge priorita={t.priorita} />
@@ -305,16 +336,16 @@ export default function TicketTable({
                         )
                       )}
                       <span
-                        className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"
-                        title={t.data_creazione}
+                        className="tabular ml-auto shrink-0 text-[10px] font-medium leading-4 text-caldo-testo/80"
+                        title={arrivo.titolo}
                       >
-                        {oraArrivo(t)}
+                        {arrivo.testo}
                       </span>
                     </div>
-                    <p className="mt-0.5 truncate text-sm font-semibold text-inchiostro">
+                    <p className="truncate text-[13px] font-semibold leading-4 text-inchiostro">
                       {t.sommario_problema}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-caldo-testo">
+                    <p className="truncate text-[10px] leading-3 text-caldo-testo">
                       {t.cliente}
                       {t.contatto && t.contatto !== t.cliente ? ` · ${t.contatto}` : ""}
                     </p>
@@ -326,6 +357,7 @@ export default function TicketTable({
           : variante === "compatto"
           ? tickets.map((t) => {
               const trascinabile = Boolean(canDragTicket?.(t));
+              const arrivo = dataArrivo(t);
               return (
                 <Link
                   key={t.id}
@@ -342,68 +374,66 @@ export default function TicketTable({
                       ? "Trascina nel Gestore dei tempi per avviare il timer su questo ticket"
                       : undefined
                   }
-                  className={`group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none ${
-                    t.ha_risposta_cliente
-                      ? "border-lime/80 bg-lime/15 hover:border-lime hover:bg-lime/20 focus-visible:border-lime focus-visible:bg-lime/20"
-                      : "border-transparent hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80"
+                  className={`group mx-1 my-0.5 flex flex-col gap-1 rounded-xl border px-2.5 py-1.5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro/40 ${
+                    PRIORITY_SURFACE_STYLES[t.priorita]
+                  } ${
+                    t.ha_risposta_cliente ? "ring-1 ring-lime ring-offset-1 ring-offset-white" : ""
                   } ${trascinabile ? "cursor-grab active:cursor-grabbing" : ""}`}
                 >
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
                     {trascinabile && (
-                      <GripVerticalIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
+                      <GripVerticalIcon className="h-3 w-3 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
                     )}
-                    <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                    <span className="tabular shrink-0 text-[10px] font-semibold leading-4 text-caldo-testo">
                       {t.numero}
                     </span>
-                  <PriorityBadge priorita={t.priorita} />
-                  {t.ha_risposta_cliente ? (
-                    <BadgeRispostaCliente ticket={t} />
-                  ) : (
-                    t.ha_aggiornamento && (
-                      <span
-                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
-                        title="Aggiornamento non letto"
-                        aria-label="Aggiornamento non letto"
-                      />
-                    )
-                  )}
-                  <span
-                    className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"
-                    title={t.data_creazione}
-                  >
-                    {oraArrivo(t)}
-                  </span>
-                  {azioniTicket(t)}
-                </div>
+                    <PriorityBadge priorita={t.priorita} />
+                    {t.ha_risposta_cliente ? (
+                      <BadgeRispostaCliente ticket={t} />
+                    ) : (
+                      t.ha_aggiornamento && (
+                        <span
+                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                          title="Aggiornamento non letto"
+                          aria-label="Aggiornamento non letto"
+                        />
+                      )
+                    )}
+                    <span
+                      className="tabular ml-auto shrink-0 text-[10px] font-medium leading-4 text-caldo-testo/80"
+                      title={arrivo.titolo}
+                    >
+                      {arrivo.testo}
+                    </span>
+                    {azioniTicket(t)}
+                  </div>
 
-                <div className="flex min-w-0 items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-inchiostro">
+                  <div className="flex min-w-0 items-baseline gap-1.5">
+                    <p className="min-w-0 flex-1 truncate text-[13px] font-semibold leading-4 text-inchiostro">
                       {t.sommario_problema}
                     </p>
-                    <p className="mt-0.5 truncate text-[11px] text-caldo-testo">
+                    <span
+                      className="max-w-[40%] shrink-0 truncate text-[10px] leading-3 text-caldo-testo"
+                      title={`${t.cliente}${t.modulo_software ? ` · ${t.modulo_software}` : ""}`}
+                    >
                       {t.cliente}
                       {t.modulo_software ? ` · ${t.modulo_software}` : ""}
-                    </p>
+                    </span>
                   </div>
-                  <span className="mt-0.5 shrink-0 rounded-full border border-crema-contorno bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-inchiostro shadow-sm transition group-hover:border-inchiostro/30">
-                    Apri
-                  </span>
-                </div>
 
-                <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px] text-caldo-testo">
-                  <StatusBadge stato={t.stato} />
-                  {t.data_scadenza && (
-                    <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
-                  )}
-                  <SlaBadge evidenza={t.sla_evidenza} />
-                  <OperatoreChip
-                    ticket={t}
-                    assegnatoAMe={isAssignedToMe(t)}
-                    nonAssegnato={isUnassigned(t)}
-                  />
-                </div>
-              </Link>
+                  <div className="flex min-w-0 flex-wrap items-center gap-1 text-[9px] text-caldo-testo">
+                    <StatusBadge stato={t.stato} />
+                    {t.data_scadenza && (
+                      <ScadenzaChip data={t.data_scadenza} chiuso={t.stato === "CHIUSO"} />
+                    )}
+                    <SlaBadge evidenza={t.sla_evidenza} />
+                    <OperatoreChip
+                      ticket={t}
+                      assegnatoAMe={isAssignedToMe(t)}
+                      nonAssegnato={isUnassigned(t)}
+                    />
+                  </div>
+                </Link>
               );
             })
           : tickets.map((t) => (
@@ -480,8 +510,11 @@ export default function TicketTable({
                   <StatusBadge stato={t.stato} />
                 </div>
 
-                <span className="tabular w-24 shrink-0 text-right text-xs text-caldo-testo">
-                  {t.data_creazione}
+                <span
+                  className="tabular w-24 shrink-0 text-right text-xs text-caldo-testo"
+                  title={dataArrivo(t).titolo}
+                >
+                  {dataArrivo(t).testo}
                 </span>
 
                 {azioniTicket(t)}

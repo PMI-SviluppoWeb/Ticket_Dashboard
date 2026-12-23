@@ -18,6 +18,7 @@ import TicketConversazione from "./ticket/TicketConversazione";
 import TicketChiusura from "./ticket/TicketChiusura";
 import TicketCommandBar from "./ticket/TicketCommandBar";
 import TicketAttivita from "./ticket/TicketAttivita";
+import TicketAllegati from "./ticket/TicketAllegati";
 import Modal from "@/components/ui/Modal";
 import MenzionePicker from "@/components/MenzionePicker";
 import {
@@ -29,6 +30,7 @@ import {
   BookIcon,
   MailIcon,
   ClockIcon,
+  PaperclipIcon,
   XIcon,
   SendIcon,
   SparklesIcon,
@@ -71,6 +73,7 @@ const SUBNAV = [
   { id: "email", label: "Nuovo messaggio" },
   { id: "conversazione", label: "Conversazione" },
   { id: "note", label: "Note tecniche" },
+  { id: "allegati", label: "Allegati" },
   { id: "attivita", label: "Cronologia" },
 ] as const;
 
@@ -155,6 +158,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
   const [mostraInfoCliente, setMostraInfoCliente] = useState(false);
   const [mostraAssegna, setMostraAssegna] = useState(false);
   const [attivitaAperto, setAttivitaAperto] = useState(false);
+  const [allegatiAperto, setAllegatiAperto] = useState(true);
   const [noteSegmento, setNoteSegmento] = useState<"interne" | "tecniche">("tecniche");
   const [formNotaAperto, setFormNotaAperto] = useState(false);
 
@@ -392,6 +396,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
     setMenzioniNota([]);
     setFormNotaAperto(false);
     setNoteSegmento("tecniche");
+    setAllegatiAperto(true);
     setAiAperta(false);
     setTempoAperto(false);
     setMostraInfoCliente(false);
@@ -1670,6 +1675,26 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   )}
                 </div>
           </section>
+
+          <Sezione
+            id="allegati"
+            titolo="Allegati"
+            sottotitolo="Email ricevute e inviate, note interne/tecniche e file caricati nel ticket"
+            icona={<PaperclipIcon className="h-4 w-4" />}
+            aperta={allegatiAperto}
+            onToggle={() => setAllegatiAperto((v) => !v)}
+            className="w-full scroll-mt-28"
+          >
+            <TicketAllegati
+              ticketId={ticket.id}
+              isClosed={isClosed}
+              puoEliminare={sessione?.ruolo === "admin"}
+              refreshKey={`${emailLog.length}:${ticket.messaggi.length}:${ticket.note_tecniche.length}:${ticket.messaggi.reduce(
+                (n, m) => n + (m.allegati_email?.length ?? 0),
+                0
+              )}:${ticket.note_tecniche.reduce((n, x) => n + (x.allegati?.length ?? 0), 0)}`}
+            />
+          </Sezione>
 
           <Sezione
             id="attivita"

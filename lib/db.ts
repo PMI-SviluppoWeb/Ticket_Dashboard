@@ -767,6 +767,22 @@ CREATE TABLE IF NOT EXISTS allegati_file (
 CREATE INDEX IF NOT EXISTS idx_allegati_file_entita ON allegati_file (entita_tipo, entita_id);
 CREATE INDEX IF NOT EXISTS idx_allegati_file_ticket ON allegati_file (ticket_id);
 
+-- Allegati caricati direttamente dal ticket (tab Allegati): non dipendono da
+-- messaggi, note o email, quindi vivono in una tabella dedicata senza
+-- ricostruire il CHECK di allegati_file.
+CREATE TABLE IF NOT EXISTS allegati_ticket (
+  id             TEXT PRIMARY KEY,
+  ticket_id      TEXT NOT NULL,
+  nome_file      TEXT NOT NULL,
+  nome_originale TEXT NOT NULL,
+  dimensione     INTEGER NOT NULL,
+  tipo_mime      TEXT NOT NULL,
+  caricato_da    TEXT,
+  data_creazione TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_allegati_ticket_ticket ON allegati_ticket (ticket_id);
+
 -- Assegnazione degli agenti di libreria agli operatori. Un agente di libreria
 -- e' visibile a tutti gli operatori per default. Una riga con abilitato = 0 lo
 -- nasconde a QUELL'operatore, mentre pinnato = 1 lo porta nella barra rapida

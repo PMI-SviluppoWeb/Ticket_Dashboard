@@ -28,10 +28,13 @@ import NuovoTicketModal from "@/components/NuovoTicketModal";
 import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
 import { TicketIcon, UserIcon } from "@/components/icons";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 16;
 // La coda "Ticket in arrivo" è il pannello più alto della dashboard: carica
 // più righe per pagina così lo scroll iniziale è già pieno di ticket.
 const PAGE_SIZE_IN_ARRIVO = 20;
+
+const ORDINE_TICKET_CHIAVE = "ticket-dashboard:ordina";
+const ORDINI_TICKET_VALIDI = ["attivita", "data_desc", "data_asc", "priorita"] as const;
 
 export default function Dashboard() {
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
@@ -57,6 +60,7 @@ export default function Dashboard() {
   // Filtri condivisi dalle due liste. L'operatore non è un filtro: è lo scope
   // del pannello (sinistra = non assegnati, destra = miei).
   const [filtri, setFiltri] = useState<FiltriDashboardState>(FILTRI_DASHBOARD_DEFAULT);
+  const [preferenzeCaricate, setPreferenzeCaricate] = useState(false);
   const qDebounce = useDebounce(filtri.q, 250);
 
   const [vistaInArrivo, setVistaInArrivo] = useState<"arrivo" | "team">("arrivo");
@@ -291,16 +295,42 @@ export default function Dashboard() {
   );
 
   useEffect(() => {
+    try {
+      const salvato = window.localStorage.getItem(ORDINE_TICKET_CHIAVE);
+      if (
+        salvato &&
+        (ORDINI_TICKET_VALIDI as readonly string[]).includes(salvato)
+      ) {
+        setFiltri((prev) => ({ ...prev, ordina: salvato }));
+      }
+    } catch {
+      /* localStorage non disponibile: si usa il default */
+    }
+    setPreferenzeCaricate(true);
+  }, []);
+
+  useEffect(() => {
+    if (!preferenzeCaricate) return;
+    try {
+      window.localStorage.setItem(ORDINE_TICKET_CHIAVE, filtri.ordina);
+    } catch {
+      /* preferenza solo in memoria */
+    }
+  }, [filtri.ordina, preferenzeCaricate]);
+
+  useEffect(() => {
     void loadDashboard();
   }, [loadDashboard]);
 
   useEffect(() => {
+    if (!preferenzeCaricate) return;
     void loadInArrivo();
-  }, [loadInArrivo]);
+  }, [loadInArrivo, preferenzeCaricate]);
 
   useEffect(() => {
+    if (!preferenzeCaricate) return;
     void loadMiei();
-  }, [loadMiei]);
+  }, [loadMiei, preferenzeCaricate]);
 
   // Un solo poll per dashboard e liste: la scheda nascosta lo ferma.
   usePolling(
@@ -642,7 +672,7 @@ export default function Dashboard() {
               canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}
-               className="max-h-[75vh] xl:max-h-[58vh]"
+               className="min-h-[50vh] max-h-[75vh] xl:max-h-[58vh]"
             />
             <ProgettiLavorazioneCard
               progetti={progettiLavorazione}
@@ -697,7 +727,7 @@ export default function Dashboard() {
                 canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
                 onDragTicketStart={handleDragTicketTimerStart}
                 onDragTicketEnd={handleDragTicketEnd}
-                className="max-h-[75vh] xl:max-h-[60vh]"
+                className="min-h-[50vh] max-h-[75vh] xl:max-h-[60vh]"
               />
               {ticketTrascinato?.origine === "arrivo" &&
                 ticketNonAssegnato(ticketTrascinato.ticket) && (

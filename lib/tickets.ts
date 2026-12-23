@@ -1012,16 +1012,18 @@ export async function deleteTicket(
 
   // File su disco da rimuovere: allegati delle note tecniche E allegati
   // arrivati per email. Senza i secondi resterebbero orfani in uploads/.
-  const [allegati, allegatiEmail, allegatiGenerici] = await Promise.all([
+  const [allegati, allegatiEmail, allegatiGenerici, allegatiTicket] = await Promise.all([
     db.prepare(`SELECT nome_file FROM allegati WHERE ticket_id = ?`).all(id),
     db.prepare(`SELECT nome_file FROM allegati_messaggi WHERE ticket_id = ?`).all(id),
     db.prepare(`SELECT nome_file FROM allegati_file WHERE ticket_id = ?`).all(id),
+    db.prepare(`SELECT nome_file FROM allegati_ticket WHERE ticket_id = ?`).all(id),
   ]);
 
   const risultati = await db.batch([
     { sql: `DELETE FROM allegati WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM allegati_messaggi WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM allegati_file WHERE ticket_id = @id`, params: { id } },
+    { sql: `DELETE FROM allegati_ticket WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM technical_notes WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM messages WHERE ticket_id = @id`, params: { id } },
     { sql: `DELETE FROM email_log WHERE ticket_id = @id`, params: { id } },
@@ -1043,7 +1045,7 @@ export async function deleteTicket(
   if (!ok) return false;
 
   const uploadsDir = join(process.cwd(), "uploads");
-  const nomiFile = [...allegati, ...allegatiEmail, ...allegatiGenerici]
+  const nomiFile = [...allegati, ...allegatiEmail, ...allegatiGenerici, ...allegatiTicket]
     .map((a) => (a.nome_file ? String(a.nome_file) : ""))
     .filter(Boolean);
   await Promise.all(
@@ -1065,7 +1067,7 @@ export async function deleteTicket(
     dettagli: {
       numero: ticket.numero,
       cliente: ticket.cliente,
-      allegati: allegati.length + allegatiEmail.length,
+      allegati: allegati.length + allegatiEmail.length + allegatiGenerici.length + allegatiTicket.length,
     },
   });
 
