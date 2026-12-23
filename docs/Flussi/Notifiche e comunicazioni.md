@@ -8,7 +8,7 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: 98bca87
+verificato_al_commit: 8a7d0e6
 created: 2026-12-14
 ---
 
@@ -79,6 +79,12 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
   "Creazione: più recenti/vecchi".
 - Le righe con notifiche non lette del ticket mostrano un pallino lime
   (`ha_aggiornamento`). Aprendo il ticket il pallino sparisce.
+- Le notifiche di risposta cliente (`tipo='aggiornamento_ticket'` o
+  `'riapertura'`) non lette accendono il badge **Risposta cliente** in
+  dashboard (`ha_risposta_cliente`), con data/ora dell'ultima risposta; gli
+  aggiornamenti generati dagli operatori (`ticket_aggiornato`) restano sul solo
+  pallino generico. Il filtro `?risposta_cliente=1` mostra solo i ticket con
+  risposte cliente non lette.
 
 ## Categorie e destinatari
 

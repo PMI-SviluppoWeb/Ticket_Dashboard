@@ -5,7 +5,7 @@ aliases:
   - Thread ticket
 tags:
   - flusso
-verificato_al_commit: 10661bc
+verificato_al_commit: 8a7d0e6
 created: 2026-12-21
 ---
 
@@ -18,8 +18,10 @@ ticket (`components/TicketPage.tsx` → `components/ticket/TicketConversazione.t
 
 La pagina di dettaglio usa **due colonne su desktop** (da confermare in futuro):
 
-- **colonna principale 8/12**: la conversazione, con il composer in fondo alla
-  card (`id="email"`, usato anche dalla command bar);
+- **colonna principale 8/12**: la conversazione, con la risposta rapida in cima
+  alla card, sopra la timeline (`id="email"`, usato anche dalla command bar); la
+  barra è compatta di default e si espande con **Ingrandisci** per messaggi più
+  lunghi (oggetto, casella, allegati, nota interna e textarea ridimensionabile);
 - **rail laterale 4/12**: card Cliente, Gestore Tempo / Chiusura, Note Tecniche,
   Cronologia e Assistente AI.
 
@@ -41,7 +43,11 @@ rail. L'header del ticket e i messaggi di errore restano a tutta larghezza.
   il testo completo nella bolla.
 - I messaggi più vecchi si caricano con "Carica messaggi precedenti" in fondo
   alla timeline (blocchi di 20).
-- Il composer è dentro la card della conversazione, in fondo.
+- La risposta rapida è dentro la card della conversazione, **sopra la
+  timeline**: riga compatta con textarea, pulsante **Ingrandisci** e **Invia**;
+  espandendola compaiono i controlli completi (Email al cliente / Nota interna,
+  casella mittente, oggetto, menzioni, allegati e textarea alta ridimensionabile)
+  con il pulsante **Riduci** per tornare alla barra piccola.
 
 ## Pulizia del corpo
 

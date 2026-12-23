@@ -28,6 +28,36 @@ function oraArrivo(t: TicketListRow): string {
   return data.slice(0, 5);
 }
 
+function formatRispostaQuando(valore?: string | null): string {
+  if (!valore) return "";
+  const data = new Date(valore);
+  if (Number.isNaN(data.getTime())) return "";
+  return data.toLocaleString("it-IT", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Rome",
+  });
+}
+
+function BadgeRispostaCliente({ ticket }: { ticket: TicketListRow }) {
+  const quando = formatRispostaQuando(ticket.ultima_risposta_cliente_il);
+  const etichetta = quando
+    ? `Nuova risposta del cliente · ${quando}`
+    : "Nuova risposta del cliente";
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-lime px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-lime-testo shadow-sm ring-1 ring-lime-testo/25"
+      title={etichetta}
+      aria-label={etichetta}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-lime-testo" />
+      Risposta cliente
+    </span>
+  );
+}
+
 interface TicketTableProps {
   tickets: TicketListRow[];
   pagina: number;
@@ -248,9 +278,11 @@ export default function TicketTable({
                       ? "Trascina su «I miei ticket» per prenderlo in carico, oppure nel Gestore dei tempi per avviare il timer"
                       : undefined
                   }
-                  className={`group mx-1.5 my-0.5 flex items-center gap-2 rounded-2xl border border-transparent px-2.5 py-2 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
-                    trascinabile ? "cursor-grab active:cursor-grabbing" : ""
-                  }`}
+                  className={`group mx-1.5 my-0.5 flex items-center gap-2 rounded-2xl border px-2.5 py-2 transition-colors duration-200 focus-visible:outline-none ${
+                    t.ha_risposta_cliente
+                      ? "border-lime/80 bg-lime/15 hover:border-lime hover:bg-lime/20 focus-visible:border-lime focus-visible:bg-lime/20"
+                      : "border-transparent hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80"
+                  } ${trascinabile ? "cursor-grab active:cursor-grabbing" : ""}`}
                 >
                   {trascinabile && (
                     <GripVerticalIcon className="h-3.5 w-3.5 shrink-0 text-caldo-testo/35 transition group-hover:text-caldo-testo" />
@@ -261,12 +293,16 @@ export default function TicketTable({
                         {t.numero}
                       </span>
                       <PriorityBadge priorita={t.priorita} />
-                      {t.ha_aggiornamento && (
-                        <span
-                          className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
-                          title="Aggiornamento non letto"
-                          aria-label="Aggiornamento non letto"
-                        />
+                      {t.ha_risposta_cliente ? (
+                        <BadgeRispostaCliente ticket={t} />
+                      ) : (
+                        t.ha_aggiornamento && (
+                          <span
+                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                            title="Aggiornamento non letto"
+                            aria-label="Aggiornamento non letto"
+                          />
+                        )
                       )}
                       <span
                         className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"
@@ -306,9 +342,11 @@ export default function TicketTable({
                       ? "Trascina nel Gestore dei tempi per avviare il timer su questo ticket"
                       : undefined
                   }
-                  className={`group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border border-transparent px-3 py-2.5 transition-colors duration-200 hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80 focus-visible:outline-none ${
-                    trascinabile ? "cursor-grab active:cursor-grabbing" : ""
-                  }`}
+                  className={`group mx-1.5 my-1 flex flex-col gap-1.5 rounded-2xl border px-3 py-2.5 transition-colors duration-200 focus-visible:outline-none ${
+                    t.ha_risposta_cliente
+                      ? "border-lime/80 bg-lime/15 hover:border-lime hover:bg-lime/20 focus-visible:border-lime focus-visible:bg-lime/20"
+                      : "border-transparent hover:border-white/70 hover:bg-white/75 focus-visible:border-white focus-visible:bg-white/80"
+                  } ${trascinabile ? "cursor-grab active:cursor-grabbing" : ""}`}
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     {trascinabile && (
@@ -318,12 +356,16 @@ export default function TicketTable({
                       {t.numero}
                     </span>
                   <PriorityBadge priorita={t.priorita} />
-                  {t.ha_aggiornamento && (
-                    <span
-                      className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
-                      title="Aggiornamento non letto"
-                      aria-label="Aggiornamento non letto"
-                    />
+                  {t.ha_risposta_cliente ? (
+                    <BadgeRispostaCliente ticket={t} />
+                  ) : (
+                    t.ha_aggiornamento && (
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime ring-1 ring-lime-testo/40"
+                        title="Aggiornamento non letto"
+                        aria-label="Aggiornamento non letto"
+                      />
+                    )
                   )}
                   <span
                     className="tabular ml-auto shrink-0 text-[10px] font-medium text-caldo-testo/80"

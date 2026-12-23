@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   const paginaSize = parseInt(url.searchParams.get("paginaSize") ?? "25", 10);
   const ordina = url.searchParams.get("ordina") ?? "attivita";
   const includiChiusi = url.searchParams.get("includi_chiusi") === "1";
+  const soloRisposteCliente = url.searchParams.get("risposta_cliente") === "1";
 
   if (operatore === "TUTTI") {
     operatore = "";
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
     modulo,
     operatore,
     operatoreId: operatorId,
+    soloRisposteCliente,
     pagina,
     paginaSize,
     ordina,

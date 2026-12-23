@@ -60,6 +60,8 @@ export default function Dashboard() {
   const qDebounce = useDebounce(filtri.q, 250);
 
   const [vistaInArrivo, setVistaInArrivo] = useState<"arrivo" | "team">("arrivo");
+  const [soloRisposteCliente, setSoloRisposteCliente] = useState(false);
+  const [risposteInArrivo, setRisposteInArrivo] = useState(0);
   const [inArrivo, setInArrivo] = useState<TicketListRow[]>([]);
   const [totaleInArrivo, setTotaleInArrivo] = useState(0);
   const [paginaInArrivo, setPaginaInArrivo] = useState(1);
@@ -70,6 +72,7 @@ export default function Dashboard() {
   const [miei, setMiei] = useState<TicketListRow[]>([]);
   const [totaleMiei, setTotaleMiei] = useState(0);
   const [paginaMiei, setPaginaMiei] = useState(1);
+  const [risposteMiei, setRisposteMiei] = useState(0);
   const [loadingMiei, setLoadingMiei] = useState(true);
   const [erroreMiei, setErroreMiei] = useState("");
   const [vistaMiei, setVistaMiei] = useState<"aperti" | "chiusi" | "tutti">("aperti");
@@ -122,25 +125,33 @@ export default function Dashboard() {
         pagina: String(paginaInArrivo),
         paginaSize: String(PAGE_SIZE_IN_ARRIVO),
       });
+      if (soloRisposteCliente) params.set("risposta_cliente", "1");
       const url = `/api/tickets?${params.toString()}`;
 
-      const subito = datoImmediato<{ tickets: TicketListRow[]; totale: number }>(url);
+      const subito = datoImmediato<{
+        tickets: TicketListRow[];
+        totale: number;
+        risposte_cliente_non_lette?: number;
+      }>(url);
       if (subito) {
         setInArrivo(subito.tickets);
         setTotaleInArrivo(subito.totale);
+        setRisposteInArrivo(subito.risposte_cliente_non_lette ?? 0);
         setLoadingInArrivo(false);
       } else {
         setLoadingInArrivo(true);
       }
       setErroreInArrivo("");
       try {
-        const data = await caricaApi<{ tickets: TicketListRow[]; totale: number }>(
-          url,
-          { forza }
-        );
+        const data = await caricaApi<{
+          tickets: TicketListRow[];
+          totale: number;
+          risposte_cliente_non_lette?: number;
+        }>(url, { forza });
         if (seq !== seqInArrivo.current) return;
         setInArrivo(data.tickets);
         setTotaleInArrivo(data.totale);
+        setRisposteInArrivo(data.risposte_cliente_non_lette ?? 0);
       } catch (err) {
         if (seq === seqInArrivo.current) {
           setErroreInArrivo(
@@ -151,7 +162,15 @@ export default function Dashboard() {
         if (seq === seqInArrivo.current) setLoadingInArrivo(false);
       }
     },
-    [filtri.stato, filtri.priorita, filtri.ordina, qDebounce, paginaInArrivo, vistaInArrivo]
+    [
+      filtri.stato,
+      filtri.priorita,
+      filtri.ordina,
+      qDebounce,
+      paginaInArrivo,
+      soloRisposteCliente,
+      vistaInArrivo,
+    ]
   );
 
   const loadMiei = useCallback(
@@ -176,25 +195,33 @@ export default function Dashboard() {
       if (vistaMiei === "tutti" && statoMiei === "TUTTI") {
         params.set("includi_chiusi", "1");
       }
+      if (soloRisposteCliente) params.set("risposta_cliente", "1");
       const url = `/api/tickets?${params.toString()}`;
 
-      const subito = datoImmediato<{ tickets: TicketListRow[]; totale: number }>(url);
+      const subito = datoImmediato<{
+        tickets: TicketListRow[];
+        totale: number;
+        risposte_cliente_non_lette?: number;
+      }>(url);
       if (subito) {
         setMiei(subito.tickets);
         setTotaleMiei(subito.totale);
+        setRisposteMiei(subito.risposte_cliente_non_lette ?? 0);
         setLoadingMiei(false);
       } else {
         setLoadingMiei(true);
       }
       setErroreMiei("");
       try {
-        const data = await caricaApi<{ tickets: TicketListRow[]; totale: number }>(
-          url,
-          { forza }
-        );
+        const data = await caricaApi<{
+          tickets: TicketListRow[];
+          totale: number;
+          risposte_cliente_non_lette?: number;
+        }>(url, { forza });
         if (seq !== seqMiei.current) return;
         setMiei(data.tickets);
         setTotaleMiei(data.totale);
+        setRisposteMiei(data.risposte_cliente_non_lette ?? 0);
       } catch (err) {
         if (seq === seqMiei.current) {
           setErroreMiei(
@@ -211,6 +238,7 @@ export default function Dashboard() {
       filtri.ordina,
       qDebounce,
       paginaMiei,
+      soloRisposteCliente,
       currentOperator,
       vistaMiei,
     ]
@@ -308,6 +336,13 @@ export default function Dashboard() {
   const azzeraFiltri = useCallback(() => {
     setFiltri(FILTRI_DASHBOARD_DEFAULT);
     setVistaMiei("aperti");
+    setSoloRisposteCliente(false);
+    setPaginaInArrivo(1);
+    setPaginaMiei(1);
+  }, []);
+
+  const toggleRisposteCliente = useCallback(() => {
+    setSoloRisposteCliente((attivo) => !attivo);
     setPaginaInArrivo(1);
     setPaginaMiei(1);
   }, []);
@@ -579,6 +614,9 @@ export default function Dashboard() {
               loading={loadingInArrivo}
               error={erroreInArrivo}
               variante="mini"
+              risposteCliente={risposteInArrivo}
+              filtroRisposteCliente={soloRisposteCliente}
+              onToggleFiltroRisposteCliente={toggleRisposteCliente}
               vuotoTitolo={
                 vistaInArrivo === "team"
                   ? "Nessun ticket preso in carico"
@@ -633,6 +671,9 @@ export default function Dashboard() {
                 loading={loadingMiei}
                 error={erroreMiei}
                 variante="compatto"
+                risposteCliente={risposteMiei}
+                filtroRisposteCliente={soloRisposteCliente}
+                onToggleFiltroRisposteCliente={toggleRisposteCliente}
                 vuotoTitolo={
                   vistaMiei === "chiusi"
                     ? "Nessun ticket chiuso"

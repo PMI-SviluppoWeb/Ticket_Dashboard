@@ -457,6 +457,7 @@ export default function TicketConversazione({
   const [erroreInvio, setErroreInvio] = useState("");
   const [scaricandoId, setScaricandoId] = useState<string | null>(null);
   const [mostraOriginale, setMostraOriginale] = useState<Record<string, boolean>>({});
+  const [composerEspanso, setComposerEspanso] = useState(false);
   const [limite, setLimite] = useState(20);
   const {
     allegati: allegatiBozza,
@@ -482,6 +483,7 @@ export default function TicketConversazione({
     setInvio(false);
     svuotaAllegati();
     setMostraOriginale({});
+    setComposerEspanso(false);
     setLimite(20);
   }, [
     ticket.id,
@@ -673,6 +675,260 @@ export default function TicketConversazione({
         </span>
       </div>
 
+      {/* Risposta rapida sopra la conversazione: barra compatta di default,
+          espandibile per messaggi più lunghi con oggetto, casella, allegati e
+          nota interna. */}
+      {mostraComposer && !isClosed && (
+        <div
+          id="email"
+          className="scroll-mt-28 border-b border-crema-bordo/70 bg-white/35"
+        >
+          {!composerEspanso ? (
+            <div className="p-3 sm:p-4">
+              <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-caldo-testo">
+                <span className="inline-flex items-center gap-1 font-semibold uppercase tracking-wide text-lime-testo">
+                  {modalita === "email" ? (
+                    <MailIcon className="h-3 w-3" />
+                  ) : (
+                    <MessageIcon className="h-3 w-3" />
+                  )}
+                  {modalita === "email" ? "Risposta al cliente" : "Nota interna"}
+                </span>
+                <span className="min-w-0 truncate">
+                  {modalita === "email"
+                    ? emailInviabile
+                      ? `A: ${ticket.email}`
+                      : "Email non disponibile"
+                    : "Visibile solo agli operatori"}
+                </span>
+              </div>
+              <div className="flex items-start gap-2">
+                <textarea
+                  value={testo}
+                  onChange={(e) => setTesto(e.target.value)}
+                  onPaste={(e) => {
+                    if (incollaAllegati(e.clipboardData)) e.preventDefault();
+                  }}
+                  rows={1}
+                  placeholder={
+                    modalita === "email"
+                      ? "Scrivi una risposta veloce al cliente..."
+                      : "Scrivi una nota interna..."
+                  }
+                  aria-label={modalita === "email" ? "Risposta al cliente" : "Nota interna"}
+                  className="max-h-[96px] min-h-[38px] min-w-0 flex-1 resize-none rounded-2xl border border-crema-bordo bg-white/85 px-3 py-2 text-xs text-inchiostro placeholder-caldo-testo transition focus:border-inchiostro focus:outline-none focus:ring-2 focus:ring-inchiostro/15 sm:text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setComposerEspanso(true)}
+                  title="Ingrandisci la sezione per scrivere un messaggio più lungo"
+                  aria-label="Ingrandisci la sezione di risposta"
+                  className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-crema-bordo bg-white/80 px-2.5 text-[10px] font-semibold text-caldo-testo shadow-sm transition hover:border-inchiostro/30 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                >
+                  <ChevronDownIcon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Ingrandisci</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void invia()}
+                  disabled={
+                    invio ||
+                    (!testo.trim() && allegatiBozza.length === 0) ||
+                    (modalita === "email" && !emailInviabile)
+                  }
+                  className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-inchiostro px-3.5 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro focus-visible:ring-offset-2"
+                >
+                  {invio ? (
+                    <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <SendIcon className="h-3.5 w-3.5" />
+                  )}
+                  <span className="hidden sm:inline">Invia</span>
+                </button>
+              </div>
+              {erroreInvio && (
+                <p role="alert" className="mt-2 text-[11px] font-medium text-stato-urgenza-testo">
+                  {erroreInvio}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="bg-white/40 transition-colors duration-200">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
+                <div
+                  role="group"
+                  aria-label="Tipo di invio"
+                  className="flex rounded-full bg-white/80 p-1 shadow-sm"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={modalita === "email"}
+                    onClick={() => {
+                      setModalita("email");
+                      setErroreInvio("");
+                      if (!oggetto.trim()) {
+                        setOggetto(
+                          ticket.sommario_problema?.trim() || "Aggiornamento ticket"
+                        );
+                      }
+                    }}
+                    disabled={!emailInviabile}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                      modalita === "email"
+                        ? "bg-inchiostro text-white"
+                        : "text-caldo-testo hover:text-inchiostro"
+                    }`}
+                  >
+                    <MailIcon className="h-3.5 w-3.5" />
+                    Email al cliente
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={modalita === "interno"}
+                    onClick={() => {
+                      setModalita("interno");
+                      setErroreInvio("");
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                      modalita === "interno"
+                        ? "bg-inchiostro text-white"
+                        : "text-caldo-testo hover:text-inchiostro"
+                    }`}
+                  >
+                    <MessageIcon className="h-3.5 w-3.5" />
+                    Nota interna
+                  </button>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[10px] text-caldo-testo">
+                  {modalita === "email" && caselleInvio.length > 0 && (
+                    <label className="flex items-center gap-1">
+                      <span>Da:</span>
+                      <select
+                        value={casellaInvioId}
+                        onChange={(e) => onCambiaCasellaInvio(e.target.value)}
+                        disabled={invio}
+                        aria-label="Casella mittente"
+                        className="max-w-[220px] cursor-pointer rounded-full border border-crema-bordo bg-white/80 px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {caselleInvio.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.indirizzo}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  {modalita === "email" && caselleInvio.length === 0 && emailInviabile && (
+                    <span>Da: casella automatica</span>
+                  )}
+                  <span>
+                    {modalita === "email"
+                      ? emailInviabile
+                        ? `A: ${ticket.email}`
+                        : "Email non disponibile"
+                      : "Visibile solo agli operatori"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setComposerEspanso(false)}
+                    title="Riduci la sezione di risposta"
+                    aria-label="Riduci la sezione di risposta"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-crema-bordo bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-caldo-testo shadow-sm transition hover:border-inchiostro/30 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                  >
+                    <ChevronDownIcon className="h-3 w-3 rotate-180" />
+                    Riduci
+                  </button>
+                </div>
+              </div>
+
+              {modalita === "email" && (
+                <input
+                  type="text"
+                  value={oggetto}
+                  onChange={(e) => setOggetto(e.target.value)}
+                  placeholder="Oggetto email"
+                  className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
+                />
+              )}
+
+              {modalita === "interno" && (
+                <div className="border-b border-crema-bordo/70 px-4 py-2">
+                  <MenzionePicker
+                    operatori={operatori}
+                    selezionati={menzioni}
+                    onChange={setMenzioni}
+                    onInserisci={(nome) =>
+                      setTesto(
+                        (t) => `${t}${t && !t.endsWith(" ") ? " " : ""}@${nome} `
+                      )
+                    }
+                    escludiId={operatoreCorrenteId}
+                    disabled={invio}
+                  />
+                </div>
+              )}
+
+              <textarea
+                value={testo}
+                onChange={(e) => setTesto(e.target.value)}
+                onPaste={(e) => {
+                  if (incollaAllegati(e.clipboardData)) e.preventDefault();
+                }}
+                rows={6}
+                placeholder={
+                  modalita === "email"
+                    ? "Scrivi la risposta al cliente..."
+                    : "Scrivi una nota interna..."
+                }
+                className="max-h-[60vh] min-h-[160px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
+              />
+
+              <div className="border-t border-crema-bordo/70 px-4 py-2.5">
+                <AllegatiPicker
+                  allegati={allegatiBozza}
+                  caricando={caricandoAllegati}
+                  errore={erroreAllegati}
+                  onAggiungi={aggiungiAllegati}
+                  onRimuovi={rimuoviAllegato}
+                  disabled={invio}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-3 border-t border-crema-bordo/70 bg-white/40 px-4 py-2.5">
+                <span className="text-[10px] text-caldo-testo">
+                  {erroreInvio ||
+                    (modalita === "email"
+                      ? "Verrà inviata un'email al cliente."
+                      : "Il messaggio resta interno alla conversazione del ticket.")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void invia()}
+                  disabled={
+                    invio ||
+                    (!testo.trim() && allegatiBozza.length === 0) ||
+                    (modalita === "email" && !emailInviabile)
+                  }
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {invio ? (
+                    <>
+                      <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                      Invio...
+                    </>
+                  ) : (
+                    <>
+                      <SendIcon className="h-3.5 w-3.5" />
+                      {modalita === "email" ? "Invia email" : "Salva nota"}
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Thread */}
       <div className="space-y-3 p-5">
         {voci.length === 0 ? (
@@ -733,170 +989,6 @@ export default function TicketConversazione({
               </div>
             )}
           </>
-        )}
-
-        {mostraComposer && !isClosed && (
-          <div
-            id="email"
-            className="scroll-mt-28 overflow-hidden rounded-2xl border border-white/70 bg-white/80 shadow-sm transition-colors duration-200 focus-within:border-inchiostro focus-within:ring-2 focus-within:ring-inchiostro/15"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
-              <div
-                role="group"
-                aria-label="Tipo di invio"
-                className="flex rounded-full bg-white/80 p-1 shadow-sm"
-              >
-                <button
-                  type="button"
-                  aria-pressed={modalita === "email"}
-                  onClick={() => {
-                    setModalita("email");
-                    setErroreInvio("");
-                    if (!oggetto.trim()) {
-                      setOggetto(ticket.sommario_problema?.trim() || "Aggiornamento ticket");
-                    }
-                  }}
-                  disabled={!emailInviabile}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                    modalita === "email"
-                      ? "bg-inchiostro text-white"
-                      : "text-caldo-testo hover:text-inchiostro"
-                  }`}
-                >
-                  <MailIcon className="h-3.5 w-3.5" />
-                  Email al cliente
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={modalita === "interno"}
-                  onClick={() => {
-                    setModalita("interno");
-                    setErroreInvio("");
-                  }}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                    modalita === "interno"
-                      ? "bg-inchiostro text-white"
-                      : "text-caldo-testo hover:text-inchiostro"
-                  }`}
-                >
-                  <MessageIcon className="h-3.5 w-3.5" />
-                  Nota interna
-                </button>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-[10px] text-caldo-testo">
-                {modalita === "email" && caselleInvio.length > 0 && (
-                  <label className="flex items-center gap-1">
-                    <span>Da:</span>
-                    <select
-                      value={casellaInvioId}
-                      onChange={(e) => onCambiaCasellaInvio(e.target.value)}
-                      disabled={invio}
-                      aria-label="Casella mittente"
-                      className="max-w-[220px] cursor-pointer rounded-full border border-crema-bordo bg-white/80 px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                      {caselleInvio.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.indirizzo}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-                {modalita === "email" && caselleInvio.length === 0 && emailInviabile && (
-                  <span>Da: casella automatica</span>
-                )}
-                <span>
-                  {modalita === "email"
-                    ? emailInviabile
-                      ? `A: ${ticket.email}`
-                      : "Email non disponibile"
-                    : "Visibile solo agli operatori"}
-                </span>
-              </div>
-            </div>
-
-            {modalita === "email" && (
-              <input
-                type="text"
-                value={oggetto}
-                onChange={(e) => setOggetto(e.target.value)}
-                placeholder="Oggetto email"
-                className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
-              />
-            )}
-
-            {modalita === "interno" && (
-              <div className="border-b border-crema-bordo/70 px-4 py-2">
-                <MenzionePicker
-                  operatori={operatori}
-                  selezionati={menzioni}
-                  onChange={setMenzioni}
-                  onInserisci={(nome) =>
-                    setTesto((t) => `${t}${t && !t.endsWith(" ") ? " " : ""}@${nome} `)
-                  }
-                  escludiId={operatoreCorrenteId}
-                  disabled={invio}
-                />
-              </div>
-            )}
-
-            <textarea
-              value={testo}
-              onChange={(e) => setTesto(e.target.value)}
-              onPaste={(e) => {
-                if (incollaAllegati(e.clipboardData)) e.preventDefault();
-              }}
-              rows={3}
-              placeholder={
-                modalita === "email"
-                  ? "Scrivi la risposta al cliente..."
-                  : "Scrivi una nota interna..."
-              }
-              className="min-h-[72px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
-            />
-
-            <div className="border-t border-crema-bordo/70 px-4 py-2.5">
-              <AllegatiPicker
-                allegati={allegatiBozza}
-                caricando={caricandoAllegati}
-                errore={erroreAllegati}
-                onAggiungi={aggiungiAllegati}
-                onRimuovi={rimuoviAllegato}
-                disabled={invio}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-3 border-t border-crema-bordo/70 bg-white/40 px-4 py-2.5">
-              <span className="text-[10px] text-caldo-testo">
-                {erroreInvio ||
-                  (modalita === "email"
-                    ? "Verrà inviata un'email al cliente."
-                    : "Il messaggio resta interno alla conversazione del ticket.")}
-              </span>
-              <button
-                type="button"
-                onClick={() => void invia()}
-                disabled={
-                  invio ||
-                  (!testo.trim() && allegatiBozza.length === 0) ||
-                  (modalita === "email" && !emailInviabile)
-                }
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {invio ? (
-                  <>
-                    <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
-                    Invio...
-                  </>
-                ) : (
-                  <>
-                    <SendIcon className="h-3.5 w-3.5" />
-                    {modalita === "email" ? "Invia email" : "Salva nota"}
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
         )}
       </div>
     </section>

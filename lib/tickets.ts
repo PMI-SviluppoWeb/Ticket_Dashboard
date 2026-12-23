@@ -253,6 +253,8 @@ export async function listTickets(opts: {
   // Operatore che guarda la lista: serve al badge "aggiornato" (notifiche
   // non lette del ticket). È opzionale per i chiamanti interni.
   operatoreId?: string;
+  // Mostra solo i ticket con una risposta cliente non letta dall'operatore.
+  soloRisposteCliente?: boolean;
   pagina?: number;
   paginaSize?: number;
   ordina?: string;
@@ -324,6 +326,29 @@ export async function listTickets(opts: {
     params.q = `%${q}%`;
   }
 
+  const whereSqlBase = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
+
+  // Risposta del cliente = notifica non letta generata dall'ingresso di una
+  // email/risposta cliente (aggiornamento_ticket / riapertura). Gli
+  // aggiornamenti fatti dagli operatori usano tipo ticket_aggiornato e non
+  // devono accendere questo badge.
+  const rispostaClienteSql = `
+    EXISTS (
+      SELECT 1 FROM notifications n
+      LEFT JOIN notifications_lette l
+        ON l.notification_id = n.id AND l.operatore_id = @operatore_id
+      WHERE n.ticket_id = tickets.id
+        AND n.tipo IN ('aggiornamento_ticket', 'riapertura')
+        AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
+        AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
+        AND l.notification_id IS NULL
+    )`;
+  const soloRisposteCliente = Boolean(opts.soloRisposteCliente && opts.operatoreId);
+  if (soloRisposteCliente) {
+    where.push(rispostaClienteSql);
+    params.operatore_id = opts.operatoreId as string;
+  }
+
   const whereSql = where.length > 0 ? `WHERE ${where.join(" AND ")}` : "";
 
   const dataCreazione = dataIsoSql("data_creazione");
@@ -358,7 +383,18 @@ export async function listTickets(opts: {
            AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
            AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
            AND l.notification_id IS NULL
-       ) AS ha_aggiornamento${selectAssegnatari}`
+       ) AS ha_aggiornamento,
+       ${rispostaClienteSql} AS ha_risposta_cliente,
+       (
+         SELECT MAX(n.data_creazione) FROM notifications n
+         LEFT JOIN notifications_lette l
+           ON l.notification_id = n.id AND l.operatore_id = @operatore_id
+         WHERE n.ticket_id = tickets.id
+           AND n.tipo IN ('aggiornamento_ticket', 'riapertura')
+           AND (n.destinatario_id IS NULL OR n.destinatario_id = @operatore_id)
+           AND (n.mittente_id IS NULL OR n.mittente_id <> @operatore_id)
+           AND l.notification_id IS NULL
+       ) AS ultima_risposta_cliente_il${selectAssegnatari}`
     : `${ROW_FIELDS_LIST}${selectAssegnatari}`;
 
   const paramsLista: Record<string, string | number> = {
@@ -370,18 +406,33 @@ export async function listTickets(opts: {
 
   // Conteggio e pagina nella STESSA richiesta al DB: con un DB remoto due
   // `Promise.all` sono ancora due viaggi di rete, solo sovrapposti.
-  const [countRows, rows] = await db.batchRead([
+  const queryLista: BatchStatement[] = [
     { sql: `SELECT COUNT(*) AS n FROM tickets ${whereSql}`, params },
     {
       sql: `SELECT ${selectList} FROM tickets ${whereSql}
          ORDER BY ${order} LIMIT @limit OFFSET @offset`,
       params: paramsLista,
     },
-  ]);
+  ];
+  if (opts.operatoreId) {
+    queryLista.push({
+      sql: `SELECT COUNT(*) AS n FROM tickets ${whereSqlBase}${whereSqlBase ? " AND" : " WHERE"} ${rispostaClienteSql}`,
+      params: { ...params, operatore_id: opts.operatoreId },
+    });
+  }
+  const [countRows, rows, risposteRows] = await db.batchRead(queryLista);
   const totale = (countRows[0]?.n as number) ?? 0;
+  const risposteClienteNonLette = opts.operatoreId
+    ? ((risposteRows?.[0]?.n as number) ?? 0)
+    : 0;
   const tickets = (
     rows as unknown as Array<
-      TicketListRow & { ha_aggiornamento?: unknown; assegnatari_json?: string | null }
+      TicketListRow & {
+        ha_aggiornamento?: unknown;
+        ha_risposta_cliente?: unknown;
+        ultima_risposta_cliente_il?: unknown;
+        assegnatari_json?: string | null;
+      }
     >
   ).map((r) => {
     let assegnatari: TicketListRow["assegnatari"] = [];
@@ -395,9 +446,23 @@ export async function listTickets(opts: {
     } catch {
       assegnatari = [];
     }
-    const { assegnatari_json: _ignorato, ...resto } = r;
+    const {
+      assegnatari_json: _ignorato,
+      ha_aggiornamento: _haAggiornamento,
+      ha_risposta_cliente: _haRispostaCliente,
+      ultima_risposta_cliente_il: _ultimaRisposta,
+      ...resto
+    } = r;
     return opts.operatoreId
-      ? { ...resto, ha_aggiornamento: Boolean(r.ha_aggiornamento), assegnatari }
+      ? {
+          ...resto,
+          ha_aggiornamento: Boolean(r.ha_aggiornamento),
+          ha_risposta_cliente: Boolean(r.ha_risposta_cliente),
+          ultima_risposta_cliente_il: r.ultima_risposta_cliente_il
+            ? String(r.ultima_risposta_cliente_il)
+            : null,
+          assegnatari,
+        }
       : { ...resto, assegnatari };
   });
 
@@ -429,7 +494,13 @@ export async function listTickets(opts: {
     return { ...t, sla_evidenza: evidenza };
   });
 
-  return { tickets: arricchiti, totale, pagina, paginaSize };
+  return {
+    tickets: arricchiti,
+    totale,
+    pagina,
+    paginaSize,
+    risposte_cliente_non_lette: risposteClienteNonLette,
+  };
 }
 
 export async function getTicket(id: string): Promise<Ticket | null> {

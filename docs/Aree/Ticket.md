@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 98bca87
+verificato_al_commit: 8a7d0e6
 created: 2026-11-25
 ---
 
@@ -49,9 +49,12 @@ gutter ridotti.
    `Riapri ticket`; `Rispondi` non viene mostrato.
 2. **Due colonne su desktop** (`xl:grid-cols-12`):
    - **colonna principale 8/12**: **Conversazione**
-     (`TicketConversazione`) con il composer in fondo alla card (email al
-     cliente o nota interna, casella `Da:`, allegati/copia-incolla). Sui ticket
-     chiusi il composer sparisce e resta l'avviso.
+     (`TicketConversazione`) con la **risposta rapida sopra la timeline**: barra
+     compatta di default (email al cliente o nota interna) espandibile con
+     **Ingrandisci** per messaggi più lunghi, dove compaiono casella `Da:`,
+     oggetto, menzioni, allegati/copia-incolla e textarea ridimensionabile; il
+     pulsante **Riduci** torna alla barra piccola. Sui ticket chiusi il composer
+     sparisce e resta l'avviso.
    - **rail laterale 4/12**: card **Cliente** (riepilogo, pulsante Dettagli e,
      se presente, **Chiamata dal centralino** con `tickets.telefono_chiamante`
      cliccabile/copiabile; dettagli in
@@ -361,7 +364,9 @@ restano apribili e mostrano la card Chiusura.
 >   stata rimossa e sostituita dalle voci email nella conversazione.
 > - Gli aggiornamenti generano notifiche in **`/notifiche`**; la riga in
 >   dashboard mostra il pallino "Aggiornato" finché il ticket non viene aperto
->   (o la notifica non viene segnata letta).
+>   (o la notifica non viene segnata letta). Le risposte del cliente non lette
+>   mostrano il badge dedicato **Risposta cliente** e sono filtrabili dal chip
+>   **Risposte cliente** dei pannelli dashboard.
 
 ## Collegamenti
 

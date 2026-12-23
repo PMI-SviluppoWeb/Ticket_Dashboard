@@ -37,6 +37,11 @@ interface Props {
   // Filtro locale del pannello "I miei ticket": aperti (default), chiusi o tutti.
   vistaMiei?: "aperti" | "chiusi" | "tutti";
   onCambiaVistaMiei?: (vista: "aperti" | "chiusi" | "tutti") => void;
+  // Chip "Risposte cliente": numero di ticket con una risposta del cliente
+  // non ancora letta e filtro per mostrarli soltanto.
+  risposteCliente?: number;
+  filtroRisposteCliente?: boolean;
+  onToggleFiltroRisposteCliente?: () => void;
   canDragTicket?: (ticket: TicketListRow) => boolean;
   onDragTicketStart?: (
     ticket: TicketListRow,
@@ -76,6 +81,9 @@ export default function PannelloListaTicket({
   onCambiaVistaTicket,
   vistaMiei,
   onCambiaVistaMiei,
+  risposteCliente = 0,
+  filtroRisposteCliente = false,
+  onToggleFiltroRisposteCliente,
   canDragTicket,
   onDragTicketStart,
   onDragTicketEnd,
@@ -153,6 +161,32 @@ export default function PannelloListaTicket({
               ))}
             </div>
           )}
+          {onToggleFiltroRisposteCliente &&
+            (risposteCliente > 0 || filtroRisposteCliente) && (
+              <button
+                type="button"
+                aria-pressed={filtroRisposteCliente}
+                onClick={onToggleFiltroRisposteCliente}
+                title={
+                  filtroRisposteCliente
+                    ? "Mostra di nuovo tutti i ticket"
+                    : "Mostra solo i ticket con una nuova risposta del cliente"
+                }
+                className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro ${
+                  filtroRisposteCliente
+                    ? "border-inchiostro bg-inchiostro text-white"
+                    : "border-lime-testo/25 bg-lime/30 text-lime-testo hover:bg-lime/45"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    filtroRisposteCliente ? "bg-lime" : "bg-lime-testo"
+                  }`}
+                />
+                Risposte cliente
+                {risposteCliente > 0 ? ` ${risposteCliente}` : ""}
+              </button>
+            )}
           {onNuovoTicket && (
             <button
               type="button"

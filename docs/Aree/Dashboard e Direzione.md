@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 20d81b9
+verificato_al_commit: 8a7d0e6
 created: 2026-11-25
 ---
 
@@ -52,6 +52,15 @@ Tre viste diverse, spesso confuse tra loro:
   altezza massima `max-h-[75vh] xl:max-h-[58vh]` (**Ticket in arrivo**) e
   `max-h-[75vh] xl:max-h-[60vh]` (**I miei ticket**); le pagine caricano 20
   righe in arrivo e 12 nei miei ticket.
+- **Risposta del cliente**: le righe con una risposta in ingresso non ancora
+  letta mostrano il badge **Risposta cliente** (con data/ora nel tooltip) e
+  sfondo lime, al posto del pallino generico; l'API espone
+  `ha_risposta_cliente` e `ultima_risposta_cliente_il` per ogni riga e
+  `risposte_cliente_non_lette` nel risultato. Il chip **Risposte cliente N**
+  nell'header dei due pannelli (dove N è il conteggio della lista) attiva il
+  filtro condiviso `?risposta_cliente=1` che mostra solo i ticket con una
+  risposta cliente non letta. Il pallino lime resta per gli altri aggiornamenti
+  non letti.
 - **Trascina per prendere in carico**: le righe `mini` non assegnate sono
   trascinabili verso **I miei ticket**; al drop parte
   `aggiornaStatoTicket(id, "IN_CORSO")` → `PATCH /api/tickets/[id]`. Il pulsante
@@ -78,7 +87,9 @@ Tre viste diverse, spesso confuse tra loro:
   L'operatore non è un filtro: è lo scope del pannello.
 - L'ordinamento dei ticket resta **Ultima attività**: una nuova email/nota fa
   risalire il ticket; il pallino lime indica un aggiornamento non letto
-  (`ha_aggiornamento`). Vedi [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
+  (`ha_aggiornamento`), mentre **Risposta cliente** evidenzia le risposte del
+  cliente non ancora lette (`ha_risposta_cliente`). Vedi
+  [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 - Aggiornamento periodico con `usePolling` (dashboard, liste, progetti).
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.

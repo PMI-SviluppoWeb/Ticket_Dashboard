@@ -223,6 +223,11 @@ export type TicketListRow = Omit<TicketRow, "descrizione_dettagliata" | "note"> 
   sla_evidenza?: "scaduto" | "in_scadenza" | null;
   // Notifica non letta dell'operatore su questo ticket (badge "Aggiornato").
   ha_aggiornamento?: boolean;
+  // Il ticket ha una risposta in ingresso del cliente (email/WhatsApp non
+  // ancora letta dall'operatore): badge "Risposta cliente" in dashboard.
+  ha_risposta_cliente?: boolean;
+  // Data/ora dell'ultima risposta cliente non letta, per il tooltip del badge.
+  ultima_risposta_cliente_il?: string | null;
   // Assegnatari multipli risolti via ticket_assegnatari (se presenti).
   assegnatari?: AssegnatarioTicket[];
 };
@@ -232,6 +237,9 @@ export interface TicketListResult {
   totale: number;
   pagina: number;
   paginaSize: number;
+  // Quanti ticket della lista corrente hanno una risposta cliente non letta
+  // dall'operatore (usato dal chip "Risposte cliente" in dashboard).
+  risposte_cliente_non_lette?: number;
 }
 
 // ---------------------------------------------------------------------------
