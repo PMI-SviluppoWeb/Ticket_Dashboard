@@ -25,7 +25,7 @@ interface DashboardCockpitProps {
 }
 
 const SELECT_CLASS =
-  "cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+  "cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-3 py-1.5 text-[11px] font-semibold text-stato-info-testo shadow-sm transition-colors hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
 // Cockpit della dashboard: ricerca, filtri, azioni compatte (aggiorna,
 // notifiche), data piccola e KPI in un'unica superficie chiara.
@@ -64,7 +64,7 @@ export default function DashboardCockpit({
             onChange={(e) => onChange({ q: e.target.value })}
             placeholder="Cerca ticket, clienti, moduli, numero…"
             aria-label="Cerca ticket"
-            className="w-full rounded-full border border-white/70 bg-white/85 py-2.5 pl-11 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
+            className="w-full rounded-full border border-stato-info-bordo bg-white/90 py-2.5 pl-11 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
           />
         </div>
 
@@ -102,7 +102,7 @@ export default function DashboardCockpit({
         <button
           type="button"
           onClick={onAzzera}
-          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/70 bg-white/70 px-2.5 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-white hover:text-inchiostro"
+          className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1.5 text-[11px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro"
         >
           <XIcon className="h-3 w-3" />
           Azzera

@@ -41,7 +41,7 @@ const STATUS_OPTIONS: StatoTicket[] = ["NUOVO", "IN_CORSO", "RISOLTO", "CHIUSO"]
 const PRIORITY_OPTIONS: Priorita[] = ["BASSA", "MEDIA", "ALTA"];
 
 const SELECT_CLASS =
-  "mt-1 w-full cursor-pointer rounded-full border border-inchiostro/20 bg-white px-3 py-1.5 text-[11px] font-semibold text-inchiostro shadow-sm transition-colors duration-200 hover:border-inchiostro/45 hover:bg-crema-scuro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+  "mt-1 w-full cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-3 py-1.5 text-[11px] font-semibold text-stato-info-testo shadow-sm transition-colors duration-200 hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
 function iniziali(nome: string): string {
   const parti = nome.trim().split(/\s+/).slice(0, 2);
@@ -124,7 +124,7 @@ function Bottone({
       ? "border-transparent bg-inchiostro text-white shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)] hover:bg-inchiostro-profondo"
       : tono === "pericolo"
         ? "border-pericolo/30 bg-pericolo/10 text-pericolo shadow-[0_4px_14px_-8px_rgba(190,40,40,0.45)] hover:border-pericolo/50 hover:bg-pericolo/20"
-        : "border-inchiostro/20 bg-white text-inchiostro shadow-[0_4px_14px_-8px_rgba(21,21,21,0.25)] hover:border-inchiostro/45 hover:bg-crema-scuro";
+        : "border-stato-info-bordo bg-stato-info-bg text-stato-info-testo shadow-[0_4px_14px_-8px_rgba(28,74,102,0.45)] hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro";
   return (
     <button
       type="button"

@@ -723,7 +723,7 @@ export default function TicketConversazione({
                   onClick={() => setComposerEspanso(true)}
                   title="Ingrandisci la sezione per scrivere un messaggio più lungo"
                   aria-label="Ingrandisci la sezione di risposta"
-                  className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-crema-bordo bg-white/80 px-2.5 text-[10px] font-semibold text-caldo-testo shadow-sm transition hover:border-inchiostro/30 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                  className="inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 text-[10px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
                 >
                   <ChevronDownIcon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Ingrandisci</span>
@@ -758,7 +758,7 @@ export default function TicketConversazione({
                 <div
                   role="group"
                   aria-label="Tipo di invio"
-                  className="flex rounded-full bg-white/80 p-1 shadow-sm"
+                  className="flex rounded-full border border-stato-info-bordo/70 bg-stato-info-bg/70 p-1 shadow-sm"
                 >
                   <button
                     type="button"
@@ -776,7 +776,7 @@ export default function TicketConversazione({
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                       modalita === "email"
                         ? "bg-inchiostro text-white"
-                        : "text-caldo-testo hover:text-inchiostro"
+                        : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
                     }`}
                   >
                     <MailIcon className="h-3.5 w-3.5" />
@@ -792,7 +792,7 @@ export default function TicketConversazione({
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
                       modalita === "interno"
                         ? "bg-inchiostro text-white"
-                        : "text-caldo-testo hover:text-inchiostro"
+                        : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
                     }`}
                   >
                     <MessageIcon className="h-3.5 w-3.5" />
@@ -808,7 +808,7 @@ export default function TicketConversazione({
                         onChange={(e) => onCambiaCasellaInvio(e.target.value)}
                         disabled={invio}
                         aria-label="Casella mittente"
-                        className="max-w-[220px] cursor-pointer rounded-full border border-crema-bordo bg-white/80 px-2 py-1 text-[11px] font-medium text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                        className="max-w-[220px] cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-2 py-1 text-[11px] font-medium text-stato-info-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {caselleInvio.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -833,7 +833,7 @@ export default function TicketConversazione({
                     onClick={() => setComposerEspanso(false)}
                     title="Riduci la sezione di risposta"
                     aria-label="Riduci la sezione di risposta"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-crema-bordo bg-white/80 px-2.5 py-1 text-[10px] font-semibold text-caldo-testo shadow-sm transition hover:border-inchiostro/30 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1 text-[10px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
                   >
                     <ChevronDownIcon className="h-3 w-3 rotate-180" />
                     Riduci

@@ -25,7 +25,7 @@ interface Props {
 }
 
 const SELECT_CLASS =
-  "cursor-pointer rounded-full border border-crema-contorno bg-white px-3 py-1.5 text-xs font-semibold text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
+  "cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-3 py-1.5 text-xs font-semibold text-stato-info-testo shadow-sm transition-colors hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro";
 
 // Barra ricerca + filtri condivisa dalle liste ticket. La ricerca occupa la
 // riga come nella nuova dashboard; i filtri restano compatti a destra e vanno
@@ -40,7 +40,7 @@ export default function FiltriDashboard({ filtri, onChange, onAzzera }: Props) {
           onChange={(e) => onChange({ q: e.target.value })}
           placeholder="Cerca ticket, clienti, moduli, numero…"
           aria-label="Cerca ticket"
-          className="w-full rounded-full border border-white/70 bg-white/80 py-2.5 pl-11 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
+          className="w-full rounded-full border border-stato-info-bordo bg-white/90 py-2.5 pl-11 pr-4 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
         />
       </div>
 
@@ -78,7 +78,7 @@ export default function FiltriDashboard({ filtri, onChange, onAzzera }: Props) {
       <button
         type="button"
         onClick={onAzzera}
-        className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-white/70 bg-white/70 px-2.5 py-1.5 text-[11px] font-medium text-caldo-testo transition hover:bg-white hover:text-inchiostro"
+        className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1.5 text-[11px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro"
       >
         <XIcon className="h-3 w-3" />
         Azzera

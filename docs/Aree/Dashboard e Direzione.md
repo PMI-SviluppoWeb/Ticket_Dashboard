@@ -61,10 +61,15 @@ Tre viste diverse, spesso confuse tra loro:
   con un ring lime.
 - **Data di arrivo**: le righe dashboard mostrano `gg/mm HH:mm` (da
   `data_creazione` o `creato_il`, con anno nel tooltip), non più solo l'orario.
-- **Ordinamento memorizzato**: la scelta di `OrdinaPill` viene salvata in
-  `localStorage` (`ticket-dashboard:ordina`) e ripristinata al caricamento;
+- **Ordinamento memorizzato**: la scelta di `OrdinaPill` viene salvata con
+  `lib/preferenze-client.ts` (`localStorage` più cookie di fallback, chiave
+  `ticket-dashboard:ordina`) e ripristinata al caricamento e dopo il riavvio;
   valori non validi ricadono su `attivita`. **Azzera** riporta l'ordinamento
   al default.
+- **Controlli filtri**: select, `OrdinaPill` e **Azzera** usano la tinta
+  azzurra semantica `stato-info` (fondo, bordo e testo), così non risultano
+  bianchi su bianco; la stessa tinta è usata dai comandi rapidi del ticket
+  (`TicketHeader`, `TicketCommandBar` e controlli secondari del composer).
 - **Risposta del cliente**: le righe con una risposta in ingresso non ancora
   letta mostrano il badge **Risposta cliente** (con data/ora nel tooltip) e
   sfondo lime, al posto del pallino generico; l'API espone

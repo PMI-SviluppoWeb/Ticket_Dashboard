@@ -5,6 +5,7 @@ import { useDebounce } from "@/lib/useDebounce";
 import { usePolling } from "@/lib/usePolling";
 import { caricaApi, datoImmediato } from "@/lib/api-cache";
 import { useOperatore } from "@/lib/operatore-client";
+import { leggiPreferenza, scriviPreferenza } from "@/lib/preferenze-client";
 import { useTempiAzioni } from "@/components/TempiContext";
 import type {
   DashboardData,
@@ -295,27 +296,19 @@ export default function Dashboard() {
   );
 
   useEffect(() => {
-    try {
-      const salvato = window.localStorage.getItem(ORDINE_TICKET_CHIAVE);
-      if (
-        salvato &&
-        (ORDINI_TICKET_VALIDI as readonly string[]).includes(salvato)
-      ) {
-        setFiltri((prev) => ({ ...prev, ordina: salvato }));
-      }
-    } catch {
-      /* localStorage non disponibile: si usa il default */
+    const salvato = leggiPreferenza(ORDINE_TICKET_CHIAVE);
+    if (
+      salvato &&
+      (ORDINI_TICKET_VALIDI as readonly string[]).includes(salvato)
+    ) {
+      setFiltri((prev) => ({ ...prev, ordina: salvato }));
     }
     setPreferenzeCaricate(true);
   }, []);
 
   useEffect(() => {
     if (!preferenzeCaricate) return;
-    try {
-      window.localStorage.setItem(ORDINE_TICKET_CHIAVE, filtri.ordina);
-    } catch {
-      /* preferenza solo in memoria */
-    }
+    scriviPreferenza(ORDINE_TICKET_CHIAVE, filtri.ordina);
   }, [filtri.ordina, preferenzeCaricate]);
 
   useEffect(() => {
@@ -359,12 +352,14 @@ export default function Dashboard() {
 
   const handleFiltersChange = useCallback((patch: Partial<FiltriDashboardState>) => {
     setFiltri((prev) => ({ ...prev, ...patch }));
+    if (patch.ordina) scriviPreferenza(ORDINE_TICKET_CHIAVE, patch.ordina);
     setPaginaInArrivo(1);
     setPaginaMiei(1);
   }, []);
 
   const azzeraFiltri = useCallback(() => {
     setFiltri(FILTRI_DASHBOARD_DEFAULT);
+    scriviPreferenza(ORDINE_TICKET_CHIAVE, FILTRI_DASHBOARD_DEFAULT.ordina);
     setVistaMiei("aperti");
     setSoloRisposteCliente(false);
     setPaginaInArrivo(1);

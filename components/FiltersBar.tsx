@@ -47,7 +47,7 @@ function PillSelect({ value, onChange, variant, ariaLabel, children }: PillSelec
   const styles =
     variant === "primary"
       ? "border-inchiostro bg-inchiostro text-white shadow-[0_8px_20px_-12px_rgba(21,21,21,0.9)] hover:bg-inchiostro-profondo"
-      : "border-white/70 bg-white/70 text-caldo-testo shadow-sm hover:bg-white hover:text-inchiostro";
+      : "border-stato-info-bordo bg-stato-info-bg text-stato-info-testo shadow-sm hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro";
 
   return (
     <span className="relative inline-flex">
@@ -61,7 +61,7 @@ function PillSelect({ value, onChange, variant, ariaLabel, children }: PillSelec
       </select>
       <ChevronDownIcon
         className={`pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 ${
-          variant === "primary" ? "text-white/70" : "text-caldo-testo"
+          variant === "primary" ? "text-white/70" : "text-stato-info-testo/80"
         }`}
       />
     </span>
@@ -126,7 +126,7 @@ export default function FiltersBar({ filters, moduli, operatori, onChange }: Fil
           value={filters.q}
           onChange={(e) => onChange({ q: e.target.value })}
           placeholder="Cerca cliente, numero, modulo…"
-          className="w-full rounded-full border border-white/70 bg-white/80 py-2 pl-9 pr-3 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
+          className="w-full rounded-full border border-stato-info-bordo bg-white/90 py-2 pl-9 pr-3 text-sm text-inchiostro shadow-sm placeholder:text-caldo-testo focus:border-inchiostro focus:bg-white focus:outline-none focus:ring-1 focus:ring-inchiostro"
         />
       </div>
 
