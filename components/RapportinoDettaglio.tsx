@@ -383,6 +383,7 @@ export default function RapportinoDettaglio({
                 Nessuna voce di cronometro registrata sul ticket.
               </p>
             ) : (
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-crema-bordo text-caldo-testo">
@@ -405,6 +406,7 @@ export default function RapportinoDettaglio({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
             <div className="mt-2 flex items-center justify-between border-t border-crema-bordo pt-2">
               <span className="text-xs font-semibold text-inchiostro">Totale</span>

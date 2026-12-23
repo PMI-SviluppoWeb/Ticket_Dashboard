@@ -187,9 +187,11 @@ export default function TicketHeader({
     !!ticket.data_scadenza && ticket.data_scadenza < oggiRoma() && !isClosed;
   const [copiato, setCopiato] = useState(false);
   const [confirmIgnora, setConfirmIgnora] = useState(false);
+  const [menuAzioni, setMenuAzioni] = useState(false);
 
   useEffect(() => {
     setConfirmIgnora(false);
+    setMenuAzioni(false);
   }, [ticket.id]);
 
   const copiaNumero = () => {
@@ -218,7 +220,7 @@ export default function TicketHeader({
       </div>
 
       {/* Riga 1: percorso + badge */}
-      <div className="relative flex flex-wrap items-center gap-2 px-5 py-2.5 text-xs">
+      <div className="relative flex flex-wrap items-center gap-2 px-4 py-2.5 text-xs sm:px-5">
         <button
           type="button"
           onClick={onBack}
@@ -260,7 +262,7 @@ export default function TicketHeader({
       </div>
 
       {/* Riga 2: titolo + cliente (clic per popup) + meta e azioni rapide */}
-      <div className="relative flex flex-col gap-3 px-5 pb-3 xl:flex-row xl:items-start xl:justify-between">
+      <div className="relative flex flex-col gap-3 px-4 pb-3 sm:px-5 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex min-w-0 items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-inchiostro font-display text-sm font-semibold text-lime shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)]">
             {iniziali(ticket.cliente)}
@@ -275,10 +277,10 @@ export default function TicketHeader({
                 onClick={onApriCliente}
                 aria-haspopup="dialog"
                 title="Clicca per aprire i dati del cliente"
-                className="group inline-flex cursor-pointer items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 font-semibold text-lime-testo ring-1 ring-lime/40 transition-colors duration-200 hover:bg-lime/45 hover:ring-lime-scuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+                className="group inline-flex max-w-full cursor-pointer items-center gap-1 rounded-full bg-lime/30 px-2.5 py-1 text-left font-semibold text-lime-testo ring-1 ring-lime/40 transition-colors duration-200 hover:bg-lime/45 hover:ring-lime-scuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
               >
-                <UserIcon className="h-3 w-3" />
-                {ticket.cliente}
+                <UserIcon className="h-3 w-3 shrink-0" />
+                <span className="min-w-0 break-words">{ticket.cliente}</span>
                 <ChevronDownIcon className="h-3 w-3 opacity-60 transition-transform duration-200 group-hover:translate-y-0.5" />
               </button>
               {statoArca === "collegato" && (
@@ -344,10 +346,12 @@ export default function TicketHeader({
             </Bottone>
           )}
           {!isClosed && (
-            <Bottone onClick={onAssegna} disabled={saving}>
-              <UserIcon className="h-3.5 w-3.5" />
-              Assegna
-            </Bottone>
+            <span className="hidden sm:contents">
+              <Bottone onClick={onAssegna} disabled={saving}>
+                <UserIcon className="h-3.5 w-3.5" />
+                Assegna
+              </Bottone>
+            </span>
           )}
           {!isClosed && emailInviabile && (
             <Bottone onClick={onRispondi}>
@@ -362,7 +366,7 @@ export default function TicketHeader({
                 Mittente ignorato
               </span>
             ) : confirmIgnora ? (
-              <span className="flex items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-1.5">
                 <Bottone
                   tono="pericolo"
                   onClick={() => {
@@ -376,17 +380,19 @@ export default function TicketHeader({
                 <Bottone onClick={() => setConfirmIgnora(false)}>Annulla</Bottone>
               </span>
             ) : (
-              <Bottone
-                onClick={() => setConfirmIgnora(true)}
-                disabled={ignorandoMittente}
-              >
-                <BanIcon className="h-3.5 w-3.5" />
-                Ignora mittente
-              </Bottone>
+              <span className="hidden sm:contents">
+                <Bottone
+                  onClick={() => setConfirmIgnora(true)}
+                  disabled={ignorandoMittente}
+                >
+                  <BanIcon className="h-3.5 w-3.5" />
+                  Ignora mittente
+                </Bottone>
+              </span>
             ))}
           {!isClosed &&
             (confirmChiudi ? (
-              <span className="flex items-center gap-1.5">
+              <span className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onConfermaChiudi}
@@ -398,71 +404,155 @@ export default function TicketHeader({
                 <Bottone onClick={onAnnullaChiudi}>Annulla</Bottone>
               </span>
             ) : (
-              <Bottone onClick={onRichiediChiudi}>Chiudi ticket</Bottone>
+              <span className="hidden sm:contents">
+                <Bottone onClick={onRichiediChiudi}>Chiudi ticket</Bottone>
+              </span>
             ))}
           {isClosed && (
-            <Bottone tono="primario" onClick={onRiapri}>
-              <PlusIcon className="h-3.5 w-3.5" />
-              Riapri ticket
-            </Bottone>
+            <span className="hidden sm:contents">
+              <Bottone tono="primario" onClick={onRiapri}>
+                <PlusIcon className="h-3.5 w-3.5" />
+                Riapri ticket
+              </Bottone>
+            </span>
           )}
 
-          {/* Eliminazione definitiva: azione distruttiva, sempre in evidenza
-              con conferma in due passi. Prima era nascosta nel menu "⋯". */}
+          {/* Eliminazione definitiva: azione distruttiva con conferma in due
+              passi. Su mobile sta nel menu "⋯" per non affollare l'header. */}
           {confirmElimina ? (
-            <span className="flex items-center gap-1.5">
+            <span className="flex flex-wrap items-center gap-1.5">
               <Bottone tono="pericolo" onClick={onConfermaElimina} disabled={saving}>
                 {saving ? "Eliminazione…" : "Conferma elimina"}
               </Bottone>
               <Bottone onClick={onAnnullaElimina}>Annulla</Bottone>
             </span>
           ) : (
-            <Bottone tono="pericolo" onClick={onRichiediElimina} disabled={saving}>
-              <TrashIcon className="h-3.5 w-3.5" />
-              Elimina
-            </Bottone>
+            <span className="hidden sm:contents">
+              <Bottone tono="pericolo" onClick={onRichiediElimina} disabled={saving}>
+                <TrashIcon className="h-3.5 w-3.5" />
+                Elimina
+              </Bottone>
+            </span>
           )}
 
-          {/* Menu azioni rare / distruttive */}
-          <details className="group relative">
-            <summary
+          {/* Menu azioni: dettagli sistema sempre, azioni secondarie su mobile */}
+          <div className="relative">
+            <button
+              type="button"
               aria-label="Altre azioni"
-              className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-full border border-inchiostro/20 bg-white text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro [&::-webkit-details-marker]:hidden"
+              aria-haspopup="menu"
+              aria-expanded={menuAzioni}
+              onClick={() => setMenuAzioni((v) => !v)}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-inchiostro/20 bg-white text-inchiostro shadow-sm transition hover:border-inchiostro/45 hover:bg-crema-scuro"
             >
               <MoreHorizontalIcon className="h-4 w-4" />
-            </summary>
-            <div className="absolute right-0 z-40 mt-1 w-64 rounded-2xl border border-white/70 bg-white/95 p-2 text-xs shadow-glass backdrop-blur-xl">
-              <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-caldo-testo">
-                Dettagli sistema
-              </p>
-              <dl className="space-y-1 px-2 py-1 text-[11px]">
-                <div className="flex justify-between gap-2">
-                  <dt className="text-caldo-testo">ID</dt>
-                  <dd className="tabular font-mono font-semibold text-inchiostro">
-                    {ticket.numero}
-                  </dd>
+            </button>
+            {menuAzioni && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Chiudi menu azioni"
+                  className="fixed inset-0 z-30 cursor-default"
+                  onClick={() => setMenuAzioni(false)}
+                />
+                <div className="absolute right-0 z-40 mt-1 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-white/70 bg-white/95 p-2 text-xs shadow-glass backdrop-blur-xl">
+                  <div className="space-y-0.5 border-b border-crema-bordo/70 pb-2 sm:hidden">
+                    {!isClosed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAzioni(false);
+                          onAssegna();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-medium text-inchiostro hover:bg-crema-scuro"
+                      >
+                        <UserIcon className="h-3.5 w-3.5 text-caldo-testo" />
+                        Assegna
+                      </button>
+                    )}
+                    {!isClosed && emailInviabile && !mittenteIgnorato && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAzioni(false);
+                          setConfirmIgnora(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-medium text-inchiostro hover:bg-crema-scuro"
+                      >
+                        <BanIcon className="h-3.5 w-3.5 text-caldo-testo" />
+                        Ignora mittente
+                      </button>
+                    )}
+                    {!isClosed ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAzioni(false);
+                          onRichiediChiudi();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-medium text-inchiostro hover:bg-crema-scuro"
+                      >
+                        <CheckCircleIcon className="h-3.5 w-3.5 text-caldo-testo" />
+                        Chiudi ticket
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMenuAzioni(false);
+                          onRiapri();
+                        }}
+                        className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-medium text-inchiostro hover:bg-crema-scuro"
+                      >
+                        <PlusIcon className="h-3.5 w-3.5 text-caldo-testo" />
+                        Riapri ticket
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuAzioni(false);
+                        onRichiediElimina();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-control px-2.5 py-2 text-left text-xs font-medium text-pericolo hover:bg-pericolo/10"
+                    >
+                      <TrashIcon className="h-3.5 w-3.5" />
+                      Elimina
+                    </button>
+                  </div>
+                  <p className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-caldo-testo">
+                    Dettagli sistema
+                  </p>
+                  <dl className="space-y-1 px-2 py-1 text-[11px]">
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-caldo-testo">ID</dt>
+                      <dd className="tabular font-mono font-semibold text-inchiostro">
+                        {ticket.numero}
+                      </dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-caldo-testo">Modulo</dt>
+                      <dd className="font-semibold text-inchiostro">{ticket.modulo_software}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-caldo-testo">Ricevuto</dt>
+                      <dd className="tabular font-semibold text-inchiostro">{ticket.data_creazione}</dd>
+                    </div>
+                    <div className="flex justify-between gap-2">
+                      <dt className="text-caldo-testo">Email inviate</dt>
+                      <dd className="tabular font-semibold text-inchiostro">{emailLogCount}</dd>
+                    </div>
+                  </dl>
                 </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-caldo-testo">Modulo</dt>
-                  <dd className="font-semibold text-inchiostro">{ticket.modulo_software}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-caldo-testo">Ricevuto</dt>
-                  <dd className="tabular font-semibold text-inchiostro">{ticket.data_creazione}</dd>
-                </div>
-                <div className="flex justify-between gap-2">
-                  <dt className="text-caldo-testo">Email inviate</dt>
-                  <dd className="tabular font-semibold text-inchiostro">{emailLogCount}</dd>
-                </div>
-              </dl>
-            </div>
-          </details>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Riga 3: lavorazione (nascosta sui chiusi: si usa la card Chiusura) */}
       {!isClosed && (
-        <div className="relative grid grid-cols-2 items-end gap-2.5 rounded-b-card border-t border-white/60 bg-white/45 px-5 py-2.5 lg:grid-cols-[minmax(110px,1fr)_minmax(110px,1fr)_minmax(200px,1.6fr)_minmax(140px,1fr)_auto]">
+        <div className="relative grid grid-cols-2 items-end gap-2.5 rounded-b-card border-t border-white/60 bg-white/45 px-4 py-2.5 sm:px-5 lg:grid-cols-[minmax(110px,1fr)_minmax(110px,1fr)_minmax(200px,1.6fr)_minmax(140px,1fr)_auto]">
           <label className="text-[10px] font-semibold uppercase tracking-wider text-caldo-testo">
             Stato
             <select
@@ -533,7 +623,7 @@ export default function TicketHeader({
       )}
 
       {!isClosed && currentUser?.ruolo !== "admin" && !assegnatoATe && assegnatariNomi.length > 0 && (
-        <div className="relative flex flex-wrap items-center gap-2 border-t border-stato-attesa-bordo bg-stato-attesa-bg px-5 py-2 text-[11px] text-stato-attesa-testo">
+        <div className="relative flex flex-wrap items-center gap-2 border-t border-stato-attesa-bordo bg-stato-attesa-bg px-4 py-2 text-[11px] sm:px-5 text-stato-attesa-testo">
           <AlertCircleIcon className="h-3.5 w-3.5 shrink-0" />
           <span>
             Assegnato a <strong>{assegnatariNomi.join(", ")}</strong>: puoi visualizzare e collaborare.

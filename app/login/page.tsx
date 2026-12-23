@@ -53,7 +53,7 @@ function LoginForm() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
+    <div className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-md">
         <div className="rounded-card border border-white/70 bg-white/80 p-8 shadow-glass ring-1 ring-white/60 backdrop-blur-2xl">
           <div className="mb-8 text-center">
@@ -162,7 +162,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="flex min-h-dvh items-center justify-center">
           <p className="text-sm text-caldo-testo">Caricamento…</p>
         </div>
       }

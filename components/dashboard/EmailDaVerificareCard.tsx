@@ -134,7 +134,7 @@ export default function EmailDaVerificareCard({
             </Link>
           </SectionBar>
 
-          <div className="max-h-[32vh] overflow-y-auto p-2">
+          <div className="max-h-[32dvh] overflow-y-auto p-2">
             {errore && (
               <p
                 role="alert"

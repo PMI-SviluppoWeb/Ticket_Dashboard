@@ -90,7 +90,7 @@ export default function NotificationBell({ compatta = false }: { compatta?: bool
       {open && (
         <div
           ref={panelRef}
-          className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg"
+          className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-1rem)] overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg"
         >
           <div className="flex items-center justify-between border-b border-crema-bordo px-4 py-3">
             <h3 className="text-sm font-semibold text-inchiostro">Notifiche</h3>

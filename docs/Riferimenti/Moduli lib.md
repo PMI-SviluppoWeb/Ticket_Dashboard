@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-21
-commit: 98bca87
+aggiornato: 2026-12-23
+commit: 33890b0
 ---
 
 
@@ -14,7 +14,7 @@ commit: 98bca87
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (109). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (111). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -26,6 +26,7 @@ Moduli server/client di `lib/` (109). La descrizione e' il primo commento del fi
 | `lib/allegati-client.ts` | — |
 | `lib/allegati-file.ts` | — |
 | `lib/allegati-inbox.ts` | Salva gli allegati di un'email parcheggiata in coda (Da verificare / Ignorate): il file va in uploads/, i metadati in allegati_inbox. Verranno spostati in allegati_messaggi quando la conversazione diventa un ticket. |
+| `lib/allegati-ticket.ts` | — |
 | `lib/allegati.ts` | Tipi di allegato ammessi e regole di visualizzazione.  Il MIME NON si prende mai dal client: un file .html dichiarato "image/png" verrebbe servito come immagine, ma alcuni browser lo annusano comunque come HTML ed eseguono lo script. Qui il tipo si deriva… |
 | `lib/api-cache.ts` | =========================================================================== Cache delle risposte GET, in memoria di scheda.  Perche' esiste: ogni pagina fa la propria `fetch` in `useEffect`, e tornare su una pagina gia' visitata significa rifare il giro… |
 | `lib/arca-clienti.ts` | =========================================================================== Scrittura anagrafica cliente sulla API pubblica Arca.  La sync automatica fa Arca → app. Questo modulo fa il verso opposto, su richiesta esplicita dell'admin: un cliente presente… |
@@ -93,6 +94,7 @@ Moduli server/client di `lib/` (109). La descrizione e' il primo commento del fi
 | `lib/notifications.ts` | destinatario_id NULL = notifica per tutti gli operatori autenticati. Valorizzato = solo per quell'operatore. categoria: sistema \| ticket \| menzione \| messaggio. Se non indicata si deduce dal ticket (le vecchie chiamate continuano a funzionare). |
 | `lib/operatore-client.ts` | =========================================================================== L'operatore della sessione, chiesto una volta sola.  Prima ogni pagina lo chiedeva due volte (la Sidebar nel layout e la pagina stessa), e alcune anche di piu': due richieste HTTP… |
 | `lib/persone.ts` | =========================================================================== Le persone che condividono un progetto o una task.  Modulo PURO: lo importa il server (lib/attivita.ts, lib/progetti.ts) e lo importano i Client Component (card del progetto,… |
+| `lib/preferenze-client.ts` | Preferenze leggere della UI (es. ordinamento liste): localStorage come sorgente principale, cookie come fallback persistente (utile in Electron o se lo storage locale viene svuotato tra un avvio e l'altro). |
 | `lib/progetti.ts` | Coercizione esplicita: la barra di avanzamento fa aritmetica su questo valore, e un NULL (nessuna attivita' completata) deve valere 0, non NaN. |
 | `lib/progetto-card.ts` | =========================================================================== Dati di presentazione delle card della lista Progetti.  Modulo PURO: nessun accesso al database, nessun import di server-only. Il motivo e' concreto: app/progetti/page.tsx e' un… |
 | `lib/proposte-schema.ts` | Valida e normalizza il payload della proposta. Con `richiediCliente` (usato all'approvazione) il cliente e' obbligatorio; alla creazione puo' mancare. |

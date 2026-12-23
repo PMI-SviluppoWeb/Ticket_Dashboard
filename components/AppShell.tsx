@@ -21,7 +21,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   if (pubblica) {
     return (
-      <div className="fixed inset-0 overflow-y-auto text-inchiostro">
+      <div className="fixed inset-0 overflow-y-auto overscroll-contain text-inchiostro">
         {children}
       </div>
     );
@@ -40,8 +40,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
               si naviga e l'header di ogni pagina lo legge dallo stesso posto. */}
           <TempiProvider>
             {/* pb solo sotto i 768px: la bottom tab bar e' fixed e coprirebbe
-                l'ultima riga del contenuto. */}
-            <div className="flex min-w-0 flex-1 flex-col pb-14 md:pb-0">{children}</div>
+                l'ultima riga del contenuto. Include la safe-area del notch. */}
+            <div className="flex min-w-0 flex-1 flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0">{children}</div>
           </TempiProvider>
           <CopilotTrigger />
           <CopilotDrawer />

@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-12-21
-commit: 98bca87
+aggiornato: 2026-12-23
+commit: 33890b0
 ---
 
 
@@ -14,7 +14,7 @@ commit: 98bca87
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (44). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (45). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -27,6 +27,7 @@ Indice rapido:
 - `allegati_file`
 - `allegati_inbox`
 - `allegati_messaggi`
+- `allegati_ticket`
 - `attivita`
 - `attivita_etichette`
 - `attivita_google`
@@ -193,6 +194,19 @@ Indice rapido:
 | `nome_originale` | TEXT NOT NULL |
 | `dimensione` | INTEGER NOT NULL |
 | `tipo_mime` | TEXT NOT NULL |
+| `data_creazione` | TEXT NOT NULL |
+
+## allegati_ticket
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `ticket_id` | TEXT NOT NULL |
+| `nome_file` | TEXT NOT NULL |
+| `nome_originale` | TEXT NOT NULL |
+| `dimensione` | INTEGER NOT NULL |
+| `tipo_mime` | TEXT NOT NULL |
+| `caricato_da` | TEXT |
 | `data_creazione` | TEXT NOT NULL |
 
 ## attivita

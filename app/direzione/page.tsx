@@ -769,7 +769,7 @@ function DettaglioOperatoreModal({
           {ticket.length === 0 ? (
             <p className="py-5 text-center text-xs text-caldo-testo">Nessun ticket assegnato aperto.</p>
           ) : (
-            <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto pr-1">
+            <ul className="mt-2 max-h-[42dvh] space-y-1.5 overflow-y-auto pr-1">
               {ticket.map((t: TicketAssegnato) => {
                 const attivo =
                   attivita?.tipo === "ticket" && attivita.id === t.id;
@@ -837,7 +837,7 @@ function DettaglioOperatoreModal({
           {progetti.length === 0 ? (
             <p className="py-5 text-center text-xs text-caldo-testo">Nessun progetto assegnato attivo.</p>
           ) : (
-            <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto pr-1">
+            <ul className="mt-2 max-h-[42dvh] space-y-1.5 overflow-y-auto pr-1">
               {progetti.map((p: ProgettoAssegnato) => {
                 const attivo = attivita?.progetto_id === p.id;
                 const scadenza = dataBreve(p.data_fine);

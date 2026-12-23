@@ -102,7 +102,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className="anim-velo fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-inchiostro/40 px-4 py-8 backdrop-blur-sm sm:py-12"
+      className="anim-velo fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto overscroll-contain bg-inchiostro/40 px-3 py-4 backdrop-blur-sm sm:px-4 sm:py-12"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -113,9 +113,9 @@ export default function Modal({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className={`anim-dialog relative flex max-h-[88vh] w-full flex-col overflow-hidden rounded-card border border-white/70 bg-white/95 shadow-glass ring-1 ring-white/60 backdrop-blur-2xl focus:outline-none ${SIZES[size]} ${className}`}
+        className={`anim-dialog relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-card border border-white/70 bg-white/95 shadow-glass ring-1 ring-white/60 backdrop-blur-2xl focus:outline-none sm:max-h-[88dvh] ${SIZES[size]} ${className}`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-crema-bordo/80 px-6 py-4">
+        <header className="flex shrink-0 items-start justify-between gap-3 border-b border-crema-bordo/80 px-4 py-3.5 sm:gap-4 sm:px-6 sm:py-4">
           <div className="flex min-w-0 items-start gap-3">
             {icon && (
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-lime text-lime-testo shadow-[0_8px_20px_-10px_rgba(180,224,60,0.9)]">
@@ -128,7 +128,7 @@ export default function Modal({
                   {eyebrow}
                 </p>
               )}
-              <h2 className="truncate font-display text-xl font-semibold tracking-tight text-inchiostro">
+              <h2 className="truncate font-display text-lg font-semibold tracking-tight text-inchiostro sm:text-xl">
                 {title}
               </h2>
             </div>
@@ -143,10 +143,14 @@ export default function Modal({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+          {children}
+        </div>
 
         {footer && (
-          <footer className="border-t border-crema-bordo/80 px-6 py-4">{footer}</footer>
+          <footer className="shrink-0 border-t border-crema-bordo/80 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+            {footer}
+          </footer>
         )}
       </div>
     </div>,

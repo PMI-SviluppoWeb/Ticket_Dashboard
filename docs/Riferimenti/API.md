@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - api
-aggiornato: 2026-12-21
-commit: 98bca87
+aggiornato: 2026-12-23
+commit: 33890b0
 ---
 
 
@@ -14,7 +14,7 @@ commit: 98bca87
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (120). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (122). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -125,7 +125,9 @@ Route HTTP dell'app (120). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/tempi/bersaglio | GET | `app/api/tempi/bersaglio/route.ts` |
 | /api/tickets | GET, POST | `app/api/tickets/route.ts` |
 | /api/tickets/[id] | GET, PATCH, DELETE | `app/api/tickets/[id]/route.ts` |
+| /api/tickets/[id]/allegati | GET, POST | `app/api/tickets/[id]/allegati/route.ts` |
 | /api/tickets/[id]/allegati-email/[allegatoId] | GET | `app/api/tickets/[id]/allegati-email/[allegatoId]/route.ts` |
+| /api/tickets/[id]/allegati/[allegatoId] | GET, DELETE | `app/api/tickets/[id]/allegati/[allegatoId]/route.ts` |
 | /api/tickets/[id]/assistente | POST | `app/api/tickets/[id]/assistente/route.ts` |
 | /api/tickets/[id]/collega-anagrafica | POST | `app/api/tickets/[id]/collega-anagrafica/route.ts` |
 | /api/tickets/[id]/email | GET, POST | `app/api/tickets/[id]/email/route.ts` |

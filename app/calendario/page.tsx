@@ -647,7 +647,7 @@ function EtichetteModal({
         role="dialog"
         aria-modal="true"
         aria-label="Gestione etichette"
-        className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-soft"
+        className="flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-soft"
       >
         {/* Intestazione */}
         <div className="flex items-start justify-between gap-4 border-b border-crema-bordo px-5 py-4">
@@ -2266,7 +2266,7 @@ export default function CalendarioPage() {
               role="dialog"
               aria-modal="true"
               aria-label={editingId ? "Modifica evento" : "Nuovo evento"}
-              className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-soft"
+              className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-soft"
             >
               {/* Intestazione */}
               <div className="flex items-start justify-between gap-4 border-b border-crema-bordo px-5 py-4">

@@ -323,7 +323,7 @@ export default function QuestionariPanel({
               </button>
             </div>
 
-            <div className="max-h-[75vh] space-y-3 overflow-y-auto p-5">
+            <div className="max-h-[75dvh] space-y-3 overflow-y-auto p-5">
               <label className="block">
                 <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-caldo-testo">
                   Destinatario

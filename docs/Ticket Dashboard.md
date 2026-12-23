@@ -47,6 +47,7 @@ agenti AI.
 - [[Architettura/Pattern dati e API|Pattern dati e API]] — accesso a Turso, route, cache, audit
 - [[Architettura/Runtime e processi|Runtime e processi]] — worker email/sync e deploy Docker
 - [[Architettura/Sicurezza e segreti|Sicurezza e segreti]] — cifratura, chiavi, upload, prompt injection
+- [[Architettura/Responsive e mobile|Responsive e mobile]] — dvh, safe-area, input 16px, conversazione e sheet mobile
 
 ## Flussi end-to-end
 

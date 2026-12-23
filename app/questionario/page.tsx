@@ -115,7 +115,7 @@ function QuestionarioForm() {
 
   if (caricamento) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="flex min-h-dvh items-center justify-center">
         <LoaderIcon className="h-8 w-8 animate-spin text-inchiostro" />
       </div>
     );
@@ -129,7 +129,7 @@ function QuestionarioForm() {
       non_trovato: "Il link non è valido o è incompleto.",
     };
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="flex min-h-dvh items-center justify-center p-6">
         <div className="w-full max-w-md rounded-card border border-crema-contorno bg-white p-8 text-center">
           <h1 className="text-lg font-semibold text-inchiostro">
             Questionario non disponibile
@@ -144,7 +144,7 @@ function QuestionarioForm() {
 
   if (inviato) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="flex min-h-dvh items-center justify-center p-6">
         <div className="w-full max-w-md rounded-card border border-crema-contorno bg-white p-8 text-center">
           <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-full bg-stato-ok-bg text-stato-ok-testo">
             <CheckCircleIcon className="h-6 w-6" />
@@ -778,7 +778,7 @@ export default function QuestionarioPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center">
+        <div className="flex min-h-dvh items-center justify-center">
           <LoaderIcon className="h-8 w-8 animate-spin text-inchiostro" />
         </div>
       }

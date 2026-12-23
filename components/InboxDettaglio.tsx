@@ -164,10 +164,10 @@ export default function InboxDettaglio({
         role="dialog"
         aria-modal="true"
         aria-label="Dettaglio email"
-        className="flex max-h-[88vh] w-full max-w-3xl flex-col overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg"
+        className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-panel border border-crema-contorno bg-white shadow-lg sm:max-h-[88dvh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-crema-bordo p-5">
+        <header className="flex items-start justify-between gap-3 border-b border-crema-bordo p-4 sm:gap-4 sm:p-5">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold uppercase ${badge.classe}`}>
@@ -193,7 +193,7 @@ export default function InboxDettaglio({
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {errore && (
             <p role="alert" className="mb-3 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-2 text-xs font-medium text-stato-urgenza-testo">
               {errore}
@@ -459,7 +459,7 @@ export default function InboxDettaglio({
                 value={ticketInput}
                 onChange={(e) => setTicketInput(e.target.value)}
                 placeholder="Numero (TICK-000123) o id del ticket"
-                className="min-w-[240px] flex-1 rounded-control border border-crema-contorno px-3 py-1.5 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                className="min-w-0 flex-1 basis-full rounded-control border border-crema-contorno px-3 py-1.5 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro sm:min-w-[240px] sm:basis-auto"
               />
               <button
                 type="submit"

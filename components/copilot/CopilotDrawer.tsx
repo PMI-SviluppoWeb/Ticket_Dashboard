@@ -191,7 +191,7 @@ export default function CopilotDrawer() {
             if (m.ruolo === "utente") {
               return (
                 <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-inchiostro px-3 py-2 text-xs leading-relaxed text-white">
+                  <p className="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-inchiostro px-3 py-2 text-xs leading-relaxed text-white [overflow-wrap:anywhere]">
                     {m.testo}
                   </p>
                 </div>
@@ -210,7 +210,7 @@ export default function CopilotDrawer() {
             }
             return (
               <div key={m.id} className="space-y-1">
-                <div className="max-w-[92%] whitespace-pre-wrap rounded-2xl rounded-bl-sm border border-crema-contorno bg-crema-scuro px-3 py-2 text-xs leading-relaxed text-inchiostro">
+                <div className="max-w-[92%] whitespace-pre-wrap break-words rounded-2xl rounded-bl-sm border border-crema-contorno bg-crema-scuro px-3 py-2 text-xs leading-relaxed text-inchiostro [overflow-wrap:anywhere]">
                   {m.testo || (m.esecuzione ? "(nessun testo)" : "In corso…")}
                 </div>
                 {m.esecuzione && (

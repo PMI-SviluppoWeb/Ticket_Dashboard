@@ -937,9 +937,9 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           : "non_collegato";
 
   return (
-    <div className="flex h-full flex-col">
-      <main className="flex-1 overflow-y-auto px-4 py-4 print:h-auto print:overflow-visible sm:px-6 lg:px-8 lg:py-5">
-        <div className="w-full space-y-4">
+    <div className="flex h-full min-w-0 flex-col">
+      <main className="min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-4 py-4 print:h-auto print:overflow-visible sm:px-6 lg:px-8 lg:py-5">
+        <div className="w-full min-w-0 space-y-4">
           <TicketCommandBar
             ticket={ticket}
             isClosed={isClosed}
@@ -1026,10 +1026,10 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
           />
           </div>
 
-          <div className="grid gap-4 xl:grid-cols-12 xl:items-start">
+          <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-12 xl:items-start">
             {/* Layout scelto: due colonne su desktop (thread 8/12 + rail 4/12).
                 Scelta confermata dall'utente, modificabile in futuro. */}
-            <div id="conversazione" className="w-full scroll-mt-28 xl:col-span-8">
+            <div id="conversazione" className="w-full min-w-0 scroll-mt-28 xl:col-span-8">
               <TicketConversazione
                 ticket={ticket}
                 isClosed={isClosed}
@@ -1046,7 +1046,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
               />
             </div>
 
-            <aside className="w-full space-y-4 xl:col-span-4">
+            <aside className="w-full min-w-0 space-y-4 xl:col-span-4">
               <section className="rounded-card border border-white/70 bg-white/80 p-4 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -1290,7 +1290,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                   {noteSegmento === "interne" ? (
                     <div className="space-y-2">
                       {isClosed ? (
-                        <div className="rounded-control border border-crema-contorno bg-crema-scuro p-3 text-sm whitespace-pre-wrap text-inchiostro">
+                        <div className="whitespace-pre-wrap break-words rounded-control border border-crema-contorno bg-crema-scuro p-3 text-sm text-inchiostro [overflow-wrap:anywhere]">
                           {ticket.note?.trim() || "Nessuna nota interna."}
                         </div>
                       ) : (
@@ -1652,7 +1652,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                       <h5 className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-caldo-testo">
                                         Problema
                                       </h5>
-                                      <p className="whitespace-pre-wrap text-xs leading-relaxed text-caldo-testo">
+                                      <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-caldo-testo [overflow-wrap:anywhere]">
                                         {n.problema}
                                       </p>
                                     </div>
@@ -1661,7 +1661,7 @@ export default function TicketPage({ id, onBack, onDeleted }: TicketPageProps) {
                                     <h5 className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-stato-ok-testo">
                                       Soluzione
                                     </h5>
-                                    <p className="whitespace-pre-wrap rounded-panel border border-stato-ok-bordo bg-stato-ok-bg p-2.5 text-xs leading-relaxed text-stato-ok-testo">
+                                    <p className="whitespace-pre-wrap break-words rounded-panel border border-stato-ok-bordo bg-stato-ok-bg p-2.5 text-xs leading-relaxed text-stato-ok-testo [overflow-wrap:anywhere]">
                                       {n.soluzione}
                                     </p>
                                   </div>

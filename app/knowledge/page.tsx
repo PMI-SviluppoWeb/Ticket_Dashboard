@@ -561,7 +561,7 @@ export default function KnowledgePage() {
           onClick={() => setSelected(null)}
         >
           <div
-            className="flex h-[80vh] w-full max-w-3xl flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-lg"
+            className="flex h-[80dvh] w-full max-w-3xl flex-col overflow-hidden rounded-card border border-crema-contorno bg-white shadow-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-crema-bordo px-5 py-3">

@@ -636,7 +636,7 @@ export default function ProgettiPage() {
               role="dialog"
               aria-modal="true"
               aria-label="Nuovo progetto"
-              className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-card bg-white shadow-soft"
+              className="flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-card bg-white shadow-soft"
             >
               {/* Intestazione */}
               <div className="flex items-start justify-between gap-4 border-b border-crema-bordo px-6 py-4">

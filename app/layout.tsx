@@ -20,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="it">
-      <body className={`${inter.className} ${outfit.variable} h-screen overflow-hidden bg-crema text-inchiostro print:h-auto print:overflow-visible print:bg-white`}>
+      <body className={`${inter.className} ${outfit.variable} h-screen h-dvh overflow-hidden bg-crema text-inchiostro print:h-auto print:overflow-visible print:bg-white`}>
         {/* Atmosfera: blobs pastello in lento movimento + grana, dietro al contenuto. */}
         <div className="app-aurora print:hidden" aria-hidden="true">
           <span className="aurora-blob aurora-blob-a" />

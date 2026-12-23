@@ -30,7 +30,7 @@ export default function CopilotTrigger() {
       onClick={() => toggle()}
       title="Apri il Copilot (Ctrl/⌘ K)"
       aria-label="Apri il Copilot"
-      className="fixed bottom-20 right-4 z-40 grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-inchiostro text-lime shadow-soft ring-1 ring-black/10 transition-transform duration-200 hover:scale-105 print:hidden md:bottom-6 md:right-6"
+      className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-40 grid h-12 w-12 cursor-pointer place-items-center rounded-full bg-inchiostro text-lime shadow-soft ring-1 ring-black/10 transition-transform duration-200 hover:scale-105 print:hidden md:bottom-6 md:right-6"
     >
       <SparklesIcon className="h-5 w-5" />
     </button>

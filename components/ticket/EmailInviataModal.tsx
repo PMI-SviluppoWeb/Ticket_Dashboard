@@ -94,7 +94,7 @@ export default function EmailInviataModal({ email, onClose }: Props) {
                 srcDoc={email.corpo}
                 sandbox=""
                 referrerPolicy="no-referrer"
-                className="h-[55vh] min-h-[340px] w-full border-0 bg-white"
+                className="h-[55dvh] min-h-[340px] w-full border-0 bg-white"
               />
             </div>
           ) : (

@@ -14,6 +14,10 @@ created: 2026-11-25
 Il cuore dell'app: gestione completa del ticket di assistenza, dalla creazione
 alla chiusura con rapportino.
 
+> [!tip] Mobile
+> Comportamento su smartphone di header, conversazione e composer:
+> [[Architettura/Responsive e mobile|Responsive e mobile]].
+
 ## Pagine e componenti
 
 | Cosa | Dove |

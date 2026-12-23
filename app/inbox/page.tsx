@@ -199,8 +199,8 @@ export default function InboxPage() {
   }
 
   return (
-    <div className="flex-1 overflow-y-auto px-6 py-5">
-      <div className="mx-auto max-w-5xl">
+      <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">
+        <div className="mx-auto max-w-5xl">
         <PageHeader
           titolo="Posta in arrivo"
           sottotitolo="Email che il triage ha lasciato a un umano: crea il ticket, aggancialo a uno esistente oppure ignora. Ogni scelta viene registrata."
@@ -464,7 +464,7 @@ export default function InboxPage() {
                         value={aggancia.valore}
                         onChange={(e) => setAggancia({ id: r.id, valore: e.target.value })}
                         placeholder="Numero (TICK-000123) o id del ticket"
-                        className="min-w-[240px] flex-1 rounded-control border border-crema-contorno px-3 py-1.5 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro"
+                        className="min-w-0 flex-1 basis-full rounded-control border border-crema-contorno px-3 py-1.5 text-xs text-inchiostro focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro sm:min-w-[240px] sm:basis-auto"
                       />
                       <button
                         type="submit"

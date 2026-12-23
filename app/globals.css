@@ -8,6 +8,22 @@
     height: 100%;
   }
 
+  html {
+    /* Evita che iOS/Android ingrandiscano i testi in landscape o dopo il focus. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Su mobile i campi sotto i 16px fanno scattare l'auto-zoom di iOS al focus,
+     spostando la viewport. Portiamo i controlli a 16px solo sotto i 768px. */
+  @media (max-width: 767px) {
+    input,
+    select,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
   body {
     @apply antialiased;
     /* "Aurora Glass": fondo pastello sfumato (salvia, cielo, pesca) che

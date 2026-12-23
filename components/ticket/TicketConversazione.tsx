@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { AllegatoEmail, CasellaVisibile, EmailLog, Ticket } from "@/lib/types";
 import {
   ChevronDownIcon,
@@ -218,19 +219,21 @@ function BollaMessaggio({
       : "text-stato-info-testo";
 
   return (
-    <div className={`flex ${operatore ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${stileBolla}`}>
+    <div className={`flex min-w-0 ${operatore ? "justify-end" : "justify-start"}`}>
+      <div className={`min-w-0 max-w-[88%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed [overflow-wrap:anywhere] ${stileBolla}`}>
         {email ? (
           <>
             <p
               className={`mb-1 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}
             >
-              <MailIcon className="h-3 w-3" />
-              {operatore ? "Risposta inviata" : "Email ricevuta"} · {email.da}
+              <MailIcon className="h-3 w-3 shrink-0" />
+              <span className="min-w-0 break-all">
+                {operatore ? "Risposta inviata" : "Email ricevuta"} · {email.da}
+              </span>
             </p>
-            <p className="font-medium">{email.oggetto}</p>
+            <p className="break-words font-medium">{email.oggetto}</p>
             {corpoPulito ? (
-              <p className="mt-1 whitespace-pre-wrap opacity-90">{corpoPulito}</p>
+              <p className="mt-1 whitespace-pre-wrap break-words opacity-90">{corpoPulito}</p>
             ) : (
               <p className={`mt-1 text-[12px] italic ${operatore ? "text-white/70" : "text-caldo-testo"}`}>
                 Nessun testo nuovo nel messaggio
@@ -250,7 +253,7 @@ function BollaMessaggio({
                 Richiesta originale
               </p>
             )}
-            <p className="whitespace-pre-wrap">{corpoPulito || voce.contenuto}</p>
+            <p className="whitespace-pre-wrap break-words">{corpoPulito || voce.contenuto}</p>
           </>
         )}
 
@@ -282,7 +285,7 @@ function BollaMessaggio({
                 <p className={`mb-1 text-[10px] font-semibold uppercase tracking-wide ${coloreLabel}`}>
                   Testo citato / inoltrato
                 </p>
-                <p className="whitespace-pre-wrap text-[12px] opacity-75">{analisi.citato}</p>
+                <p className="whitespace-pre-wrap break-words text-[12px] opacity-75">{analisi.citato}</p>
               </div>
             )}
           </div>
@@ -304,16 +307,16 @@ function BollaMessaggio({
                   type="button"
                   onClick={() => onScaricaAllegato(a)}
                   disabled={scaricandoId === a.id}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-inherit underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
+                  className="inline-flex max-w-full cursor-pointer items-start gap-1.5 text-left text-[11px] text-inherit underline-offset-2 hover:underline disabled:cursor-wait disabled:opacity-60"
                   title={`Scarica ${a.nome_originale}`}
                 >
                   {scaricandoId === a.id ? (
-                    <LoaderIcon className="h-3 w-3 shrink-0 animate-spin" />
+                    <LoaderIcon className="mt-0.5 h-3 w-3 shrink-0 animate-spin" />
                   ) : (
-                    <DownloadIcon className="h-3 w-3 shrink-0" />
+                    <DownloadIcon className="mt-0.5 h-3 w-3 shrink-0" />
                   )}
-                  {a.nome_originale}
-                  <span className="opacity-60">{dimensioneLeggibile(a.dimensione)}</span>
+                  <span className="min-w-0 break-all">{a.nome_originale}</span>
+                  <span className="shrink-0 opacity-60">{dimensioneLeggibile(a.dimensione)}</span>
                 </button>
               </li>
             ))}
@@ -350,9 +353,9 @@ function BollaEmailUscita({
   const corpo = analisi.testo || "(nessun testo)";
 
   return (
-    <div className="flex justify-end">
+    <div className="flex min-w-0 justify-end">
       <div
-        className={`max-w-[88%] rounded-2xl rounded-br-md px-4 py-2.5 text-left text-sm leading-relaxed ${
+        className={`min-w-0 max-w-[88%] break-words rounded-2xl rounded-br-md px-4 py-2.5 text-left text-sm leading-relaxed [overflow-wrap:anywhere] ${
           errore
             ? "border border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
             : "bg-inchiostro text-white shadow-[0_12px_26px_-16px_rgba(21,21,21,0.9)]"
@@ -367,10 +370,10 @@ function BollaEmailUscita({
           Email inviata — {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
         </p>
         <p className="font-medium">{log.oggetto}</p>
-        <p className={`mt-0.5 text-[11px] ${errore ? "opacity-75" : "text-white/70"}`}>
+        <p className={`mt-0.5 break-all text-[11px] ${errore ? "opacity-75" : "text-white/70"}`}>
           A: {log.destinatario}
         </p>
-        <p className="mt-1 whitespace-pre-wrap text-[13px] opacity-90">{corpo}</p>
+        <p className="mt-1 whitespace-pre-wrap break-words text-[13px] opacity-90">{corpo}</p>
         {errore && log.errore && (
           <p className="mt-1 text-[11px] font-medium">{log.errore}</p>
         )}
@@ -407,13 +410,13 @@ function RigaEmailAutomatica({
   const log = voce.log;
   const errore = log.stato === "errore";
   return (
-    <div className="flex justify-center">
+    <div className="flex min-w-0 justify-center">
       <button
         type="button"
         onClick={() => onApriEmail?.(log)}
         disabled={!onApriEmail}
         title={log.oggetto}
-        className={`inline-flex max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition enabled:hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:cursor-default ${
+        className={`inline-flex min-w-0 max-w-full cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-[11px] transition enabled:hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro disabled:cursor-default ${
           errore
             ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
             : "border-crema-contorno bg-white/70 text-inchiostro hover:bg-white"
@@ -423,8 +426,10 @@ function RigaEmailAutomatica({
         <span className="shrink-0 font-semibold">
           {ETICHETTA_TIPO[log.tipo] ?? log.tipo}
         </span>
-        <span className="max-w-[260px] truncate text-caldo-testo">{log.oggetto}</span>
-        <span className="tabular shrink-0 text-[10px] text-caldo-testo">
+        <span className="min-w-0 flex-1 truncate text-left text-caldo-testo sm:max-w-[260px]">
+          {log.oggetto}
+        </span>
+        <span className="tabular hidden shrink-0 text-[10px] text-caldo-testo sm:inline">
           {mostraData(log.data_creazione)}
         </span>
       </button>
@@ -653,14 +658,196 @@ export default function TicketConversazione({
     setMostraOriginale((prev) => ({ ...prev, [key]: !prev[key] }));
   }
 
+  // Editor espanso condiviso tra desktop (dentro la card) e mobile
+  // (bottom sheet a schermo intero, montata in un portal per non essere
+  // ritagliata dall'overflow/backdrop-filter della sezione).
+  function renderComposerEspanso() {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col bg-white/40 transition-colors duration-200">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
+          <div
+            role="group"
+            aria-label="Tipo di invio"
+            className="flex rounded-full border border-stato-info-bordo/70 bg-stato-info-bg/70 p-1 shadow-sm"
+          >
+            <button
+              type="button"
+              aria-pressed={modalita === "email"}
+              onClick={() => {
+                setModalita("email");
+                setErroreInvio("");
+                if (!oggetto.trim()) {
+                  setOggetto(
+                    ticket.sommario_problema?.trim() || "Aggiornamento ticket"
+                  );
+                }
+              }}
+              disabled={!emailInviabile}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                modalita === "email"
+                  ? "bg-inchiostro text-white"
+                  : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
+              }`}
+            >
+              <MailIcon className="h-3.5 w-3.5" />
+              Email al cliente
+            </button>
+            <button
+              type="button"
+              aria-pressed={modalita === "interno"}
+              onClick={() => {
+                setModalita("interno");
+                setErroreInvio("");
+              }}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                modalita === "interno"
+                  ? "bg-inchiostro text-white"
+                  : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
+              }`}
+            >
+              <MessageIcon className="h-3.5 w-3.5" />
+              Nota interna
+            </button>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2 text-[10px] text-caldo-testo">
+            {modalita === "email" && caselleInvio.length > 0 && (
+              <label className="flex min-w-0 items-center gap-1">
+                <span>Da:</span>
+                <select
+                  value={casellaInvioId}
+                  onChange={(e) => onCambiaCasellaInvio(e.target.value)}
+                  disabled={invio}
+                  aria-label="Casella mittente"
+                  className="max-w-[220px] min-w-0 cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-2 py-1 text-[11px] font-medium text-stato-info-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {caselleInvio.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.indirizzo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {modalita === "email" && caselleInvio.length === 0 && emailInviabile && (
+              <span>Da: casella automatica</span>
+            )}
+            <span className="min-w-0 break-all">
+              {modalita === "email"
+                ? emailInviabile
+                  ? `A: ${ticket.email}`
+                  : "Email non disponibile"
+                : "Visibile solo agli operatori"}
+            </span>
+            <button
+              type="button"
+              onClick={() => setComposerEspanso(false)}
+              title="Riduci la sezione di risposta"
+              aria-label="Riduci la sezione di risposta"
+              className="ml-auto inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1 text-[10px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+            >
+              <ChevronDownIcon className="h-3 w-3 rotate-180" />
+              Riduci
+            </button>
+          </div>
+        </div>
+
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain sm:flex-none sm:overflow-visible">
+          {modalita === "email" && (
+            <input
+              type="text"
+              value={oggetto}
+              onChange={(e) => setOggetto(e.target.value)}
+              placeholder="Oggetto email"
+              className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
+            />
+          )}
+
+          {modalita === "interno" && (
+            <div className="border-b border-crema-bordo/70 px-4 py-2">
+              <MenzionePicker
+                operatori={operatori}
+                selezionati={menzioni}
+                onChange={setMenzioni}
+                onInserisci={(nome) =>
+                  setTesto(
+                    (t) => `${t}${t && !t.endsWith(" ") ? " " : ""}@${nome} `
+                  )
+                }
+                escludiId={operatoreCorrenteId}
+                disabled={invio}
+              />
+            </div>
+          )}
+
+          <textarea
+            value={testo}
+            onChange={(e) => setTesto(e.target.value)}
+            onPaste={(e) => {
+              if (incollaAllegati(e.clipboardData)) e.preventDefault();
+            }}
+            rows={6}
+            placeholder={
+              modalita === "email"
+                ? "Scrivi la risposta al cliente..."
+                : "Scrivi una nota interna..."
+            }
+            className="min-h-[160px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:max-h-[60dvh] sm:text-sm"
+          />
+
+          <div className="border-t border-crema-bordo/70 px-4 py-2.5">
+            <AllegatiPicker
+              allegati={allegatiBozza}
+              caricando={caricandoAllegati}
+              errore={erroreAllegati}
+              onAggiungi={aggiungiAllegati}
+              onRimuovi={rimuoviAllegato}
+              disabled={invio}
+            />
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-crema-bordo/70 bg-white/40 px-4 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:pb-2.5">
+          <span className="min-w-0 flex-1 text-[10px] text-caldo-testo">
+            {erroreInvio ||
+              (modalita === "email"
+                ? "Verrà inviata un'email al cliente."
+                : "Il messaggio resta interno alla conversazione del ticket.")}
+          </span>
+          <button
+            type="button"
+            onClick={() => void invia()}
+            disabled={
+              invio ||
+              (!testo.trim() && allegatiBozza.length === 0) ||
+              (modalita === "email" && !emailInviabile)
+            }
+            className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {invio ? (
+              <>
+                <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+                Invio...
+              </>
+            ) : (
+              <>
+                <SendIcon className="h-3.5 w-3.5" />
+                {modalita === "email" ? "Invia email" : "Salva nota"}
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <section className="overflow-hidden rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/30 px-5 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <div className="grid h-9 w-9 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+    <section className="min-w-0 overflow-hidden rounded-card border border-white/70 bg-white/80 shadow-glass ring-1 ring-white/50 backdrop-blur-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/30 px-4 py-3 sm:px-5 sm:py-3.5">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
             <MessageIcon className="h-4 w-4" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-display text-base font-semibold tracking-tight text-inchiostro">
               Conversazione
             </h2>
@@ -670,7 +857,7 @@ export default function TicketConversazione({
             </p>
           </div>
         </div>
-        <span className="text-[11px] text-caldo-testo">
+        <span className="hidden text-[11px] text-caldo-testo sm:inline">
           Solo il corpo dei messaggi, dal più recente
         </span>
       </div>
@@ -681,7 +868,11 @@ export default function TicketConversazione({
       {mostraComposer && !isClosed && (
         <div
           id="email"
-          className="scroll-mt-28 border-b border-crema-bordo/70 bg-white/35"
+          className={`scroll-mt-28 ${
+            composerEspanso
+              ? "hidden border-b border-crema-bordo/70 bg-white/40 sm:block"
+              : "border-b border-crema-bordo/70 bg-white/35"
+          }`}
         >
           {!composerEspanso ? (
             <div className="p-3 sm:p-4">
@@ -753,184 +944,26 @@ export default function TicketConversazione({
               )}
             </div>
           ) : (
-            <div className="bg-white/40 transition-colors duration-200">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-crema-bordo/70 bg-white/40 px-3 py-2">
-                <div
-                  role="group"
-                  aria-label="Tipo di invio"
-                  className="flex rounded-full border border-stato-info-bordo/70 bg-stato-info-bg/70 p-1 shadow-sm"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={modalita === "email"}
-                    onClick={() => {
-                      setModalita("email");
-                      setErroreInvio("");
-                      if (!oggetto.trim()) {
-                        setOggetto(
-                          ticket.sommario_problema?.trim() || "Aggiornamento ticket"
-                        );
-                      }
-                    }}
-                    disabled={!emailInviabile}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                      modalita === "email"
-                        ? "bg-inchiostro text-white"
-                        : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
-                    }`}
-                  >
-                    <MailIcon className="h-3.5 w-3.5" />
-                    Email al cliente
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={modalita === "interno"}
-                    onClick={() => {
-                      setModalita("interno");
-                      setErroreInvio("");
-                    }}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
-                      modalita === "interno"
-                        ? "bg-inchiostro text-white"
-                        : "text-stato-info-testo hover:bg-stato-info-bg/70 hover:text-inchiostro"
-                    }`}
-                  >
-                    <MessageIcon className="h-3.5 w-3.5" />
-                    Nota interna
-                  </button>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-[10px] text-caldo-testo">
-                  {modalita === "email" && caselleInvio.length > 0 && (
-                    <label className="flex items-center gap-1">
-                      <span>Da:</span>
-                      <select
-                        value={casellaInvioId}
-                        onChange={(e) => onCambiaCasellaInvio(e.target.value)}
-                        disabled={invio}
-                        aria-label="Casella mittente"
-                        className="max-w-[220px] cursor-pointer rounded-full border border-stato-info-bordo bg-stato-info-bg px-2 py-1 text-[11px] font-medium text-stato-info-testo focus:border-inchiostro focus:outline-none focus:ring-1 focus:ring-inchiostro disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {caselleInvio.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.indirizzo}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
-                  {modalita === "email" && caselleInvio.length === 0 && emailInviabile && (
-                    <span>Da: casella automatica</span>
-                  )}
-                  <span>
-                    {modalita === "email"
-                      ? emailInviabile
-                        ? `A: ${ticket.email}`
-                        : "Email non disponibile"
-                      : "Visibile solo agli operatori"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setComposerEspanso(false)}
-                    title="Riduci la sezione di risposta"
-                    aria-label="Riduci la sezione di risposta"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1 text-[10px] font-semibold text-stato-info-testo shadow-sm transition hover:border-stato-info-testo/35 hover:bg-stato-info-bordo/60 hover:text-inchiostro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
-                  >
-                    <ChevronDownIcon className="h-3 w-3 rotate-180" />
-                    Riduci
-                  </button>
-                </div>
-              </div>
-
-              {modalita === "email" && (
-                <input
-                  type="text"
-                  value={oggetto}
-                  onChange={(e) => setOggetto(e.target.value)}
-                  placeholder="Oggetto email"
-                  className="w-full border-b border-crema-bordo/70 bg-transparent px-4 py-2.5 text-xs text-inchiostro placeholder-caldo-testo focus:outline-none sm:text-sm"
-                />
-              )}
-
-              {modalita === "interno" && (
-                <div className="border-b border-crema-bordo/70 px-4 py-2">
-                  <MenzionePicker
-                    operatori={operatori}
-                    selezionati={menzioni}
-                    onChange={setMenzioni}
-                    onInserisci={(nome) =>
-                      setTesto(
-                        (t) => `${t}${t && !t.endsWith(" ") ? " " : ""}@${nome} `
-                      )
-                    }
-                    escludiId={operatoreCorrenteId}
-                    disabled={invio}
-                  />
-                </div>
-              )}
-
-              <textarea
-                value={testo}
-                onChange={(e) => setTesto(e.target.value)}
-                onPaste={(e) => {
-                  if (incollaAllegati(e.clipboardData)) e.preventDefault();
-                }}
-                rows={6}
-                placeholder={
-                  modalita === "email"
-                    ? "Scrivi la risposta al cliente..."
-                    : "Scrivi una nota interna..."
-                }
-                className="max-h-[60vh] min-h-[160px] w-full resize-y border-0 bg-transparent p-4 text-xs text-inchiostro placeholder-caldo-testo focus:ring-0 sm:text-sm"
-              />
-
-              <div className="border-t border-crema-bordo/70 px-4 py-2.5">
-                <AllegatiPicker
-                  allegati={allegatiBozza}
-                  caricando={caricandoAllegati}
-                  errore={erroreAllegati}
-                  onAggiungi={aggiungiAllegati}
-                  onRimuovi={rimuoviAllegato}
-                  disabled={invio}
-                />
-              </div>
-
-              <div className="flex items-center justify-between gap-3 border-t border-crema-bordo/70 bg-white/40 px-4 py-2.5">
-                <span className="text-[10px] text-caldo-testo">
-                  {erroreInvio ||
-                    (modalita === "email"
-                      ? "Verrà inviata un'email al cliente."
-                      : "Il messaggio resta interno alla conversazione del ticket.")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => void invia()}
-                  disabled={
-                    invio ||
-                    (!testo.trim() && allegatiBozza.length === 0) ||
-                    (modalita === "email" && !emailInviabile)
-                  }
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {invio ? (
-                    <>
-                      <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
-                      Invio...
-                    </>
-                  ) : (
-                    <>
-                      <SendIcon className="h-3.5 w-3.5" />
-                      {modalita === "email" ? "Invia email" : "Salva nota"}
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
+            renderComposerEspanso()
           )}
         </div>
       )}
 
+      {/* Su mobile l'editor espanso e' un foglio a schermo intero montato in
+          portal: dentro la card verrebbe ritagliato da overflow/backdrop-filter. */}
+      {mostraComposer &&
+        !isClosed &&
+        composerEspanso &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[95] flex flex-col bg-white pt-[env(safe-area-inset-top)] sm:hidden">
+            {renderComposerEspanso()}
+          </div>,
+          document.body
+        )}
+
       {/* Thread */}
-      <div className="space-y-3 p-5">
+      <div className="min-w-0 space-y-3 p-3 sm:p-5">
         {voci.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-crema-contorno bg-white/40 p-5 text-center">
             <span className="grid h-10 w-10 place-items-center rounded-xl bg-lime/25 text-lime-testo">

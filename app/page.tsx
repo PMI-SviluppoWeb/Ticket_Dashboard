@@ -667,7 +667,7 @@ export default function Dashboard() {
               canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
               onDragTicketStart={handleDragTicketStart}
               onDragTicketEnd={handleDragTicketEnd}
-               className="min-h-[50vh] max-h-[75vh] xl:max-h-[58vh]"
+               className="min-h-[50dvh] max-h-[75dvh] xl:max-h-[58dvh]"
             />
             <ProgettiLavorazioneCard
               progetti={progettiLavorazione}
@@ -722,7 +722,7 @@ export default function Dashboard() {
                 canDragTicket={(ticket) => ticket.stato !== "CHIUSO"}
                 onDragTicketStart={handleDragTicketTimerStart}
                 onDragTicketEnd={handleDragTicketEnd}
-                className="min-h-[50vh] max-h-[75vh] xl:max-h-[60vh]"
+                className="min-h-[50dvh] max-h-[75dvh] xl:max-h-[60dvh]"
               />
               {ticketTrascinato?.origine === "arrivo" &&
                 ticketNonAssegnato(ticketTrascinato.ticket) && (
@@ -749,7 +749,7 @@ export default function Dashboard() {
               onDragTaskStart={handleDragTaskStart}
               onDragTaskEnd={handleDragTaskEnd}
               taskTrascinataId={taskTrascinata?.id ?? null}
-              className="max-h-[52vh] xl:max-h-[36vh]"
+              className="max-h-[52dvh] xl:max-h-[36dvh]"
             />
           </div>
 
@@ -763,9 +763,9 @@ export default function Dashboard() {
             />
             <EmailDaVerificareCard
               refreshKey={refreshNonce}
-              className="max-h-[36vh]"
+              className="max-h-[36dvh]"
             />
-            <EventiSettimanaCard refreshKey={refreshNonce} className="max-h-[40vh]" />
+            <EventiSettimanaCard refreshKey={refreshNonce} className="max-h-[40dvh]" />
           </div>
         </div>
       </main>

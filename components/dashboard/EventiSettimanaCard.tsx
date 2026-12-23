@@ -96,7 +96,7 @@ export default function EventiSettimanaCard({
           </Link>
         </SectionBar>
 
-        <div className="max-h-[36vh] overflow-y-auto p-2.5">
+        <div className="max-h-[36dvh] overflow-y-auto p-2.5">
           {errore ? (
             <p
               role="alert"

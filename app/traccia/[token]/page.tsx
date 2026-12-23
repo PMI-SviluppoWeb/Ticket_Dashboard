@@ -76,7 +76,7 @@ export default function TracciaPage() {
 
   if (caricamento) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-crema">
+      <div className="flex min-h-dvh items-center justify-center bg-crema">
         <LoaderIcon className="h-8 w-8 animate-spin text-inchiostro" />
       </div>
     );
@@ -84,7 +84,7 @@ export default function TracciaPage() {
 
   if (errore || !ticket) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-crema p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-crema p-6">
         <div className="w-full max-w-md rounded-card border border-crema-contorno bg-white p-8 text-center">
           <h1 className="text-lg font-semibold text-inchiostro">
             Ticket non disponibile
@@ -96,7 +96,7 @@ export default function TracciaPage() {
   }
 
   return (
-    <div className="min-h-screen bg-crema px-4 py-10">
+    <div className="min-h-dvh bg-crema px-4 py-10">
       <div className="mx-auto max-w-2xl">
         <header className="mb-6 flex items-start gap-3">
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-card bg-inchiostro text-white">

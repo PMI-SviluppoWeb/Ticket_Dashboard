@@ -70,7 +70,7 @@ export default function MobileTabBar() {
           <div
             role="menu"
             aria-label="Altre voci"
-            className="absolute inset-x-3 bottom-[4.5rem] rounded-card border border-crema-contorno bg-white p-2 shadow-soft"
+            className="absolute inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] max-h-[70dvh] overflow-y-auto overscroll-contain rounded-card border border-crema-contorno bg-white p-2 shadow-soft"
             onClick={(e) => e.stopPropagation()}
           >
             {extra.map((area) => {

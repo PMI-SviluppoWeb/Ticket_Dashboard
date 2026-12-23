@@ -748,7 +748,7 @@ function ModaleTask({
             <LoaderIcon className="h-6 w-6 animate-spin text-inchiostro" />
           </div>
         ) : (
-          <form onSubmit={onSalva} className="max-h-[75vh] space-y-3 overflow-y-auto p-5">
+          <form onSubmit={onSalva} className="max-h-[75dvh] space-y-3 overflow-y-auto p-5">
             <div>
               <label className="mb-1 block text-xs font-medium text-caldo-testo">Titolo *</label>
               <input

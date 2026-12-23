@@ -543,7 +543,7 @@ export default function NotifichePage() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Notifiche */}
-        <Pannello id="pannello-notifiche" label="Notifiche" className="max-h-[70vh] xl:col-span-4 xl:h-[70vh]">
+        <Pannello id="pannello-notifiche" label="Notifiche" className="max-h-[70dvh] xl:col-span-4 xl:h-[70dvh]">
           <PannelloHeader titolo="Notifiche" conteggio={conteggi.totale}>
             <div className="flex rounded-full bg-crema-scuro p-0.5" role="group" aria-label="Filtro notifiche">
               <button
@@ -613,12 +613,12 @@ export default function NotifichePage() {
         </Pannello>
 
         {/* Urgenti + Menzioni + Ticket */}
-        <div className="flex flex-col gap-4 xl:col-span-4 xl:h-[70vh]">
+        <div className="flex flex-col gap-4 xl:col-span-4 xl:h-[70dvh]">
           <TicketUrgentiBanner urgenti={ticketUrgenti} eyebrow="Notifiche" />
           <Pannello
             id="pannello-menzioni"
             label="Menzioni"
-            className="max-h-[50vh] xl:max-h-none xl:min-h-0 xl:flex-1"
+            className="max-h-[50dvh] xl:max-h-none xl:min-h-0 xl:flex-1"
           >
             <PannelloHeader titolo="Menzioni" conteggio={conteggi.menzione} />
             <div className="min-h-0 flex-1 overflow-y-auto">
@@ -639,7 +639,7 @@ export default function NotifichePage() {
           <Pannello
             id="pannello-ticket"
             label="Aggiornamenti ticket"
-            className="max-h-[50vh] xl:max-h-none xl:min-h-0 xl:flex-1"
+            className="max-h-[50dvh] xl:max-h-none xl:min-h-0 xl:flex-1"
           >
             <PannelloHeader titolo="Ticket" conteggio={conteggi.ticket}>
               <div
@@ -694,7 +694,7 @@ export default function NotifichePage() {
         <Pannello
           id="pannello-chat"
           label="Chat interne"
-          className="max-h-[70vh] xl:col-span-4 xl:h-[70vh]"
+          className="max-h-[70dvh] xl:col-span-4 xl:h-[70dvh]"
         >
           <PannelloHeader
             titolo={vistaChat === "nuova" ? "Nuova chat" : vistaChat === "thread" ? titoloThread : "Chat"}
@@ -856,7 +856,7 @@ export default function NotifichePage() {
                           >
                             {m.mittente_nome ?? "Sistema"}
                           </p>
-                          <p className="whitespace-pre-wrap">{m.messaggio}</p>
+                          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">{m.messaggio}</p>
                           <p
                             className={`tabular mt-1.5 text-[10px] ${
                               mio ? "text-white/55" : "text-caldo-testo"

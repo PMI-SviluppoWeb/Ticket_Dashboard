@@ -147,7 +147,7 @@ export default function AssistenteTicket({
               {copiato ? "Copiato" : "Copia"}
             </button>
           </div>
-          <div className="mt-1 whitespace-pre-wrap rounded-2xl border border-white/70 bg-white/70 p-3 text-xs leading-relaxed text-inchiostro">
+          <div className="mt-1 whitespace-pre-wrap break-words rounded-2xl border border-white/70 bg-white/70 p-3 text-xs leading-relaxed text-inchiostro [overflow-wrap:anywhere]">
             {risultato}
           </div>
         </div>
