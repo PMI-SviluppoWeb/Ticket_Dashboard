@@ -7,11 +7,14 @@ import { inScadenza, valutaSla, type TicketSlaInput } from "./sla";
 import type {
   DirezioneCosaFa,
   DirezioneData,
+  DirezioneProgettoAssegnato,
   DirezioneTicketAperto,
+  DirezioneTicketAssegnato,
   DirezioneTrendPunto,
   PresenzaOperatore,
   Priorita,
   SquadraOperatore,
+  StatoProgetto,
   StatoTicket,
   VoceApertaDashboard,
 } from "./types";
@@ -104,6 +107,31 @@ interface TicketRow {
   creato_il: string | null;
   preso_in_carico_il: string | null;
   chiuso_il: string | null;
+}
+
+interface TicketAssegnatoRow {
+  operatore_id: string;
+  id: string;
+  numero: string;
+  cliente: string;
+  sommario_problema: string;
+  priorita: Priorita;
+  stato: string;
+  data_scadenza: string | null;
+  creato_il: string | null;
+  preso_in_carico_il: string | null;
+  chiuso_il: string | null;
+}
+
+interface ProgettoAssegnatoRow {
+  operatore_id: string;
+  id: string;
+  codice: string;
+  nome: string;
+  cliente_ragione_sociale: string | null;
+  stato: string;
+  priorita: Priorita;
+  data_fine: string | null;
 }
 
 function cosaFaDaVoce(row: VoceApertaRow, adessoMs: number): DirezioneCosaFa {
@@ -273,6 +301,66 @@ export async function caricaDirezione(
                 AND stato IN ('CHIUSO','RISOLTO')`,
         params: { da: primoGiornoTrend },
       },
+      // 11 — Ticket non chiusi assegnati a ciascun operatore (assegnatari
+      // multipli in ticket_assegnatari oppure fallback storico sul nome).
+      {
+        sql: `SELECT o.id AS operatore_id, t.id, t.numero, t.cliente,
+                     t.sommario_problema, t.priorita, t.stato, t.data_scadenza,
+                     t.creato_il, t.preso_in_carico_il, t.chiuso_il
+              FROM tickets t
+              JOIN operatori o
+                ON o.attivo = 1
+               AND (
+                 EXISTS (
+                   SELECT 1 FROM ticket_assegnatari ta
+                   WHERE ta.ticket_id = t.id AND ta.operatore_id = o.id
+                 )
+                 OR (
+                   t.operatore_id IS NULL
+                   AND TRIM(COALESCE(t.operatore, '')) <> ''
+                   AND lower(trim(t.operatore)) = lower(trim(o.nome))
+                 )
+               )
+              WHERE t.eliminato_il IS NULL AND t.stato <> 'CHIUSO'
+              ORDER BY CASE t.priorita WHEN 'ALTA' THEN 0 WHEN 'MEDIA' THEN 1 ELSE 2 END,
+                       COALESCE(t.creato_il, t.data_creazione) DESC`,
+        params: {},
+      },
+      // 12 — Progetti non conclusi dell'operatore: responsabile, collaboratore
+      // del progetto oppure con attività aperte assegnate.
+      {
+        sql: `SELECT o.id AS operatore_id, p.id, p.codice, p.nome, p.stato,
+                     p.priorita, p.data_fine,
+                     COALESCE(c.ragione_sociale, p.cliente_id) AS cliente_ragione_sociale
+              FROM progetti p
+              JOIN operatori o
+                ON o.attivo = 1
+               AND (
+                 lower(trim(COALESCE(p.responsabile, ''))) = lower(trim(o.nome))
+                 OR EXISTS (
+                   SELECT 1 FROM json_each(COALESCE(p.persone, '[]'))
+                   WHERE lower(trim(value)) = lower(trim(o.nome))
+                 )
+                 OR EXISTS (
+                   SELECT 1 FROM attivita a
+                   WHERE a.progetto_id = p.id
+                     AND a.stato <> 'COMPLETATA'
+                     AND (
+                       lower(trim(COALESCE(a.assegnatario, ''))) = lower(trim(o.nome))
+                       OR EXISTS (
+                         SELECT 1 FROM json_each(COALESCE(a.persone, '[]'))
+                         WHERE lower(trim(value)) = lower(trim(o.nome))
+                       )
+                     )
+                 )
+               )
+              LEFT JOIN clienti c ON c.id = p.cliente_id
+              WHERE p.attivo = 1
+                AND p.stato IN ('PIANIFICATO', 'IN_CORSO', 'IN_PAUSA')
+              ORDER BY CASE p.stato WHEN 'IN_CORSO' THEN 0 WHEN 'IN_PAUSA' THEN 1 ELSE 2 END,
+                       p.data_fine IS NULL, p.data_fine ASC, p.nome ASC`,
+        params: {},
+      },
     ]),
     getConfigSla(),
   ]);
@@ -291,6 +379,8 @@ export async function caricaDirezione(
     inboxRows,
     trendCreatiRows,
     trendChiusiRows,
+    ticketAssegnatiRows,
+    progettiAssegnatiRows,
   ] = righe;
 
   const operatori = operatoriRows as unknown as OperatoreRow[];
@@ -328,6 +418,46 @@ export async function caricaDirezione(
     vocePerOperatore.set(v.operatore_id, v);
   }
 
+  const ticketAssegnatiPerOperatore = new Map<string, TicketAssegnatoRow[]>();
+  for (const r of ticketAssegnatiRows as unknown as TicketAssegnatoRow[]) {
+    const lista = ticketAssegnatiPerOperatore.get(r.operatore_id);
+    if (lista) lista.push(r);
+    else ticketAssegnatiPerOperatore.set(r.operatore_id, [r]);
+  }
+  const progettiAssegnatiPerOperatore = new Map<string, ProgettoAssegnatoRow[]>();
+  for (const r of progettiAssegnatiRows as unknown as ProgettoAssegnatoRow[]) {
+    const lista = progettiAssegnatiPerOperatore.get(r.operatore_id);
+    if (lista) lista.push(r);
+    else progettiAssegnatiPerOperatore.set(r.operatore_id, [r]);
+  }
+
+  function slaTicket(t: {
+    id: string;
+    numero: string;
+    priorita: Priorita;
+    stato: string;
+    creato_il: string | null;
+    preso_in_carico_il: string | null;
+    chiuso_il: string | null;
+  }): "scaduto" | "in_scadenza" | null {
+    const esito = valutaSla(
+      {
+        id: t.id,
+        numero: t.numero,
+        priorita: t.priorita,
+        stato: t.stato,
+        creatoIl: t.creato_il,
+        presoIl: t.preso_in_carico_il,
+        chiusoIl: t.chiuso_il,
+      },
+      config,
+      adessoMs
+    );
+    if (!esito) return null;
+    if (esito.presaScaduta || esito.risoluzioneScaduta) return "scaduto";
+    return inScadenza(esito, adessoMs) ? "in_scadenza" : null;
+  }
+
   const squadra: SquadraOperatore[] = operatori.map((o) => {
     const voce = vocePerOperatore.get(o.id) ?? null;
     const ultima = ultimaAttivita.get(o.id) ?? null;
@@ -337,6 +467,30 @@ export async function caricaDirezione(
           entroMinuti(o.ultimo_accesso, adessoMs, PRESENZA_ATTIVA_MINUTI)
         ? "attivo"
         : "non_attivo";
+
+    const ticketAssegnati: DirezioneTicketAssegnato[] = (
+      ticketAssegnatiPerOperatore.get(o.id) ?? []
+    ).map((t) => ({
+      id: t.id,
+      numero: t.numero,
+      cliente: t.cliente,
+      sommario: t.sommario_problema,
+      priorita: t.priorita,
+      stato: t.stato as StatoTicket,
+      data_scadenza: t.data_scadenza,
+      sla: slaTicket(t),
+    }));
+    const progettiAssegnati: DirezioneProgettoAssegnato[] = (
+      progettiAssegnatiPerOperatore.get(o.id) ?? []
+    ).map((p) => ({
+      id: p.id,
+      codice: p.codice,
+      nome: p.nome,
+      cliente_ragione_sociale: p.cliente_ragione_sociale ?? "",
+      stato: p.stato as StatoProgetto,
+      priorita: p.priorita,
+      data_fine: p.data_fine,
+    }));
 
     return {
       id: o.id,
@@ -348,8 +502,10 @@ export async function caricaDirezione(
       attivita_aperta: voce ? cosaFaDaVoce(voce, adessoMs) : null,
       minuti_oggi: minutiOggi.get(o.id) ?? 0,
       minuti_settimana: minutiSettimana.get(o.id) ?? 0,
-      ticket_aperti: ticketPerNome.get(o.nome) ?? 0,
+      ticket_aperti: ticketAssegnati.length || (ticketPerNome.get(o.nome) ?? 0),
       task_in_ritardo: taskRitardoPerId.get(o.id) ?? 0,
+      ticket_assegnati: ticketAssegnati,
+      progetti_assegnati: progettiAssegnati,
     };
   });
 

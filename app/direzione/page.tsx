@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useOperatore } from "@/lib/operatore-client";
 import { usePolling } from "@/lib/usePolling";
-import PageHeader from "@/components/PageHeader";
+import Modal from "@/components/ui/Modal";
 import Contatore from "@/components/dashboard/Contatore";
-import { PriorityBadge, StatusBadge } from "@/components/badges";
+import { PriorityBadge, ProgettoStatusBadge, StatusBadge } from "@/components/badges";
 import {
   AlertTriangleIcon,
   ArrowRightIcon,
   BarChartIcon,
+  CalendarIcon,
+  ChevronRightIcon,
   ClockIcon,
   EyeIcon,
   FolderIcon,
@@ -20,6 +22,7 @@ import {
   PlusIcon,
   RefreshIcon,
   TicketIcon,
+  UserIcon,
 } from "@/components/icons";
 import type {
   DirezioneData,
@@ -115,6 +118,8 @@ export default function DirezionePage() {
   const [dati, setDati] = useState<DirezioneData | null>(null);
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState("");
+  const [operatoreDettaglio, setOperatoreDettaglio] =
+    useState<SquadraOperatore | null>(null);
 
   const carica = useCallback(async () => {
     setLoading(true);
@@ -184,34 +189,52 @@ export default function DirezionePage() {
   const miei = dati?.miei;
 
   return (
-    <main className="flex-1 overflow-y-auto px-6 py-6">
-      <div className="mx-auto w-full max-w-[1500px]">
-        <PageHeader
-          titolo="Direzione"
-          sottotitolo="La situazione di oggi: chi sta lavorando e su cosa, ticket aperti, impegni personali e andamento della settimana."
-          azioni={
-            <div className="flex items-center gap-2">
-              {dati && (
-                <span className="tabular hidden text-[11px] text-caldo-testo sm:inline">
-                  Aggiornato alle {oraLabel(dati.generato_il)}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => void carica()}
-                disabled={loading}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-inchiostro px-4 py-2 text-xs font-semibold text-white shadow-[0_10px_24px_-12px_rgba(21,21,21,0.9)] transition-colors duration-200 hover:bg-inchiostro-profondo disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {loading ? (
-                  <LoaderIcon className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RefreshIcon className="h-4 w-4" />
-                )}
-                Aggiorna
-              </button>
+    <main className="flex-1 overflow-y-auto px-4 pb-6 pt-4 sm:px-6">
+      <div className="w-full">
+        <section
+          aria-label="Azioni direzione"
+          className="mb-4 flex flex-wrap items-center gap-2 rounded-card border border-white/70 bg-white/85 p-2.5 shadow-glass ring-1 ring-white/60 backdrop-blur-xl"
+        >
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-lime/25 text-lime-testo ring-1 ring-lime/40">
+              <EyeIcon className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="font-display text-base font-semibold leading-tight tracking-tight text-inchiostro">
+                Direzione
+              </h1>
+              <p className="truncate text-[10px] text-caldo-testo">
+                Situazione di oggi · clicca un operatore per ticket e progetti
+              </p>
             </div>
-          }
-        />
+          </div>
+
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            <AzioneRapida href="/?nuovo=1" icona={<PlusIcon className="h-4 w-4" />} titolo="Nuovo ticket" nota="" primaria />
+            <AzioneRapida href="/inbox" icona={<MailIcon className="h-4 w-4" />} titolo="Inbox" nota="" />
+            <AzioneRapida href="/admin/dashboard" icona={<BarChartIcon className="h-4 w-4" />} titolo="Andamento" nota="" />
+            <AzioneRapida href="/report" icona={<FolderIcon className="h-4 w-4" />} titolo="Report ore" nota="" />
+            {dati && (
+              <span className="tabular hidden text-[10px] text-caldo-testo lg:inline">
+                {oraLabel(dati.generato_il)}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void carica()}
+              disabled={loading}
+              aria-label="Aggiorna direzione"
+              title="Aggiorna"
+              className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-crema-contorno bg-white text-caldo-testo shadow-sm transition hover:bg-crema-scuro hover:text-inchiostro disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {loading ? (
+                <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshIcon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
+        </section>
 
         {errore && (
           <p
@@ -222,14 +245,6 @@ export default function DirezionePage() {
             {errore}
           </p>
         )}
-
-        {/* Operazioni rapide: pillole compatte, sempre in alto. */}
-        <nav aria-label="Operazioni rapide" className="mb-5 flex flex-wrap items-center gap-2">
-          <AzioneRapida href="/?nuovo=1" icona={<PlusIcon className="h-4 w-4" />} titolo="Nuovo ticket" nota="Apri una richiesta" primaria />
-          <AzioneRapida href="/inbox" icona={<MailIcon className="h-4 w-4" />} titolo="Inbox" nota="Email da verificare" />
-          <AzioneRapida href="/admin/dashboard" icona={<BarChartIcon className="h-4 w-4" />} titolo="Andamento" nota="SLA e trend" />
-          <AzioneRapida href="/report" icona={<FolderIcon className="h-4 w-4" />} titolo="Report ore" nota="Ore e fatturazione" />
-        </nav>
 
         {loading && !dati ? (
           <ScheletroDirezione />
@@ -290,7 +305,8 @@ export default function DirezionePage() {
                   Squadra ora
                 </h2>
                 <span className="text-[11px] text-caldo-testo">
-                  Presenza dedotta da timer e ultima azione (30 min)
+                  Presenza dedotta da timer e ultima azione (30 min) · clicca un
+                  operatore per vedere ticket e progetti
                 </span>
               </div>
 
@@ -302,9 +318,13 @@ export default function DirezionePage() {
                   <p className="text-sm text-caldo-testo">Nessun operatore attivo.</p>
                 </div>
               ) : (
-                <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
                   {dati.squadra.map((o) => (
-                    <CardSquadra key={o.id} operatore={o} />
+                    <CardSquadra
+                      key={o.id}
+                      operatore={o}
+                      onApri={setOperatoreDettaglio}
+                    />
                   ))}
                 </div>
               )}
@@ -433,6 +453,11 @@ export default function DirezionePage() {
         ) : (
           <p className="py-10 text-center text-sm text-caldo-testo">Nessun dato disponibile.</p>
         )}
+
+        <DettaglioOperatoreModal
+          operatore={operatoreDettaglio}
+          onChiudi={() => setOperatoreDettaglio(null)}
+        />
       </div>
     </main>
   );
@@ -534,9 +559,11 @@ function BadgePresenza({ presenza }: { presenza: PresenzaOperatore }) {
 function CosaFa({
   operatore,
   className = "",
+  conLink = true,
 }: {
   operatore: SquadraOperatore;
   className?: string;
+  conLink?: boolean;
 }) {
   const a = operatore.attivita_aperta;
   if (!a) {
@@ -546,10 +573,10 @@ function CosaFa({
   const contenuto = (
     <span className="inline-flex min-w-0 items-center gap-1 text-xs font-semibold text-inchiostro">
       <span className="truncate">{a.etichetta}</span>
-      {href && <ArrowRightIcon className="h-3 w-3 shrink-0 text-caldo-testo" />}
+      {conLink && href && <ArrowRightIcon className="h-3 w-3 shrink-0 text-caldo-testo" />}
     </span>
   );
-  return href ? (
+  return conLink && href ? (
     <Link href={href} className={`${className} hover:underline`}>
       {contenuto}
     </Link>
@@ -577,7 +604,13 @@ function MiniValore({
   );
 }
 
-function CardSquadra({ operatore }: { operatore: SquadraOperatore }) {
+function CardSquadra({
+  operatore,
+  onApri,
+}: {
+  operatore: SquadraOperatore;
+  onApri: (operatore: SquadraOperatore) => void;
+}) {
   const avatar =
     operatore.presenza === "al_lavoro"
       ? "bg-lime text-lime-testo"
@@ -587,7 +620,12 @@ function CardSquadra({ operatore }: { operatore: SquadraOperatore }) {
   const attivita = operatore.attivita_aperta;
 
   return (
-    <article className="rounded-2xl border border-white/70 bg-white/70 p-4 shadow-sm ring-1 ring-white/50 transition-shadow duration-300 hover:shadow-[0_22px_50px_-30px_rgba(23,32,48,0.35)]">
+    <button
+      type="button"
+      onClick={() => onApri(operatore)}
+      aria-label={`Apri ticket e progetti di ${operatore.nome}`}
+      className="group w-full rounded-2xl border border-white/70 bg-white/70 p-4 text-left shadow-sm ring-1 ring-white/50 transition-all duration-300 hover:-translate-y-0.5 hover:border-inchiostro/20 hover:bg-white hover:shadow-[0_22px_50px_-30px_rgba(23,32,48,0.45)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+    >
       <div className="flex items-start gap-3">
         <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl font-display text-sm font-semibold ${avatar}`}>
           {iniziali(operatore.nome)}
@@ -606,29 +644,243 @@ function CardSquadra({ operatore }: { operatore: SquadraOperatore }) {
                 : " · nessuna attività"}
           </p>
         </div>
+        <ChevronRightIcon className="mt-1 h-4 w-4 shrink-0 text-caldo-testo/50 transition-transform group-hover:translate-x-0.5 group-hover:text-inchiostro" />
       </div>
 
       <div className="mt-3 rounded-xl border border-white/60 bg-white/60 px-3 py-2">
         <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-caldo-testo">
           Sta facendo
         </p>
-        <CosaFa operatore={operatore} className="mt-0.5" />
+        <CosaFa operatore={operatore} conLink={false} className="mt-0.5" />
         <p className="mt-0.5 text-[10px] text-caldo-testo">
           {attivita ? `da ${minutiLabel(attivita.minuti_finora)}` : "Nessuna attività aperta"}
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+      <div className="mt-3 grid grid-cols-5 gap-1.5 text-center">
         <MiniValore label="Oggi" valore={minutiLabel(operatore.minuti_oggi)} />
         <MiniValore label="Sett." valore={minutiLabel(operatore.minuti_settimana)} />
         <MiniValore label="Ticket" valore={String(operatore.ticket_aperti)} />
+        <MiniValore
+          label="Progetti"
+          valore={String(operatore.progetti_assegnati.length)}
+        />
         <MiniValore
           label="Ritardi"
           valore={String(operatore.task_in_ritardo)}
           allarme={operatore.task_in_ritardo > 0}
         />
       </div>
-    </article>
+    </button>
+  );
+}
+
+function dataBreve(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+}
+
+type TicketAssegnato = SquadraOperatore["ticket_assegnati"][number];
+type ProgettoAssegnato = SquadraOperatore["progetti_assegnati"][number];
+
+function DettaglioOperatoreModal({
+  operatore,
+  onChiudi,
+}: {
+  operatore: SquadraOperatore | null;
+  onChiudi: () => void;
+}) {
+  if (!operatore) return null;
+  const attivita = operatore.attivita_aperta;
+  const ticket = operatore.ticket_assegnati;
+  const progetti = operatore.progetti_assegnati;
+
+  return (
+    <Modal
+      open={Boolean(operatore)}
+      onClose={onChiudi}
+      title={operatore.nome}
+      eyebrow="Direzione · lavoro assegnato"
+      icon={<UserIcon className="h-5 w-5" />}
+      size="xl"
+      footer={
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] text-caldo-testo">
+            Ticket e progetti assegnati, indipendentemente dal timer attivo.
+          </span>
+          <button
+            type="button"
+            onClick={onChiudi}
+            className="cursor-pointer rounded-full bg-inchiostro px-4 py-1.5 text-xs font-semibold text-white transition hover:bg-inchiostro-profondo"
+          >
+            Chiudi
+          </button>
+        </div>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <BadgePresenza presenza={operatore.presenza} />
+        <span className="rounded-full border border-crema-contorno bg-white px-2.5 py-1 text-[11px] font-semibold text-caldo-testo">
+          {operatore.ruolo === "admin" ? "Admin" : "Operatore"}
+        </span>
+        <span className="text-[11px] text-caldo-testo">
+          Oggi <strong className="text-inchiostro">{minutiLabel(operatore.minuti_oggi)}</strong> ·
+          settimana{" "}
+          <strong className="text-inchiostro">{minutiLabel(operatore.minuti_settimana)}</strong>
+          {operatore.task_in_ritardo > 0 && (
+            <>
+              {" "}· <strong className="text-stato-urgenza-testo">{operatore.task_in_ritardo} task in ritardo</strong>
+            </>
+          )}
+        </span>
+      </div>
+
+      <div className="mt-4 rounded-2xl border border-crema-contorno bg-crema-scuro/50 p-3">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-caldo-testo">
+          Sta facendo adesso
+        </p>
+        {attivita ? (
+          <>
+            <CosaFa operatore={operatore} className="mt-1 text-sm" />
+            <p className="mt-0.5 text-[11px] text-caldo-testo">
+              Timer aperto da {minutiLabel(attivita.minuti_finora)}
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 text-xs text-caldo-testo">
+            Nessun timer attivo: il lavoro assegnato è comunque elencato qui sotto.
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-crema-contorno bg-white p-3">
+          <h3 className="flex items-center justify-between gap-2 border-b border-crema-bordo pb-2 text-sm font-semibold text-inchiostro">
+            <span className="flex items-center gap-2">
+              <TicketIcon className="h-4 w-4 text-caldo-testo" />
+              Ticket assegnati
+            </span>
+            <span className="tabular rounded-full bg-crema-scuro px-2 py-0.5 text-[11px] font-semibold text-caldo-testo">
+              {ticket.length}
+            </span>
+          </h3>
+          {ticket.length === 0 ? (
+            <p className="py-5 text-center text-xs text-caldo-testo">Nessun ticket assegnato aperto.</p>
+          ) : (
+            <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto pr-1">
+              {ticket.map((t: TicketAssegnato) => {
+                const attivo =
+                  attivita?.tipo === "ticket" && attivita.id === t.id;
+                const scadenza = dataBreve(t.data_scadenza);
+                return (
+                  <li key={t.id}>
+                    <Link
+                      href={`/tickets/${t.id}`}
+                      className={`block rounded-xl border px-3 py-2.5 transition ${
+                        attivo
+                          ? "border-lime-scuro bg-lime/15 shadow-sm"
+                          : "border-crema-bordo/70 bg-white hover:bg-crema-scuro/60"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="tabular shrink-0 text-[10px] font-semibold text-caldo-testo">
+                          {t.numero}
+                        </span>
+                        <span className="truncate text-xs font-semibold text-inchiostro">
+                          {t.cliente}
+                        </span>
+                        <span className="ml-auto flex shrink-0 items-center gap-1">
+                          <PriorityBadge priorita={t.priorita} />
+                          <StatusBadge stato={t.stato} />
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-caldo-testo">{t.sommario}</p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-caldo-testo">
+                        {attivo && (
+                          <span className="rounded-full bg-lime px-1.5 py-0.5 font-semibold text-lime-testo">
+                            Timer attivo
+                          </span>
+                        )}
+                        {t.sla && (
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 font-semibold ${
+                              t.sla === "scaduto"
+                                ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+                                : "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
+                            }`}
+                          >
+                            {t.sla === "scaduto" ? "SLA scaduto" : "SLA in scadenza"}
+                          </span>
+                        )}
+                        {scadenza && <span>Scadenza {scadenza}</span>}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-crema-contorno bg-white p-3">
+          <h3 className="flex items-center justify-between gap-2 border-b border-crema-bordo pb-2 text-sm font-semibold text-inchiostro">
+            <span className="flex items-center gap-2">
+              <FolderIcon className="h-4 w-4 text-caldo-testo" />
+              Progetti assegnati
+            </span>
+            <span className="tabular rounded-full bg-crema-scuro px-2 py-0.5 text-[11px] font-semibold text-caldo-testo">
+              {progetti.length}
+            </span>
+          </h3>
+          {progetti.length === 0 ? (
+            <p className="py-5 text-center text-xs text-caldo-testo">Nessun progetto assegnato attivo.</p>
+          ) : (
+            <ul className="mt-2 max-h-[42vh] space-y-1.5 overflow-y-auto pr-1">
+              {progetti.map((p: ProgettoAssegnato) => {
+                const attivo = attivita?.progetto_id === p.id;
+                const scadenza = dataBreve(p.data_fine);
+                return (
+                  <li key={p.id}>
+                    <Link
+                      href={`/progetti/${p.id}`}
+                      className={`block rounded-xl border px-3 py-2.5 transition ${
+                        attivo
+                          ? "border-lime-scuro bg-lime/15 shadow-sm"
+                          : "border-crema-bordo/70 bg-white hover:bg-crema-scuro/60"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="shrink-0 text-[10px] font-bold tracking-wide text-caldo-testo">
+                          {p.codice}
+                        </span>
+                        <span className="truncate text-xs font-semibold text-inchiostro">
+                          {p.nome}
+                        </span>
+                        <span className="ml-auto flex shrink-0 items-center gap-1">
+                          <ProgettoStatusBadge stato={p.stato} />
+                        </span>
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px] text-caldo-testo">
+                        {p.cliente_ragione_sociale && <span className="truncate">{p.cliente_ragione_sociale}</span>}
+                        <PriorityBadge priorita={p.priorita} />
+                        {attivo && (
+                          <span className="rounded-full bg-lime px-1.5 py-0.5 font-semibold text-lime-testo">
+                            Lavoro in corso
+                          </span>
+                        )}
+                        {scadenza && <span>Fine {scadenza}</span>}
+                      </div>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
+    </Modal>
   );
 }
 
@@ -696,23 +948,25 @@ function AzioneRapida({
   return (
     <Link
       href={href}
-      className={`group inline-flex items-center gap-2 rounded-full border px-3.5 py-2 transition-colors duration-200 ${
+      className={`group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] shadow-sm transition-colors duration-200 ${
         primaria
           ? "border-inchiostro bg-inchiostro text-white"
-          : "border-white/70 bg-white/70 text-inchiostro hover:bg-white"
+          : "border-inchiostro/20 bg-white text-inchiostro hover:border-inchiostro/45 hover:bg-crema-scuro"
       }`}
     >
       <span
-        className={`grid h-7 w-7 shrink-0 place-items-center rounded-full ${
+        className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${
           primaria ? "bg-lime text-lime-testo" : "bg-crema-scuro text-caldo-testo group-hover:text-inchiostro"
         }`}
       >
         {icona}
       </span>
-      <span className="text-xs font-semibold">{titolo}</span>
-      <span className={`hidden text-[10px] sm:inline ${primaria ? "text-white/60" : "text-caldo-testo"}`}>
-        {nota}
-      </span>
+      <span className="text-[11px] font-semibold">{titolo}</span>
+      {nota && (
+        <span className={`hidden text-[10px] sm:inline ${primaria ? "text-white/60" : "text-caldo-testo"}`}>
+          {nota}
+        </span>
+      )}
     </Link>
   );
 }

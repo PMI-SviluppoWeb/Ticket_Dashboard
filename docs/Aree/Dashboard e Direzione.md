@@ -86,13 +86,26 @@ Tre viste diverse, spesso confuse tra loro:
 ## Direzione
 
 - Pagina `app/direzione/page.tsx`, API `GET /api/direzione`, polling 30 s.
+- Layout: toolbar compatta in cima (titolo, azioni rapide Nuovo ticket /
+  Inbox / Andamento / Report ore, refresh e orario) senza grande `PageHeader`;
+  poi KPI, **Squadra ora**, **Ticket aperti in evidenza**, **I miei impegni** e
+  **Trend 7 giorni** a tutta larghezza.
 - Presenza **inferita**, non dichiarata (`lib/direzione.ts`):
   - voce tempo aperta → `al_lavoro`;
   - ultima azione nel registro < 30 min → `attivo`;
   - altrimenti `non_attivo`.
+- **Dettaglio operatore**: ogni card della Squadra è cliccabile e apre
+  `DettaglioOperatoreModal` con:
+  - ticket non chiusi **assegnati** all'operatore (`ticket_assegnatari` o
+    fallback storico `tickets.operatore`), con priorità, stato, SLA e scadenza;
+  - progetti attivi in cui l'operatore è responsabile, nel team (`persone`) o
+    ha attività aperte assegnate, con stato, priorità e data fine;
+  - il lavoro in corso (timer aperto) evidenziato, ma i ticket/progetti sono
+    mostrati anche se nessun timer è attivo.
 - `db.batchRead` con operatori, voci aperte, minuti oggi/settimana, ticket per
   operatore, task in ritardo, ultimo registro, ticket aperti, inbox da
-  verificare, trend 7 giorni.
+  verificare, trend 7 giorni, ticket assegnati per operatore e progetti
+  assegnati per operatore.
 - SLA calcolato con `valutaSla` (`lib/sla.ts`), ordinamento per SLA/priorità/età.
 - KPI squadra: ticket, SLA, tempo, inbox, progetti; i "miei" riusano
   `caricaDashboard`.

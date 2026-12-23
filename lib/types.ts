@@ -1146,6 +1146,27 @@ export interface DirezioneCosaFa {
   minuti_finora: number;
 }
 
+export interface DirezioneTicketAssegnato {
+  id: string;
+  numero: string;
+  cliente: string;
+  sommario: string;
+  priorita: Priorita;
+  stato: StatoTicket;
+  data_scadenza: string | null;
+  sla: "scaduto" | "in_scadenza" | null;
+}
+
+export interface DirezioneProgettoAssegnato {
+  id: string;
+  codice: string;
+  nome: string;
+  cliente_ragione_sociale: string;
+  stato: StatoProgetto;
+  priorita: Priorita;
+  data_fine: string | null;
+}
+
 export interface SquadraOperatore {
   id: string;
   nome: string;
@@ -1158,6 +1179,12 @@ export interface SquadraOperatore {
   minuti_settimana: number;
   ticket_aperti: number;
   task_in_ritardo: number;
+  // Ticket non chiusi assegnati all'operatore (assegnatari multipli o legacy):
+  // indipendenti dal timer attivo.
+  ticket_assegnati: DirezioneTicketAssegnato[];
+  // Progetti non chiusi in cui l'operatore è responsabile, nel team o ha
+  // attività aperte assegnate.
+  progetti_assegnati: DirezioneProgettoAssegnato[];
 }
 
 export interface DirezioneTicketAperto {
