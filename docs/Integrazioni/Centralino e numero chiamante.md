@@ -37,7 +37,12 @@ In `src/tools/creaTicketAssistenza.ts`:
 - il chiamante va in `telefono_chiamante`;
 - `telefono` usa il numero esplicito/dettato, con fallback al chiamante se il
   cliente non ne fornisce un altro;
-- l'insert imposta `canale = 'telefono'`.
+- l'insert imposta `canale = 'telefono'`;
+- `data_creazione`/`data_aggiornamento` sono formattate in **Europe/Rome**
+  (`formattaDataOraRoma`, non l'ora locale del container che gira in UTC) e
+  `creato_il`/`aggiornato_il` vengono valorizzati con l'istante UTC. Prima i
+  ticket del centralino uscivano 1 ora indietro in inverno (2 in estate).
+  Commit MCP Ticket: `14f2658`.
 
 **Ordine di deploy**: prima l'app (crea la colonna), poi MCP Ticket.
 
