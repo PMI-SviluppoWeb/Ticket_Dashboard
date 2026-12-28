@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-23
-commit: 33890b0
+aggiornato: 2026-12-28
+commit: 85922a1
 ---
 
 
@@ -14,7 +14,7 @@ commit: 33890b0
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (111). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (113). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -91,7 +91,7 @@ Moduli server/client di `lib/` (111). La descrizione e' il primo commento del fi
 | `lib/knowledge-links.ts` | — |
 | `lib/knowledge.ts` | — |
 | `lib/nav.ts` | =========================================================================== Navigazione ad AREE, non a singole pagine.  Prima la rail aveva una voce per ogni schermata (11 da admin): due icone Mail identiche, due "dashboard", due icone tempo e un overflow… |
-| `lib/notifications.ts` | destinatario_id NULL = notifica per tutti gli operatori autenticati. Valorizzato = solo per quell'operatore. categoria: sistema \| ticket \| menzione \| messaggio. Se non indicata si deduce dal ticket (le vecchie chiamate continuano a funzionare). |
+| `lib/notifications.ts` | destinatario_id NULL = notifica per tutti gli operatori autenticati. Valorizzato = solo per quell'operatore. categoria: sistema \| ticket \| menzione \| messaggio \| richiesta_contatto. Se non indicata si deduce dal ticket (le vecchie chiamate continuano a… |
 | `lib/operatore-client.ts` | =========================================================================== L'operatore della sessione, chiesto una volta sola.  Prima ogni pagina lo chiedeva due volte (la Sidebar nel layout e la pagina stessa), e alcune anche di piu': due richieste HTTP… |
 | `lib/persone.ts` | =========================================================================== Le persone che condividono un progetto o una task.  Modulo PURO: lo importa il server (lib/attivita.ts, lib/progetti.ts) e lo importano i Client Component (card del progetto,… |
 | `lib/preferenze-client.ts` | Preferenze leggere della UI (es. ordinamento liste): localStorage come sorgente principale, cookie come fallback persistente (utile in Electron o se lo storage locale viene svuotato tra un avvio e l'altro). |
@@ -106,6 +106,8 @@ Moduli server/client di `lib/` (111). La descrizione e' il primo commento del fi
 | `lib/registrazione.ts` | Validazione condivisa tra registrazione pubblica e creazione operatori da admin. Funzioni pure, senza accesso al DB: coperte da lib/__tests__. |
 | `lib/registro.ts` | Registro unico delle mutazioni. Ogni scrittura "di business" (ticket, note, ore, agenti, API macchina) lascia una riga: chi, cosa, su quale entita'.  Regola: il registro non deve MAI far fallire l'operazione principale. Se la scrittura del registro… |
 | `lib/report-ore.ts` | =========================================================================== Report ore (fatturazione agenzia).  Risponde a "quante ore su questo cliente a ottobre?": le voci di tempo (voci_tempo) vengono agganciate al cliente attraverso i due bersagli… |
+| `lib/richieste-contatto-core.ts` | Predicato stretto per i soli ticket creati dal fallback del webhook Retell: tutti i campi descrittivi sono "Generico" e il canale e' il telefono. Un ticket reale puo' avere modulo "Generico", ma non tutti i campi vuoti. |
+| `lib/richieste-contatto.ts` | — |
 | `lib/sla-config.ts` | — |
 | `lib/sla.ts` | =========================================================================== SLA: obiettivi in MINUTI LAVORATIVI, calcolati sull'orario d'ufficio.  Modulo puro (niente DB) cosi' i conti sono testabili: un errore qui sposta le scadenze di ore o di giorni.… |
 | `lib/sync-worker.ts` | Sync periodica delle anagrafiche clienti dall'ERP (Arca). Gira nello stesso processo degli altri worker (un loop in piu'), dentro il servizio `worker` di docker-compose: separato dal web, non un container aggiuntivo.  Se la sorgente non e' configurata, il… |

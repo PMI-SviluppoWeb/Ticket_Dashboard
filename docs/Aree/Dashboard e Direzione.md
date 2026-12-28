@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: 4c0a8c8
+verificato_al_commit: bc13d17
 created: 2026-11-25
 ---
 
@@ -38,9 +38,10 @@ Tre viste diverse, spesso confuse tra loro:
     pannello) + **Progetti in lavorazione**
     (`ProgettiLavorazioneCard`, prime 3 card con avanzamento);
   - centro: **I miei ticket** + **Task da lavorare** (`TaskLavorareCard`);
-  - destra: **Gestione dei tempi** (`TimerDashboardCard`), **Email da
-    verificare** (`EmailDaVerificareCard`) ed **Eventi della settimana**
-    (`EventiSettimanaCard`).
+  - destra: **Gestione dei tempi** (`TimerDashboardCard`), **Richieste di
+    contatto** (`RichiesteContattoCard`, visibile quando ce ne sono da gestire),
+    **Email da verificare** (`EmailDaVerificareCard`) ed **Eventi della
+    settimana** (`EventiSettimanaCard`).
 - **Ticket in arrivo** ha il toggle **In arrivo / Del team** (`__UNASSIGNED__` /
   `__ASSEGNATI__`) e sulle righe aperte l'azione **Assegna**: apre
   `AssegnaTicketModal` e assegna direttamente il ticket a uno o più operatori
@@ -93,6 +94,10 @@ Tre viste diverse, spesso confuse tra loro:
 - **Email da verificare**: la card carica `/api/inbox?stato=da_verificare` e il
   pulsante **Verifica** apre `InboxDettaglio` (crea ticket / aggancia / ignora),
   lo stesso modale della pagina Notifiche e della Posta in arrivo.
+- **Richieste di contatto**: la card carica `/api/richieste-contatto?stato=da_gestire`
+  e mostra le chiamate generiche senza richiesta specifica (numero cliccabile,
+  **Segna gestita**, link a `/richieste-contatto`). Sono fuori dai ticket:
+  dettagli in [[Aree/Richieste di contatto|Richieste di contatto]].
 - **Eventi della settimana**: carica `/api/calendario` sulla settimana corrente
   (`rangeVista("settimana")`), raggruppa per giorno (`raggruppaPerGiorno`) e
   mostra i primi giorni con eventi; link a `/calendario`.

@@ -24,6 +24,7 @@ import ProgettiLavorazioneCard from "@/components/dashboard/ProgettiLavorazioneC
 import TaskLavorareCard from "@/components/dashboard/TaskLavorareCard";
 import TimerDashboardCard from "@/components/dashboard/TimerDashboardCard";
 import EmailDaVerificareCard from "@/components/dashboard/EmailDaVerificareCard";
+import RichiesteContattoCard from "@/components/dashboard/RichiesteContattoCard";
 import EventiSettimanaCard from "@/components/dashboard/EventiSettimanaCard";
 import NuovoTicketModal from "@/components/NuovoTicketModal";
 import AssegnaTicketModal from "@/components/ticket/AssegnaTicketModal";
@@ -760,6 +761,10 @@ export default function Dashboard() {
               ticketTrascinato={ticketTrascinato?.ticket ?? null}
               onDropTask={avviaTimerTask}
               onDropTicket={avviaTimerTicket}
+            />
+            <RichiesteContattoCard
+              refreshKey={refreshNonce}
+              className="max-h-[32dvh]"
             />
             <EmailDaVerificareCard
               refreshKey={refreshNonce}

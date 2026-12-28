@@ -14,14 +14,15 @@ export interface Notification {
   mittente_nome: string | null;
   thread_id: string | null;
   email_inbox_id: string | null;
+  richiesta_contatto_id: string | null;
 }
 
 type Params = Record<string, string | number | boolean | null>;
 
 // destinatario_id NULL = notifica per tutti gli operatori autenticati.
 // Valorizzato = solo per quell'operatore.
-// categoria: sistema | ticket | menzione | messaggio. Se non indicata si
-// deduce dal ticket (le vecchie chiamate continuano a funzionare).
+// categoria: sistema | ticket | menzione | messaggio | richiesta_contatto.
+// Se non indicata si deduce dal ticket (le vecchie chiamate continuano a funzionare).
 export async function createNotification(data: {
   titolo: string;
   messaggio: string;
@@ -33,6 +34,7 @@ export async function createNotification(data: {
   mittente_nome?: string | null;
   thread_id?: string | null;
   email_inbox_id?: string | null;
+  richiesta_contatto_id?: string | null;
 }): Promise<Notification> {
   const id = crypto.randomUUID();
   const ts = new Date().toISOString();
@@ -42,10 +44,12 @@ export async function createNotification(data: {
     .prepare(
       `INSERT INTO notifications
          (id, titolo, messaggio, ticket_id, tipo, letta, data_creazione, destinatario_id,
-          categoria, mittente_id, mittente_nome, thread_id, email_inbox_id)
+          categoria, mittente_id, mittente_nome, thread_id, email_inbox_id,
+          richiesta_contatto_id)
        VALUES
          (@id, @titolo, @messaggio, @ticket_id, @tipo, 0, @data_creazione, @destinatario_id,
-          @categoria, @mittente_id, @mittente_nome, @thread_id, @email_inbox_id)`
+          @categoria, @mittente_id, @mittente_nome, @thread_id, @email_inbox_id,
+          @richiesta_contatto_id)`
     )
     .run({
       id,
@@ -60,6 +64,7 @@ export async function createNotification(data: {
       mittente_nome: data.mittente_nome ?? null,
       thread_id: data.thread_id ?? null,
       email_inbox_id: data.email_inbox_id ?? null,
+      richiesta_contatto_id: data.richiesta_contatto_id ?? null,
     });
 
   return {
@@ -76,6 +81,7 @@ export async function createNotification(data: {
     mittente_nome: data.mittente_nome ?? null,
     thread_id: data.thread_id ?? null,
     email_inbox_id: data.email_inbox_id ?? null,
+    richiesta_contatto_id: data.richiesta_contatto_id ?? null,
   };
 }
 
@@ -85,7 +91,7 @@ export async function createNotification(data: {
 const SELEZIONE = `
   SELECT n.id, n.titolo, n.messaggio, n.ticket_id, n.tipo, n.data_creazione,
          n.destinatario_id, n.categoria, n.mittente_id, n.mittente_nome, n.thread_id,
-         n.email_inbox_id,
+         n.email_inbox_id, n.richiesta_contatto_id,
          (l.notification_id IS NOT NULL) AS letta
   FROM notifications n
   LEFT JOIN notifications_lette l
@@ -413,6 +419,7 @@ export interface ConteggiNotifiche {
   ticket: number;
   menzione: number;
   messaggio: number;
+  richiesta_contatto: number;
 }
 
 // Un solo conteggio per tutte le card della pagina Notifiche. Esclude i
@@ -428,7 +435,8 @@ export async function conteggiNotifiche(
          SUM(CASE WHEN n.categoria = 'sistema'   THEN 1 ELSE 0 END) AS sistema,
          SUM(CASE WHEN n.categoria = 'ticket'    THEN 1 ELSE 0 END) AS ticket,
          SUM(CASE WHEN n.categoria = 'menzione'  THEN 1 ELSE 0 END) AS menzione,
-         SUM(CASE WHEN n.categoria = 'messaggio' THEN 1 ELSE 0 END) AS messaggio
+         SUM(CASE WHEN n.categoria = 'messaggio' THEN 1 ELSE 0 END) AS messaggio,
+         SUM(CASE WHEN n.categoria = 'richiesta_contatto' THEN 1 ELSE 0 END) AS richiesta_contatto
        FROM notifications n
        LEFT JOIN notifications_lette l
          ON l.notification_id = n.id AND l.operatore_id = @operatore_id
@@ -443,6 +451,7 @@ export async function conteggiNotifiche(
     ticket: Number(row?.ticket ?? 0),
     menzione: Number(row?.menzione ?? 0),
     messaggio: Number(row?.messaggio ?? 0),
+    richiesta_contatto: Number(row?.richiesta_contatto ?? 0),
   };
 }
 

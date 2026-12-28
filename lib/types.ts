@@ -1068,6 +1068,34 @@ export interface TicketUrgenteDashboard {
   data_creazione: string;
 }
 
+// Contatto generico (es. chiamata al centralino senza richiesta specifica).
+// Vive fuori dai ticket: gli operatori lo vedono come avviso e lo segnano
+// gestito quando hanno ricontattato il cliente.
+export type StatoRichiestaContatto = "DA_GESTIRE" | "GESTITA";
+
+export interface RichiestaContatto {
+  id: string;
+  canale: string;
+  telefono: string | null;
+  nome: string | null;
+  messaggio: string | null;
+  origine: string;
+  riferimento: string | null;
+  stato: StatoRichiestaContatto;
+  gestito_da: string | null;
+  gestito_da_nome: string | null;
+  gestito_il: string | null;
+  ticket_id: string | null;
+  ticket_origine_id: string | null;
+  creato_il: string;
+  aggiornato_il: string;
+}
+
+export interface ConteggiRichiesteContatto {
+  da_gestire: number;
+  gestite: number;
+}
+
 export interface DashboardSintesi {
   ticket: {
     miei: { aperti: number; nuovi: number; in_corso: number; critici: number };

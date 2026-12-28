@@ -80,8 +80,11 @@ export const AREE: NavArea[] = [
     icon: BellIcon,
     href: "/notifiche",
     gruppo: "lavoro",
-    children: [{ href: "/notifiche", label: "Notifiche" }],
-    calda: ["/api/notifications?limit=20"],
+    children: [
+      { href: "/notifiche", label: "Notifiche" },
+      { href: "/richieste-contatto", label: "Richieste di contatto" },
+    ],
+    calda: ["/api/notifications?limit=20", "/api/richieste-contatto?stato=da_gestire&limit=3"],
   },
   {
     id: "calendario",

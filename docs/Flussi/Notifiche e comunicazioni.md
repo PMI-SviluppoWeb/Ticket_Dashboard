@@ -8,22 +8,27 @@ aliases:
 tags:
   - flusso
   - notifiche
-verificato_al_commit: 8a7d0e6
+verificato_al_commit: bc13d17
 created: 2026-12-14
 ---
 
 # Notifiche e comunicazioni
 
 Centro unico degli **aggiornamenti dell'operatore loggato**: aggiornamenti ticket,
-menzioni nelle note e messaggi interni tra operatori. La pagina è `/notifiche`
-(non "Posta in arrivo", che è già `/inbox` per il triage email).
+richieste di contatto generiche, menzioni nelle note e messaggi interni tra
+operatori. La pagina è `/notifiche` (non "Posta in arrivo", che è già `/inbox`
+per il triage email). L'area Notifiche ha due tab: **Notifiche** e **Richieste
+di contatto** (`/richieste-contatto`); quest'ultima raccoglie le chiamate
+generiche senza richiesta specifica, fuori dai ticket
+([[Aree/Richieste di contatto|Richieste di contatto]]).
 
 ## Pagina Notifiche
 
 Pagina a tutta larghezza con una riga di KPI e tre colonne:
 
 - **KPI** (card piccole): **Non lette** (totale), **Messaggi**, **Menzioni**,
-  **Ticket**. I conteggi escludono i messaggi scritti dall'operatore.
+  **Ticket**, **Richieste** (di contatto). I conteggi escludono i messaggi
+  scritti dall'operatore.
 - **Sinistra — Notifiche**: tutte le notifiche ricevute (sistema, ticket,
   menzioni, messaggi) con filtro **Tutte / Non lette**, “Segna tutte” e
   caricamento progressivo (“Carica altre”, 100 alla volta). Click su un
@@ -64,6 +69,7 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
 | --- | --- |
 | Nuova email su ticket esistente | `insertMessage` aggiorna l'ultima attività (`touchTicket`); notifica a tutti gli assegnatari (o admin se non assegnato); il ticket risale in dashboard |
 | Nuova email in attesa di verifica | notifica `Email da verificare` (`tipo='triage'`, `email_inbox_id`) agli operatori con accesso alla casella + admin; click → dettaglio email con azioni di triage |
+| Chiamata generica senza descrizione | MCP Ticket inserisce `richieste_contatto` + notifica broadcast `categoria='richiesta_contatto'` (`tipo='nuova_richiesta_contatto'`, `richiesta_contatto_id`); click → `/richieste-contatto`; la card in dashboard mostra le prime da gestire |
 | Cambio stato/priorità/assegnatari | una notifica consolidata per salvataggio a tutti gli assegnatari (o admin), mai all'autore |
 | Menzione in nota interna o tecnica | notifica `categoria='menzione'` agli operatori menzionati, escluso l'autore |
 | Messaggio 1:1 | riga `categoria='messaggio'` con mittente, destinatario e `thread_id` |
@@ -92,6 +98,9 @@ Pagina a tutta larghezza con una riga di KPI e tre colonne:
 - `ticket`: aggiornamenti ticket / riaperture / email in ingresso.
 - `menzione`: qualcuno ti ha menzionato in una nota.
 - `messaggio`: messaggio interno.
+- `richiesta_contatto`: nuova richiesta di contatto generica (es. chiamata
+  senza richiesta specifica). La lettura è per operatore; lo stato
+  `DA_GESTIRE` / `GESTITA` della richiesta è invece condiviso.
 
 Destinatari predefiniti per gli aggiornamenti ticket: **tutti gli assegnatari**
 (`ticket_assegnatari`); se il ticket non è assegnato, **tutti gli admin attivi**.
@@ -141,12 +150,14 @@ Le notifiche `Email da verificare` vanno agli operatori con accesso alla casella
 | `/api/messaggi/[threadId]` | GET | thread + mark read |
 | `/api/tickets/[id]/messages` | POST | messaggio interno, `menzioni` opzionali |
 | `/api/tickets/[id]/notes` | POST | nota tecnica, `menzioni` opzionali |
+| `/api/richieste-contatto` | GET | elenco e conteggi delle richieste di contatto (`stato=da_gestire|gestite`, `limit`, `offset`) |
+| `/api/richieste-contatto/[id]` | PATCH | cambia stato tra `DA_GESTIRE` e `GESTITA` |
 
 ## Dati
 
 - `notifications`: `categoria`, `mittente_id`, `mittente_nome`, `thread_id`,
-  `email_inbox_id` (oltre a `titolo`, `messaggio`, `ticket_id`, `tipo`,
-  `destinatario_id`).
+  `email_inbox_id`, `richiesta_contatto_id` (oltre a `titolo`, `messaggio`,
+  `ticket_id`, `tipo`, `destinatario_id`).
 - `notifications_lette`: lettura per operatore.
 - Indici: `categoria + data_creazione`, `ticket_id`, `thread_id`.
 

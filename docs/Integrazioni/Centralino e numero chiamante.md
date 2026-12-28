@@ -5,7 +5,7 @@ aliases:
   - Chiamata dal centralino
 tags:
   - integrazione
-verificato_al_commit: 53af484
+verificato_al_commit: bc13d17
 created: 2026-12-21
 ---
 
@@ -46,6 +46,25 @@ In `src/tools/creaTicketAssistenza.ts`:
 
 **Ordine di deploy**: prima l'app (crea la colonna), poi MCP Ticket.
 
+## Chiamate generiche (senza descrizione)
+
+Il webhook `POST /webhook/retell` di MCP Ticket, quando `call_ended` non porta
+una descrizione, **non crea più un ticket** con tutti i campi `Generico`.
+Crea una riga in `richieste_contatto` e una notifica broadcast
+`categoria='richiesta_contatto'`; gli operatori la vedono nella card
+**Richieste di contatto** in dashboard e in **Notifiche → Richieste di
+contatto** (`/richieste-contatto`), con telefono cliccabile e stato
+`DA_GESTIRE` / `GESTITA`.
+
+- Deduplica: ticket o richieste recenti dello stesso numero negli ultimi 10
+  minuti, più `(origine, riferimento)` con il `call_id` per i retry.
+- La tabella e la colonna `notifications.richiesta_contatto_id` sono create
+  dall'app: **deploy dell'app prima di MCP Ticket**.
+- I vecchi ticket `Generico` si spostano con
+  `scripts/migra-ticket-generici.ts` (dry-run di default, `--conferma` per
+  scrivere), che li nasconde con `eliminato_il` senza cancellarli.
+- Dettagli: [[Aree/Richieste di contatto|Richieste di contatto]].
+
 ## Cosa cambiare in Retell
 
 1. Nella configurazione del server MCP dell'agente, completa la URL con la query
@@ -63,4 +82,5 @@ In `src/tools/creaTicketAssistenza.ts`:
 ## Collegamenti
 
 - [[Aree/Ticket|Ticket]]
+- [[Aree/Richieste di contatto|Richieste di contatto]]
 - [[Operatività/Proxmox e container|Proxmox e container]] (LXC `mcp-ticket`)

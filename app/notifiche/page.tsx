@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
+import AreaTabs from "@/components/AreaTabs";
 import { useOperatore } from "@/lib/operatore-client";
 import type { TicketUrgenteDashboard } from "@/lib/types";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
@@ -15,6 +16,7 @@ import InboxDettaglio, {
 import {
   BellIcon,
   ChevronLeftIcon,
+  HeadsetIcon,
   LoaderIcon,
   MessageIcon,
   PlusIcon,
@@ -41,6 +43,7 @@ interface Conteggi {
   ticket: number;
   menzione: number;
   messaggio: number;
+  richiesta_contatto: number;
 }
 
 interface ThreadChat {
@@ -76,6 +79,7 @@ const CONTEGGI_ZERO: Conteggi = {
   ticket: 0,
   menzione: 0,
   messaggio: 0,
+  richiesta_contatto: 0,
 };
 
 const PAGE = 100;
@@ -347,6 +351,10 @@ export default function NotifichePage() {
         await apriEmail(n.email_inbox_id);
         return;
       }
+      if (n.richiesta_contatto_id || n.categoria === "richiesta_contatto") {
+        router.push("/richieste-contatto");
+        return;
+      }
       if (n.tipo === "triage") {
         // Notifiche storiche create prima del collegamento all'email.
         router.push("/inbox?stato=da_verificare");
@@ -474,7 +482,7 @@ export default function NotifichePage() {
     <div className="flex-1 overflow-y-auto px-6 py-5">
       <PageHeader
         titolo="Notifiche"
-        sottotitolo="Aggiornamenti ticket, menzioni e messaggi interni dell'operatore loggato."
+        sottotitolo="Aggiornamenti ticket, richieste di contatto, menzioni e messaggi interni dell'operatore loggato."
         azioni={
           <button
             type="button"
@@ -491,7 +499,9 @@ export default function NotifichePage() {
         }
       />
 
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <AreaTabs areaId="notifiche" />
+
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Kpi
           label="Non lette"
           nota="tutte le categorie"
@@ -529,6 +539,14 @@ export default function NotifichePage() {
           icona={TicketIcon}
           skin="ok"
           onClick={() => scorriA("pannello-ticket")}
+        />
+        <Kpi
+          label="Richieste"
+          nota="contatto non lette"
+          value={conteggi.richiesta_contatto}
+          icona={HeadsetIcon}
+          skin="attesa"
+          onClick={() => router.push("/richieste-contatto")}
         />
       </div>
 
@@ -1064,7 +1082,9 @@ function RigaNotifica({
         ? UserIcon
         : n.categoria === "ticket"
           ? TicketIcon
-          : BellIcon;
+          : n.categoria === "richiesta_contatto"
+            ? HeadsetIcon
+            : BellIcon;
   const colore =
     n.categoria === "messaggio"
       ? "bg-stato-info-bg text-stato-info-testo ring-stato-info-bordo"
@@ -1072,7 +1092,9 @@ function RigaNotifica({
         ? "bg-stato-attesa-bg text-stato-attesa-testo ring-stato-attesa-bordo"
         : n.categoria === "ticket"
           ? "bg-stato-ok-bg text-stato-ok-testo ring-stato-ok-bordo"
-          : "bg-crema-scuro text-caldo-testo ring-crema-contorno";
+          : n.categoria === "richiesta_contatto"
+            ? "bg-stato-urgenza-bg text-stato-urgenza-testo ring-stato-urgenza-bordo"
+            : "bg-crema-scuro text-caldo-testo ring-crema-contorno";
 
   return (
     <button

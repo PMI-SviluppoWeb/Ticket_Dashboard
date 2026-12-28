@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - api
-aggiornato: 2026-12-23
-commit: 33890b0
+aggiornato: 2026-12-28
+commit: 85922a1
 ---
 
 
@@ -14,7 +14,7 @@ commit: 33890b0
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Route HTTP dell'app (122). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
+Route HTTP dell'app (124). Salvo le eccezioni pubbliche (login, questionario, webhook email, callback Gmail, health, `/api/esterni/*`), richiedono la sessione operatore; le route admin richiedono ruolo `admin`.
 
 | Route | Metodi | File |
 | --- | --- | --- |
@@ -118,6 +118,8 @@ Route HTTP dell'app (122). Salvo le eccezioni pubbliche (login, questionario, we
 | /api/rapportini/[id] | GET, PATCH, DELETE | `app/api/rapportini/[id]/route.ts` |
 | /api/rapportini/[id]/arca | POST | `app/api/rapportini/[id]/arca/route.ts` |
 | /api/report/ore | GET | `app/api/report/ore/route.ts` |
+| /api/richieste-contatto | GET | `app/api/richieste-contatto/route.ts` |
+| /api/richieste-contatto/[id] | PATCH | `app/api/richieste-contatto/[id]/route.ts` |
 | /api/sla | GET, PATCH | `app/api/sla/route.ts` |
 | /api/stats | GET | `app/api/stats/route.ts` |
 | /api/tempi | GET, POST | `app/api/tempi/route.ts` |

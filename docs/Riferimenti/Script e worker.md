@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - runtime
-aggiornato: 2026-12-23
-commit: 33890b0
+aggiornato: 2026-12-28
+commit: 85922a1
 ---
 
 
@@ -34,6 +34,7 @@ commit: 33890b0
 | `scripts/init-admin.js` | Seed con password fissa: vietato in produzione. Gli operatori si creano dal pannello admin (route /api/auth/register). |
 | `scripts/init-operatori.js` | Seed con password fissa: vietato in produzione. Gli operatori si creano dal pannello admin (route /api/auth/register). |
 | `scripts/list-tables.ts` | — |
+| `scripts/migra-ticket-generici.ts` | =========================================================================== Migra i vecchi ticket "Generico" del centralino nelle richieste di contatto.  Il webhook Retell creava un ticket con tutti i campi "Generico" quando una chiamata non lasciava una… |
 | `scripts/migrate-sqlite-to-turso.cjs` | Migrazione one-shot: copia i dati da data/tickets.db (SQLite) a Turso (libSQL). Preserva gli id esistenti, quindi URL e riferimenti restano validi.  Uso: node scripts/migrate-sqlite-to-turso.cjs Richiede che .env.local contenga TURSO_DATABASE_URL e… |
 | `scripts/poll-mail.ts` | Carica l'ambiente PRIMA di importare i worker: i moduli leggono le env in modo lazy, ma le connessioni usano i valori al momento della chiamata. |
 | `scripts/pulizia-email.ts` | Pulizia dei ticket nati da email (tipicamente la vecchia casella di .env che riceveva posta promozionale).  SICUREZZA: di default NON cancella nulla. Mostra solo l'anteprima.    npx tsx scripts/pulizia-email.ts   npx tsx scripts/pulizia-email.ts --da… |

@@ -17,7 +17,7 @@ import {
   type NotificaDesktop,
 } from "@/lib/desktop-bridge";
 import { useOperatore } from "@/lib/operatore-client";
-import { BellIcon, MessageIcon, TicketIcon, UserIcon, XIcon } from "@/components/icons";
+import { BellIcon, HeadsetIcon, MessageIcon, TicketIcon, UserIcon, XIcon } from "@/components/icons";
 
 export interface Notifica extends NotificaDesktop {
   tipo: string;
@@ -28,6 +28,7 @@ export interface Notifica extends NotificaDesktop {
   mittente_nome: string | null;
   thread_id: string | null;
   email_inbox_id?: string | null;
+  richiesta_contatto_id?: string | null;
 }
 
 interface ContestoNotifiche {
@@ -224,6 +225,8 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
       if (!n.letta) await markRead(n.id);
       if (n.categoria === "messaggio" && n.thread_id) {
         router.push(`/notifiche?thread=${encodeURIComponent(n.thread_id)}`);
+      } else if (n.richiesta_contatto_id || n.categoria === "richiesta_contatto") {
+        router.push("/richieste-contatto");
       } else if (n.email_inbox_id) {
         router.push(`/notifiche?email=${encodeURIComponent(n.email_inbox_id)}`);
       } else if (n.ticket_id) {
@@ -275,7 +278,9 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
                 ? UserIcon
                 : n.categoria === "ticket"
                   ? TicketIcon
-                  : BellIcon;
+                  : n.categoria === "richiesta_contatto"
+                    ? HeadsetIcon
+                    : BellIcon;
           return (
             <div
               key={n.id}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BellIcon, CheckCircleIcon, MessageIcon, TicketIcon } from "@/components/icons";
+import { BellIcon, CheckCircleIcon, HeadsetIcon, MessageIcon, TicketIcon } from "@/components/icons";
 import { useNotifiche, type Notifica } from "@/components/NotificheProvider";
 
 // Campanella dell'header: la UI è solo una vista sul NotificheProvider, che
@@ -194,12 +194,21 @@ function RigaNotifica({
 }) {
   const messaggio = n.categoria === "messaggio";
   const menzione = n.categoria === "menzione";
-  const Icona = messaggio ? MessageIcon : menzione ? BellIcon : TicketIcon;
+  const richiesta = n.categoria === "richiesta_contatto";
+  const Icona = messaggio
+    ? MessageIcon
+    : menzione
+      ? BellIcon
+      : richiesta
+        ? HeadsetIcon
+        : TicketIcon;
   const link = messaggio && n.thread_id
     ? `/notifiche?thread=${encodeURIComponent(n.thread_id)}`
-    : n.ticket_id
-      ? `/tickets/${n.ticket_id}`
-      : null;
+    : richiesta
+      ? "/richieste-contatto"
+      : n.ticket_id
+        ? `/tickets/${n.ticket_id}`
+        : null;
 
   return (
     <div
@@ -213,7 +222,9 @@ function RigaNotifica({
             ? "border-stato-info-bordo bg-stato-info-bg text-stato-info-testo"
             : menzione
               ? "border-stato-attesa-bordo bg-stato-attesa-bg text-stato-attesa-testo"
-              : "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
+              : richiesta
+                ? "border-stato-urgenza-bordo bg-stato-urgenza-bg text-stato-urgenza-testo"
+                : "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
         }`}
       >
         <Icona className="h-3.5 w-3.5" />
@@ -245,7 +256,7 @@ function RigaNotifica({
               onClick={onNavigate}
               className="text-[10px] font-medium text-inchiostro underline-offset-2 hover:underline"
             >
-              {messaggio ? "Apri conversazione" : "Vedi ticket"}
+              {messaggio ? "Apri conversazione" : richiesta ? "Vedi richiesta" : "Vedi ticket"}
             </Link>
           )}
         </div>

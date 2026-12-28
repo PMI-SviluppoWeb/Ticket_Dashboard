@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "tsx --test \"lib/__tests__/**/*.test.ts\"",
     "backup-db": "tsx scripts/backup-turso.ts",
+    "migra-ticket-generici": "tsx scripts/migra-ticket-generici.ts",
     "pulizia-email": "tsx scripts/pulizia-email.ts",
     "docs": "npm run docs:riferimenti && npm run docs:grafo && npm run docs:stato",
     "docs:riferimenti": "tsx scripts/docs/genera-riferimenti.ts",

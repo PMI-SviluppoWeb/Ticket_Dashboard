@@ -6,7 +6,7 @@ aliases:
 tags:
   - operativita
   - guida
-verificato_al_commit: 66810e7
+verificato_al_commit: bc13d17
 created: 2026-12-16
 ---
 
@@ -33,7 +33,7 @@ di esempio.
 4. Ticket: creazione, presa in carico, conversazione, note tecniche, timer,
    chiusura e riapertura.
 5. Posta in arrivo: coda `Da verificare`, crea ticket, aggancia, ignora.
-6. Notifiche, menzioni e chat interna.
+6. Notifiche, richieste di contatto generiche, menzioni e chat interna.
 7. Calendario condiviso.
 8. Progetti e task.
 9. Rapportini.

@@ -140,6 +140,34 @@ CREATE TABLE IF NOT EXISTS notifications (
 CREATE INDEX IF NOT EXISTS idx_notifications_letta ON notifications (letta);
 CREATE INDEX IF NOT EXISTS idx_notifications_data  ON notifications (data_creazione);
 
+-- Richieste di contatto generiche (es. chiamata al centralino senza una
+-- richiesta specifica). Restano fuori dai ticket: sono avvisi con uno stato
+-- condiviso tra operatori. ticket_origine_id conserva il vecchio ticket
+-- quando la riga nasce dalla migrazione dei ticket "Generico".
+CREATE TABLE IF NOT EXISTS richieste_contatto (
+  id                 TEXT PRIMARY KEY,
+  canale             TEXT NOT NULL DEFAULT 'telefono',
+  telefono           TEXT,
+  nome               TEXT,
+  messaggio          TEXT,
+  origine            TEXT NOT NULL,
+  riferimento        TEXT,
+  stato              TEXT NOT NULL DEFAULT 'DA_GESTIRE'
+                     CHECK (stato IN ('DA_GESTIRE','GESTITA')),
+  gestito_da         TEXT,
+  gestito_il         TEXT,
+  ticket_id          TEXT,
+  ticket_origine_id  TEXT,
+  creato_il          TEXT NOT NULL,
+  aggiornato_il      TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_richieste_contatto_stato
+  ON richieste_contatto (stato, creato_il DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_richieste_contatto_riferimento
+  ON richieste_contatto (origine, riferimento)
+  WHERE riferimento IS NOT NULL;
+
 CREATE TABLE IF NOT EXISTS email_log (
   id             TEXT PRIMARY KEY,
   ticket_id      TEXT NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
@@ -1095,6 +1123,8 @@ async function initSchema(): Promise<void> {
     // Collegamento della notifica all'email in arrivo (per aprire dettaglio e
     // azioni di triage direttamente dal centro notifiche).
     "ALTER TABLE notifications ADD COLUMN email_inbox_id TEXT",
+    // Collegamento della notifica all'avviso di richiesta di contatto.
+    "ALTER TABLE notifications ADD COLUMN richiesta_contatto_id TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -1149,6 +1179,7 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_clienti_arca_cd_cf ON clienti (arca_cd_cf)",
     "CREATE INDEX IF NOT EXISTS idx_tickets_data_scadenza ON tickets (data_scadenza)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_email_inbox ON notifications (email_inbox_id)",
+    "CREATE INDEX IF NOT EXISTS idx_notifications_richiesta_contatto ON notifications (richiesta_contatto_id)",
     "CREATE INDEX IF NOT EXISTS idx_ticket_assegnatari_ticket ON ticket_assegnatari (ticket_id)",
   ];
   for (const sql of indiciAggiuntivi) {

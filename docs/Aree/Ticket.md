@@ -5,7 +5,7 @@ aliases:
   - Assistenza
 tags:
   - area/ticket
-verificato_al_commit: 4c0a8c8
+verificato_al_commit: bc13d17
 created: 2026-11-25
 ---
 
@@ -163,6 +163,11 @@ stava guardando.
 dal testo (`lib/contatti.ts`), genera id e numero. `createTicket` fa un batch:
 contatore + ticket + primo messaggio + storico. Poi notifica e, se c'è
 un'email valida, autorisposta (registrata in `email_log`).
+
+> [!note] Chiamate generiche
+> Le chiamate al centralino senza descrizione non creano più ticket `Generico`:
+> diventano avvisi in [[Aree/Richieste di contatto|Richieste di contatto]].
+> Dettagli in [[Integrazioni/Centralino e numero chiamante|Centralino e numero chiamante]].
 
 ### Presa in carico
 

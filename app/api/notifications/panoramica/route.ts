@@ -69,6 +69,7 @@ export async function GET(request: Request) {
         conteggiBase.sistema +
         conteggiBase.menzione +
         conteggiBase.messaggio +
+        conteggiBase.richiesta_contatto +
         ticketNonLette,
     };
 

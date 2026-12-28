@@ -6,7 +6,7 @@ aliases:
 tags:
   - architettura
   - database
-verificato_al_commit: 98bca87
+verificato_al_commit: bc13d17
 created: 2026-11-25
 ---
 
@@ -33,7 +33,7 @@ completo e aggiornato delle colonne è in [[Modello dati/Tabelle|Tabelle]]
 | Documenti | `knowledge_docs`, `knowledge_links` | testo PDF estratto, link |
 | Rapportini | `rapportini` | snapshot cliente, ore, stato |
 | Sicurezza/API | `chiavi_api`, `chiavi_idempotenza` | hash chiavi, risposte idempotenti |
-| Sistema | `notifications`, `notifications_lette`, `impostazioni`, `registro_attivita` | notifiche, config, audit |
+| Sistema | `notifications`, `notifications_lette`, `richieste_contatto`, `impostazioni`, `registro_attivita` | notifiche, avvisi contatto, config, audit |
 
 ## Relazioni principali
 
@@ -70,6 +70,8 @@ erDiagram
   AGENTI_PROPOSTE }o--|| PROGETTI : "progetto_id"
 
   QUESTIONARI ||--o| QUESTIONARI_RISPOSTE : "questionario_id"
+  RICHIESTE_CONTATTO ||--o| NOTIFICATIONS : "richiesta_contatto_id"
+  OPERATORI ||--o{ RICHIESTE_CONTATTO : "gestito_da"
 ```
 
 > [!info] Nomi nel diagramma

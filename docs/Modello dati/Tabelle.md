@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - database
-aggiornato: 2026-12-23
-commit: 33890b0
+aggiornato: 2026-12-28
+commit: 85922a1
 ---
 
 
@@ -14,7 +14,7 @@ commit: 33890b0
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Tabelle definite in `lib/db.ts` (45). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
+Tabelle definite in `lib/db.ts` (46). Lo schema e' creato in modo lazy al primo accesso e aggiornato con `ALTER TABLE` additivi; non c'e' un ORM.
 
 Indice rapido:
 
@@ -56,6 +56,7 @@ Indice rapido:
 - `questionari_risposte`
 - `rapportini`
 - `registro_attivita`
+- `richieste_contatto`
 - `technical_notes`
 - `tentativi_login`
 - `ticket_assegnatari`
@@ -630,6 +631,25 @@ Indice rapido:
 | `entita_id` | TEXT |
 | `dettagli` | TEXT |
 | `data` | TEXT NOT NULL |
+
+## richieste_contatto
+
+| Colonna | Definizione |
+| --- | --- |
+| `id` | TEXT PRIMARY KEY |
+| `canale` | TEXT NOT NULL DEFAULT 'telefono' |
+| `telefono` | TEXT |
+| `nome` | TEXT |
+| `messaggio` | TEXT |
+| `origine` | TEXT NOT NULL |
+| `riferimento` | TEXT |
+| `stato` | TEXT NOT NULL DEFAULT 'DA_GESTIRE' |
+| `gestito_da` | TEXT |
+| `gestito_il` | TEXT |
+| `ticket_id` | TEXT |
+| `ticket_origine_id` | TEXT |
+| `creato_il` | TEXT NOT NULL |
+| `aggiornato_il` | TEXT NOT NULL |
 
 ## technical_notes
 
