@@ -5,7 +5,7 @@ aliases:
   - FAQ operativa
 tags:
   - operativita
-verificato_al_commit: 842ec94
+verificato_al_commit: bc13d17
 created: 2026-11-25
 ---
 
@@ -91,6 +91,53 @@ created: 2026-11-25
 | CORS bloccato | origine non dichiarata | aggiungerla a `ALLOWED_ORIGINS` (lista separata da virgole) |
 | Conteggi cruscotto diversi | fusi orari (Rome vs processo) | verificare il periodo e l'ambiente |
 | Modifica non subito visibile | cache client 30 s | attendere o ricaricare |
+
+## Rete e conflitti IP
+
+| Sintomo | Causa | Cosa fare |
+| --- | --- | --- |
+| `500` a raffica su tutte le API/pagine, log web con `ConnectTimeoutError` verso Turso e `Health: database non raggiungibile` | Conflitto IP sulla LAN: un altro dispositivo (spesso uno smartphone con MAC privato) usa lo stesso IP del LXC e risponde all'ARP al posto del server | Verificare e risolvere il conflitto (sotto). I timeout colpiscono anche worker (`ETIMEDOUT` IMAP) e GitHub runner |
+| Timeout a raffica di pochi secondi/minuti, poi torna normale | Stesso conflitto: il dispositivo in conflitto è attivo solo a tratti (Wi-Fi in sleep/risveglio) | Stessa verifica; finché il conflitto resta, gli errori 500 tornano |
+| `ip addr` del LXC diverso da `pct config` | IP cambiato a mano in `/etc/netplan/50-cloud-init.yaml` senza aggiornare Proxmox | Allineare `pct config` (o netplan) e `/etc/hosts`: vedi sotto |
+
+### Verificare un conflitto IP
+
+Dall'host Proxmox: ascoltare gli ARP sulla bridge del LXC e vedere se un MAC
+diverso da quello del container risponde per lo stesso IP:
+
+```bash
+tcpdump -i vmbr0 -nn -e arp &
+# in un'altra shell: chiedi il MAC del server e osserva le risposte
+ip neigh get 192.168.0.29 2>/dev/null || ping -c 1 192.168.0.29
+```
+
+Nel log `tcpdump` cercare `Reply 192.168.0.29 is-at <MAC>` con un MAC che non
+è quello del container (per `ticket-stack` è `bc:24:11:ac:f0:b5`). Il traffico
+del dispositivo estraneo (DNS, QUIC, ecc.) si vede con:
+
+```bash
+tcpdump -i eno1 -nn -e "ether host <MAC-estraneo>"
+```
+
+### Risoluzione
+
+1. **Preferita**: sul DHCP del router prenotare l'IP del server al MAC del LXC
+   (es. `192.168.0.29` → `bc:24:11:ac:f0:b5`) oppure escludere quell'IP dal
+   pool DHCP, così nessun altro dispositivo può prenderlo. Il dispositivo in
+   conflitto riceverà un IP diverso al prossimo rinnovo/riconnessione.
+2. In alternativa spostare il LXC su un IP **fuori dal pool DHCP** e prenotarlo
+   al MAC: poi aggiornare netplan, `pct set <VMID> -net0` e tutti i riferimenti
+   (`APP_BASE_URL`, app desktop, Uptime Kuma, documentazione).
+3. Se si cambia l'IP a mano dentro il container, aggiornare anche Proxmox:
+   `pct set 108 -net0 name=eth0,bridge=vmbr0,gw=192.168.0.110,ip=192.168.0.29/24,hwaddr=BC:24:11:AC:F0:B5,ip6=dhcp,type=veth`.
+   Se risponde `ipv4: Address already assigned`, la config Proxmox viene
+   aggiornata ma `/etc/hosts` nel container resta col vecchio IP: correggerlo
+   a mano (`sed -i 's/<vecchio> ticket-stack/<nuovo> ticket-stack/' /etc/hosts`).
+
+> [!warning] IP statico dentro il pool DHCP = conflitto garantito
+> Il LXC `ticket-stack` ha l'IP statico nel netplan (`.29`) e in Proxmox
+> (`pct config` indicava `.28`): se l'IP non è prenotato/escluso, prima o poi
+> un telefono o un altro client DHCP lo ottiene e rompe l'app a tratti.
 
 ## Documentazione
 

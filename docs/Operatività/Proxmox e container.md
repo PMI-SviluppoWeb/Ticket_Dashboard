@@ -9,7 +9,7 @@ tags:
   - operativita
   - docker
   - proxmox
-verificato_al_commit: 2fd25fa
+verificato_al_commit: bc13d17
 created: 2026-11-30
 ---
 
@@ -328,6 +328,7 @@ il container con la procedura del punto 5.
 | Worker non processa email | worker morto, UID fallito, UIDVALIDITY cambiata, email fuori INBOX, cursore oltre il massimo | [[Operatività/Recuperare email non importate\|Recuperare email non importate]] |
 | `403/401` su ArcaWeb | utente/password o `LicF_Web_Documenti` | verificare utente e licenza |
 | `Arca non ha risposto entro … ms` | ArcaWeb lento (>12s) o path errato | misurare la latenza dal container; alzare `ARCA_WEB_TIMEOUT_MS` e ricreare |
+| `500` a raffica, `ConnectTimeoutError` verso Turso, timeout IMAP/GitHub | Conflitto IP sulla LAN (altro dispositivo usa lo stesso IP del LXC) | verificare gli ARP e prenotare/escludere l'IP sul DHCP; vedi [[Operatività/Troubleshooting#Rete e conflitti IP\|Troubleshooting]] |
 
 ## 11. Checklist cambio env
 
