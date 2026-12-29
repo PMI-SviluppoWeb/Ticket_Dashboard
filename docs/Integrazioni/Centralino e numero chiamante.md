@@ -5,7 +5,7 @@ aliases:
   - Chiamata dal centralino
 tags:
   - integrazione
-verificato_al_commit: bc13d17
+verificato_al_commit: d1e3e4f
 created: 2026-12-21
 ---
 
@@ -63,6 +63,11 @@ contatto** (`/richieste-contatto`), con telefono cliccabile e stato
 - I vecchi ticket `Generico` si spostano con
   `scripts/migra-ticket-generici.ts` (dry-run di default, `--conferma` per
   scrivere), che li nasconde con `eliminato_il` senza cancellarli.
+- Dal popup della richiesta l'operatore può collegare il numero a un'anagrafica
+  Arca (`clienti_telefoni`, chiave sulle ultime 9 cifre). MCP Ticket usa questa
+  mappatura in `identificaClienteDaTelefono` e alla creazione di una nuova
+  richiesta, quindi le chiamate successive nascono già associate al cliente.
+  Arca non viene modificato.
 - Dettagli: [[Aree/Richieste di contatto|Richieste di contatto]].
 
 ## Cosa cambiare in Retell

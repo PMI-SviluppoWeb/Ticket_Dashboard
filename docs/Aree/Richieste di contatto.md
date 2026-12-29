@@ -6,7 +6,7 @@ aliases:
   - Chiamate generiche
 tags:
   - area/notifiche
-verificato_al_commit: bc13d17
+verificato_al_commit: d1e3e4f
 created: 2026-12-28
 ---
 
@@ -21,15 +21,16 @@ un ticket con tutti i campi `Generico`, intasando la coda **Ticket in arrivo**.
 
 | Cosa | Dove |
 | --- | --- |
-| Tabella | `richieste_contatto` in `lib/db.ts` |
-| Tipi | `RichiestaContatto`, `StatoRichiestaContatto` in `lib/types.ts` |
-| Logica server | `lib/richieste-contatto.ts` |
-| Regole pure | `lib/richieste-contatto-core.ts` |
-| API | `GET /api/richieste-contatto`, `PATCH /api/richieste-contatto/[id]` |
+| Tabelle | `richieste_contatto`, `clienti_telefoni` in `lib/db.ts` |
+| Tipi | `RichiestaContatto`, `StatoRichiestaContatto`, `TelefonoCliente` in `lib/types.ts` |
+| Logica server | `lib/richieste-contatto.ts`, `lib/clienti-telefoni.ts` |
+| Regole pure | `lib/richieste-contatto-core.ts`, `lib/telefoni.ts` |
+| API | `GET /api/richieste-contatto`, `PATCH /api/richieste-contatto/[id]`, `POST /api/richieste-contatto/[id]/collega-anagrafica` |
 | Pagina | `/richieste-contatto` (`app/richieste-contatto/page.tsx`) |
 | Card dashboard | `components/dashboard/RichiesteContattoCard.tsx` |
+| Popup gestione | `components/richieste-contatto/RichiestaContattoModal.tsx` |
 | Notifiche | categoria `richiesta_contatto`, colonna `notifications.richiesta_contatto_id` |
-| Integrazione | `MCP Ticket/src/richiesteContatto.ts` e `src/webhooks/retell.ts` |
+| Integrazione | `MCP Ticket/src/richiesteContatto.ts`, `src/webhooks/retell.ts`, `src/tools/identificaClienteDaTelefono.ts` |
 | Migrazione vecchi ticket | `scripts/migra-ticket-generici.ts` |
 
 ## Flusso
@@ -41,13 +42,22 @@ un ticket con tutti i campi `Generico`, intasando la coda **Ticket in arrivo**.
 4. La deduplica controlla ticket e richieste degli ultimi 10 minuti sullo stesso
    numero; `origine` + `riferimento` (`call_id`) impediscono duplicati da retry.
 5. L'operatore vede la card in dashboard e la voce in **Notifiche → Richieste di
-   contatto**, chiama il numero (`tel:`) e segna **Gestita** (o **Riapri**).
+   contatto**. Cliccando la riga si apre il **popup** `RichiestaContattoModal`,
+   da cui chiama il numero (`tel:`), collega l'anagrafica Arca e segna
+   **Gestita** (o **Riapri**).
+6. Collegando un'anagrafica con “Ricorda numero” attivo, il numero viene salvato
+   in `clienti_telefoni` (chiave sulle ultime 9 cifre) e la richiesta riceve
+   `cliente_id`. Le chiamate successive vengono riconosciute da MCP Ticket e la
+   nuova richiesta nasce già collegata all'anagrafica. Se il numero è già
+   collegato a un altro cliente, il popup chiede conferma per spostarlo.
+7. `clienti_telefoni` è una mappatura locale: Arca non viene mai modificato.
 
 ## Deploy e migrazione
 
 Ordine obbligatorio:
 
-1. deploy dell'app (crea tabella e colonna notifiche);
+1. deploy dell'app (crea le tabelle `richieste_contatto`, `clienti_telefoni` e
+   le colonne notifiche/richiesta);
 2. deploy di MCP Ticket;
 3. eventuale migrazione dei vecchi ticket `Generico`:
 

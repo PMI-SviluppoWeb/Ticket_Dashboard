@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import PageHeader from "@/components/PageHeader";
 import AreaTabs from "@/components/AreaTabs";
+import RichiestaContattoModal from "@/components/richieste-contatto/RichiestaContattoModal";
 import {
   CheckCircleIcon,
+  ChevronRightIcon,
   HeadsetIcon,
   LoaderIcon,
   RefreshIcon,
-  RotateCcwIcon,
 } from "@/components/icons";
-import { telefonoHref } from "@/lib/richieste-contatto-core";
 import type {
   ConteggiRichiesteContatto,
   RichiestaContatto,
@@ -57,7 +57,7 @@ export default function RichiesteContattoPage() {
   const [conteggi, setConteggi] = useState<ConteggiRichiesteContatto>(CONTEGGI_ZERO);
   const [loading, setLoading] = useState(true);
   const [errore, setErrore] = useState("");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [selezionata, setSelezionata] = useState<RichiestaContatto | null>(null);
 
   useEffect(() => {
     const stato = new URLSearchParams(window.location.search).get("stato");
@@ -90,28 +90,6 @@ export default function RichiesteContattoPage() {
   useEffect(() => {
     void carica();
   }, [carica]);
-
-  const cambiaStato = useCallback(
-    async (id: string, stato: StatoRichiestaContatto) => {
-      setBusyId(id);
-      setErrore("");
-      try {
-        const res = await fetch(`/api/richieste-contatto/${encodeURIComponent(id)}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ stato }),
-        });
-        const data = (await res.json().catch(() => ({}))) as { error?: string };
-        if (!res.ok) throw new Error(data.error ?? "Operazione non riuscita.");
-        await carica();
-      } catch (err) {
-        setErrore(err instanceof Error ? err.message : "Operazione non riuscita.");
-      } finally {
-        setBusyId(null);
-      }
-    },
-    [carica]
-  );
 
   const tabCorrente = TABS.find((t) => t.id === tab) ?? TABS[0];
 
@@ -196,82 +174,54 @@ export default function RichiesteContattoPage() {
         ) : (
           <ul className="space-y-2.5">
             {righe.map((r) => {
-              const tel = telefonoHref(r.telefono);
               const gestita = r.stato === "GESTITA";
               return (
-                <li
-                  key={r.id}
-                  className="flex flex-col gap-3 rounded-card border border-crema-contorno bg-white p-4 shadow-soft sm:flex-row sm:items-center"
-                >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo">
-                    <HeadsetIcon className="h-4 w-4" />
-                  </span>
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelezionata(r)}
+                    aria-haspopup="dialog"
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-card border border-crema-contorno bg-white p-4 text-left shadow-soft transition hover:border-inchiostro/20 hover:shadow-glass"
+                  >
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-stato-attesa-bg text-stato-attesa-testo ring-1 ring-stato-attesa-bordo">
+                      <HeadsetIcon className="h-4 w-4" />
+                    </span>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {tel ? (
-                        <a
-                          href={tel}
-                          className="text-sm font-semibold text-inchiostro underline-offset-2 hover:underline"
-                        >
-                          {r.telefono}
-                        </a>
-                      ) : (
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-inchiostro">
                           {r.telefono || "Numero non disponibile"}
                         </span>
-                      )}
-                      {r.nome && (
-                        <span className="text-xs font-medium text-caldo-testo">{r.nome}</span>
-                      )}
-                      <span className="rounded-full border border-crema-contorno bg-crema-scuro px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-caldo-testo">
-                        {etichettaCanale(r.canale)}
+                        {r.nome && (
+                          <span className="text-xs font-medium text-caldo-testo">{r.nome}</span>
+                        )}
+                        <span className="rounded-full border border-crema-contorno bg-crema-scuro px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-caldo-testo">
+                          {etichettaCanale(r.canale)}
+                        </span>
+                        <span className="rounded-full border border-white/70 bg-white px-2 py-0.5 text-[10px] font-medium text-caldo-testo ring-1 ring-crema-contorno">
+                          {etichettaOrigine(r.origine)}
+                        </span>
+                        {r.cliente_nome && (
+                          <span className="rounded-full border border-stato-ok-bordo bg-stato-ok-bg px-2 py-0.5 text-[10px] font-semibold text-stato-ok-testo">
+                            {r.cliente_nome}
+                          </span>
+                        )}
                       </span>
-                      <span className="rounded-full border border-white/70 bg-white px-2 py-0.5 text-[10px] font-medium text-caldo-testo ring-1 ring-crema-contorno">
-                        {etichettaOrigine(r.origine)}
+                      <span className="mt-1 block text-xs text-caldo-testo">
+                        {r.messaggio || "Nessuna richiesta specifica."}
                       </span>
-                    </div>
-                    <p className="mt-1 text-xs text-caldo-testo">
-                      {r.messaggio || "Nessuna richiesta specifica."}
-                    </p>
-                    <p className="tabular mt-1 text-[11px] text-caldo-testo/80">
-                      Ricevuta il {quando(r.creato_il)}
-                      {gestita && r.gestito_il
-                        ? ` · Gestita il ${quando(r.gestito_il)}${
-                            r.gestito_da_nome ? ` da ${r.gestito_da_nome}` : ""
-                          }`
-                        : ""}
-                    </p>
-                  </div>
+                      <span className="tabular mt-1 block text-[11px] text-caldo-testo/80">
+                        Ricevuta il {quando(r.creato_il)}
+                        {gestita && r.gestito_il
+                          ? ` · Gestita il ${quando(r.gestito_il)}${
+                              r.gestito_da_nome ? ` da ${r.gestito_da_nome}` : ""
+                            }`
+                          : ""}
+                      </span>
+                    </span>
 
-                  <div className="flex shrink-0 items-center gap-2">
-                    {r.ticket_origine_id && (
-                      <span className="hidden text-[10px] text-caldo-testo/70 sm:inline">
-                        da ticket
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      disabled={busyId === r.id}
-                      onClick={() =>
-                        void cambiaStato(r.id, gestita ? "DA_GESTIRE" : "GESTITA")
-                      }
-                      className={`inline-flex cursor-pointer items-center gap-1.5 rounded-control px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                        gestita
-                          ? "border border-crema-contorno text-caldo-testo hover:bg-crema-scuro hover:text-inchiostro"
-                          : "bg-inchiostro text-white hover:bg-inchiostro-profondo"
-                      }`}
-                    >
-                      {busyId === r.id ? (
-                        <LoaderIcon className="h-3.5 w-3.5 animate-spin" />
-                      ) : gestita ? (
-                        <RotateCcwIcon className="h-3.5 w-3.5" />
-                      ) : (
-                        <CheckCircleIcon className="h-3.5 w-3.5" />
-                      )}
-                      {gestita ? "Riapri" : "Segna gestita"}
-                    </button>
-                  </div>
+                    <ChevronRightIcon className="h-4 w-4 shrink-0 text-caldo-testo" />
+                  </button>
                 </li>
               );
             })}
@@ -286,6 +236,16 @@ export default function RichiesteContattoPage() {
           .
         </p>
       </div>
+
+      <RichiestaContattoModal
+        open={Boolean(selezionata)}
+        richiesta={selezionata}
+        onClose={() => setSelezionata(null)}
+        onAggiornata={(aggiornata) => {
+          setSelezionata(aggiornata);
+          void carica();
+        }}
+      />
     </div>
   );
 }

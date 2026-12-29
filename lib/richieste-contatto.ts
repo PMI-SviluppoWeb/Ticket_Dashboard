@@ -10,10 +10,13 @@ type Riga = Record<string, unknown>;
 
 const SELEZIONE = `
   SELECT r.id, r.canale, r.telefono, r.nome, r.messaggio, r.origine, r.riferimento,
-         r.stato, r.gestito_da, r.gestito_il, r.ticket_id, r.ticket_origine_id,
-         r.creato_il, r.aggiornato_il, o.nome AS gestito_da_nome
+         r.stato, r.gestito_da, r.gestito_il, r.cliente_id, r.ticket_id,
+         r.ticket_origine_id, r.creato_il, r.aggiornato_il,
+         o.nome AS gestito_da_nome, c.ragione_sociale AS cliente_nome,
+         c.arca_cd_cf AS cliente_arca_cd_cf
   FROM richieste_contatto r
   LEFT JOIN operatori o ON o.id = r.gestito_da
+  LEFT JOIN clienti c ON c.id = r.cliente_id
 `;
 
 function testo(v: unknown): string | null {
@@ -33,6 +36,9 @@ function mappaRiga(r: Riga): RichiestaContatto {
     gestito_da: testo(r.gestito_da),
     gestito_da_nome: testo(r.gestito_da_nome),
     gestito_il: testo(r.gestito_il),
+    cliente_id: testo(r.cliente_id),
+    cliente_nome: testo(r.cliente_nome),
+    cliente_arca_cd_cf: testo(r.cliente_arca_cd_cf),
     ticket_id: testo(r.ticket_id),
     ticket_origine_id: testo(r.ticket_origine_id),
     creato_il: String(r.creato_il ?? ""),
@@ -123,6 +129,22 @@ export async function aggiornaStatoRichiestaContatto(
        WHERE id = @id`
     )
     .run({ id, stato, operatore_id: operatoreId, adesso });
+  if (esito.changes === 0) return null;
+  return getRichiestaContatto(id);
+}
+
+export async function aggiornaClienteRichiestaContatto(
+  id: string,
+  clienteId: string
+): Promise<RichiestaContatto | null> {
+  const adesso = new Date().toISOString();
+  const esito = await db
+    .prepare(
+      `UPDATE richieste_contatto
+       SET cliente_id = @cliente_id, aggiornato_il = @adesso
+       WHERE id = @id`
+    )
+    .run({ id, cliente_id: clienteId, adesso });
   if (esito.changes === 0) return null;
   return getRichiestaContatto(id);
 }

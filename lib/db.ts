@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS richieste_contatto (
                      CHECK (stato IN ('DA_GESTIRE','GESTITA')),
   gestito_da         TEXT,
   gestito_il         TEXT,
+  cliente_id         TEXT,
   ticket_id          TEXT,
   ticket_origine_id  TEXT,
   creato_il          TEXT NOT NULL,
@@ -221,6 +222,22 @@ CREATE TABLE IF NOT EXISTS clienti_contatti (
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_clienti_contatti_email   ON clienti_contatti (email);
 CREATE INDEX IF NOT EXISTS idx_clienti_contatti_cliente ON clienti_contatti (cliente_id);
+
+-- Corrispondenze locali numero di telefono -> anagrafica. Come per le email,
+-- non viene scritto nulla su Arca. telefono_chiave e' la forma canonica usata
+-- per riconoscere lo stesso numero scritto con/senza +39 o 0039.
+CREATE TABLE IF NOT EXISTS clienti_telefoni (
+  id                 TEXT PRIMARY KEY,
+  cliente_id         TEXT NOT NULL,
+  telefono           TEXT NOT NULL,
+  telefono_chiave    TEXT NOT NULL,
+  note               TEXT,
+  data_creazione     TEXT NOT NULL,
+  data_aggiornamento TEXT NOT NULL
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_clienti_telefoni_chiave ON clienti_telefoni (telefono_chiave);
+CREATE INDEX IF NOT EXISTS idx_clienti_telefoni_cliente ON clienti_telefoni (cliente_id);
 
 -- Scheda commerciale del cliente: dati LOCALI (referenti, stato, priorita').
 -- L'anagrafica resta quella sincronizzata da Arca: qui non si scrive nulla.
@@ -1125,6 +1142,9 @@ async function initSchema(): Promise<void> {
     "ALTER TABLE notifications ADD COLUMN email_inbox_id TEXT",
     // Collegamento della notifica all'avviso di richiesta di contatto.
     "ALTER TABLE notifications ADD COLUMN richiesta_contatto_id TEXT",
+    // Anagrafica collegata alla richiesta di contatto (colonna aggiunta dopo
+    // la creazione iniziale della tabella).
+    "ALTER TABLE richieste_contatto ADD COLUMN cliente_id TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -1180,6 +1200,7 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_tickets_data_scadenza ON tickets (data_scadenza)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_email_inbox ON notifications (email_inbox_id)",
     "CREATE INDEX IF NOT EXISTS idx_notifications_richiesta_contatto ON notifications (richiesta_contatto_id)",
+    "CREATE INDEX IF NOT EXISTS idx_richieste_contatto_cliente ON richieste_contatto (cliente_id)",
     "CREATE INDEX IF NOT EXISTS idx_ticket_assegnatari_ticket ON ticket_assegnatari (ticket_id)",
   ];
   for (const sql of indiciAggiuntivi) {

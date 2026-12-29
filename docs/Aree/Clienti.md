@@ -138,6 +138,11 @@ possono essere collegati a un'anagrafica esistente senza scrivere su Arca:
   del match su `clienti.email` e del dominio univoco: i nuovi ticket da un
   mittente collegato ricevono automaticamente l'anagrafica Arca.
 - La ricerca `/clienti` include anche le email in `clienti_contatti`.
+- Anche i numeri di telefono possono essere collegati localmente a
+  un'anagrafica (`clienti_telefoni`, chiave sulle ultime 9 cifre): il
+  collegamento si fa dal popup di una richiesta di contatto e viene usato per
+  riconoscere le chiamate successive. Dettagli in
+  [[Aree/Richieste di contatto|Richieste di contatto]].
 
 ### Scheda 360
 

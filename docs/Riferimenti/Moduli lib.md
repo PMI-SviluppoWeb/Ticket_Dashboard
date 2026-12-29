@@ -5,8 +5,8 @@ tags:
   - auto
   - riferimento
   - moduli
-aggiornato: 2026-12-28
-commit: 85922a1
+aggiornato: 2026-12-29
+commit: 1442ea2
 ---
 
 
@@ -14,7 +14,7 @@ commit: 85922a1
 > Fonte: codice del repository. Non modificare a mano: viene riscritta da `npm run docs:riferimenti`.
 
 
-Moduli server/client di `lib/` (113). La descrizione e' il primo commento del file, non una sintesi redazionale.
+Moduli server/client di `lib/` (115). La descrizione e' il primo commento del file, non una sintesi redazionale.
 
 | File | Descrizione dal codice |
 | --- | --- |
@@ -51,6 +51,7 @@ Moduli server/client di `lib/` (113). La descrizione e' il primo commento del fi
 | `lib/cifratura.ts` | Crittografia AES-256-GCM per le password delle caselle email.  Le credenziali STANNO nel DB (scelta esplicita: configurazione completa dall'applicazione), ma cifrate con una chiave che vive solo in env (ENCRYPTION_KEY): senza quella chiave i valori sono… |
 | `lib/clienti-commerciale.ts` | — |
 | `lib/clienti-contatti.ts` | Corrispondenze locali contatto email -> anagrafica Arca. Non viene mai scritto nulla sul database Arca: tutto vive in clienti_contatti / tickets. |
+| `lib/clienti-telefoni.ts` | Corrispondenze locali numero di telefono -> anagrafica Arca. Stesso pattern di lib/clienti-contatti.ts per le email: nessuna scrittura su Arca. |
 | `lib/clienti.ts` | Gli id cliente sono eterogenei: le righe seed sono 'CLI-001'...'CLI-005', quelle sincronizzate da Arca sono stringhe numeriche. Vanno sempre trattati come TEXT opaco, mai parsati. |
 | `lib/contatti.ts` | Contatti del cliente dentro un ticket.  Due modi per riempire email/telefono: il campo dedicato oppure il testo libero (contatto, descrizione). L'agente vocale arriva spuro dal centralino e butta tutto in `contatto`, quindi prima dei campi si prova sempre… |
 | `lib/csv.ts` | Serializzazione di una cella CSV. Modulo puro (niente DB, niente "server-only") cosi' e' testabile direttamente. |
@@ -118,6 +119,7 @@ Moduli server/client di `lib/` (113). La descrizione e' il primo commento del fi
 | `lib/sync/sources/sql-server-source.ts` | Costruisce la lista campi da selectare |
 | `lib/sync/sync-clienti.ts` | Fornitori restituiti da Arca ma esclusi dall'import (solo clienti). |
 | `lib/task-local.ts` | =========================================================================== Stato LOCALE della board delle task: sezioni, sottoattivita' e commenti.  Questi dati non hanno ancora una tabella sul database: vivono nello stato del componente e si perdono al… |
+| `lib/telefoni.ts` | Normalizzazione condivisa dei numeri di telefono. Modulo puro: lo usano l'app (mappatura numero -> anagrafica) e i test senza DB. |
 | `lib/tempi.ts` | =========================================================================== Voci di tempo (cronometro).  Regole del modulo:  - UNA sola voce in corso per operatore. Non e' un vincolo del DB (un indice   parziale non e' portabile su tutte le versioni di… |
 | `lib/tempo.ts` | =========================================================================== Fuso orario dell'applicazione (Europe/Rome).  Il server in produzione gira in UTC, mentre gli orari di ufficio, i confini di giornata, le date "naive" del calendario e le stringhe… |
 | `lib/threading.ts` | Threading delle email: agganciare una risposta al ticket giusto.  Ordine di fiducia:   1. header In-Reply-To / References -> un Message-ID che abbiamo inviato      (email_log) o ricevuto (email_inbox). Se l'id diretto non ha un ticket,      si risale la… |

@@ -467,6 +467,18 @@ export interface ContattoCliente {
   data_aggiornamento: string;
 }
 
+// Corrispondenza locale numero di telefono -> anagrafica (clienti.id).
+// Il numero resta solo nel database dell'app, Arca non viene modificato.
+export interface TelefonoCliente {
+  id: string;
+  cliente_id: string;
+  telefono: string;
+  telefono_chiave: string;
+  note: string | null;
+  data_creazione: string;
+  data_aggiornamento: string;
+}
+
 export type OrigineCollegamentoCliente =
   | "cliente_id"
   | "contatto"
@@ -1085,6 +1097,9 @@ export interface RichiestaContatto {
   gestito_da: string | null;
   gestito_da_nome: string | null;
   gestito_il: string | null;
+  cliente_id: string | null;
+  cliente_nome: string | null;
+  cliente_arca_cd_cf: string | null;
   ticket_id: string | null;
   ticket_origine_id: string | null;
   creato_il: string;
