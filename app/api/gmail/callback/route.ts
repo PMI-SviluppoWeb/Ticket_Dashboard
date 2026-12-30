@@ -5,7 +5,7 @@ import {
   profiloGmail,
   scambiaCodice,
 } from "@/lib/gmail-oauth";
-import { collegaGmail } from "@/lib/caselle";
+import { collegaGmail, impostaAccessoCasella } from "@/lib/caselle";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,17 +14,27 @@ export const dynamic = "force-dynamic";
 // /api/hooks/*): la protezione e' il confronto state + PKCE col cookie
 // HttpOnly impostato da /api/gmail/connect, non la sessione — altrimenti una
 // sessione scaduta durante il consenso sprecerebbe il codice di un solo uso.
-const REDIRECT_OK = "/admin/email?gmail=ok";
-const REDIRECT_ERRORE = "/admin/email?gmail=errore";
+const REDIRECT_OK = "/caselle?gmail=ok";
+const REDIRECT_ERRORE = "/caselle?gmail=errore";
 
-function leggiCookieOAuth(request: Request): { state: string; v: string } | null {
+function leggiCookieOAuth(
+  request: Request
+): { state: string; v: string; operatoreId: string | null } | null {
   const raw = request.headers.get("cookie") ?? "";
   const match = raw.match(/(?:^|;\s*)gmail_oauth=([^;]+)/);
   if (!match) return null;
   try {
-    const valore = JSON.parse(decodeURIComponent(match[1])) as { state?: unknown; v?: unknown };
+    const valore = JSON.parse(decodeURIComponent(match[1])) as {
+      state?: unknown;
+      v?: unknown;
+      o?: unknown;
+    };
     if (typeof valore.state !== "string" || typeof valore.v !== "string") return null;
-    return { state: valore.state, v: valore.v };
+    return {
+      state: valore.state,
+      v: valore.v,
+      operatoreId: typeof valore.o === "string" && valore.o ? valore.o : null,
+    };
   } catch {
     return null;
   }
@@ -84,10 +94,14 @@ export async function GET(request: Request) {
     const esito = await collegaGmail({
       indirizzo: profilo.emailAddress,
       refreshToken: token.refresh_token,
+      creataDa: cookie.operatoreId,
     });
     if (!esito.ok) {
       console.error("[gmail] Salvataggio casella fallito:", esito.error);
       return pulisci(`${REDIRECT_ERRORE}&motivo=${encodeURIComponent("salvataggio_fallito")}`);
+    }
+    if (esito.id && cookie.operatoreId) {
+      await impostaAccessoCasella(esito.id, cookie.operatoreId, true);
     }
 
     console.log(`[gmail] Account ${profilo.emailAddress} collegato (casella ${esito.id}).`);

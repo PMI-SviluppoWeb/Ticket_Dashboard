@@ -123,7 +123,10 @@ export const AREE: NavArea[] = [
     icon: MailIcon,
     href: "/inbox",
     gruppo: "lavoro",
-    children: [{ href: "/inbox", label: "Posta in arrivo", exact: true }],
+    children: [
+      { href: "/inbox", label: "Posta", exact: true },
+      { href: "/caselle", label: "Caselle" },
+    ],
     calda: ["/api/inbox?stato=da_verificare&limit=20"],
   },
   {

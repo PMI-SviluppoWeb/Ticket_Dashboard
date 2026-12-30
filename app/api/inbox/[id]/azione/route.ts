@@ -26,7 +26,13 @@ import type { Priorita } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-type Azione = "crea_ticket" | "aggancia" | "ignora" | "recupera";
+type Azione =
+  | "crea_ticket"
+  | "aggancia"
+  | "ignora"
+  | "recupera"
+  | "gestisci"
+  | "ripristina";
 
 // Azioni umane sulla posta in arrivo. Valgono sull'intero thread: creare o
 // agganciare un ticket dalla conversazione porta con se' anche le risposte
@@ -44,7 +50,17 @@ export async function POST(
   };
 
   const azione = body.azione;
-  if (!azione || !["crea_ticket", "aggancia", "ignora", "recupera"].includes(azione)) {
+  if (
+    !azione ||
+    ![
+      "crea_ticket",
+      "aggancia",
+      "ignora",
+      "recupera",
+      "gestisci",
+      "ripristina",
+    ].includes(azione)
+  ) {
     return NextResponse.json({ error: "Azione non valida." }, { status: 400 });
   }
 
@@ -57,6 +73,39 @@ export async function POST(
   }
 
   const correttoDa = auth.operatore.id;
+
+  // Archiviazione reversibile della singola email nel client Posta: non
+  // modifica lo stato del triage, semplicemente la toglie da "In arrivo" e
+  // la sposta in "Gestite" (ripristinabile).
+  if (azione === "gestisci" || azione === "ripristina") {
+    try {
+      const adesso = azione === "gestisci" ? new Date().toISOString() : null;
+      await db
+        .prepare(
+          `UPDATE email_inbox
+           SET gestita_il = @gestita_il,
+               gestito_da = @gestito_da
+           WHERE id = @id`
+        )
+        .run({
+          id: riga.id,
+          gestita_il: adesso,
+          gestito_da: azione === "gestisci" ? correttoDa : null,
+        });
+      await registra({
+        operatoreId: correttoDa,
+        azione: azione === "gestisci" ? "triage.gestisci" : "triage.ripristina",
+        entita: "email_inbox",
+        entitaId: params.id,
+        dettagli: { casella_id: riga.casella_id },
+      });
+      return NextResponse.json({ ok: true, gestita_il: adesso });
+    } catch (err) {
+      console.error("POST /api/inbox/[id]/azione", azione, err);
+      return NextResponse.json({ error: "Errore interno del server." }, { status: 500 });
+    }
+  }
+
   const thread = await leggiThreadInbox(riga);
   const radice = riga.thread_root_id || riga.message_id;
   const messaggiDaProcessare = thread.filter(

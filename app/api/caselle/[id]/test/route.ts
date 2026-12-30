@@ -1,7 +1,12 @@
 import { NextResponse } from "next/server";
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
-import { getCasella, credenzialiCasella, credenzialiGmail } from "@/lib/caselle";
+import {
+  getCasella,
+  credenzialiCasella,
+  credenzialiGmail,
+  puoGestireCasella,
+} from "@/lib/caselle";
 import { ErroreGmail, ottieniAccessToken, profiloGmail } from "@/lib/gmail-oauth";
 import { richiediOperatore } from "@/lib/auth";
 
@@ -15,11 +20,6 @@ export const dynamic = "force-dynamic";
 //
 // Accetta un body opzionale con `password` per provare una password NUOVA
 // non ancora salvata (la form la invia solo quando e' stata modificata).
-
-async function richiediAdmin(request: Request): Promise<NextResponse | null> {
-  const esito = await richiediOperatore(request, { ruolo: "admin" });
-  return esito.ok ? null : esito.risposta;
-}
 
 // Test per una casella Gmail: refresh grant + getProfile. Se Google accetta
 // il refresh token, il collegamento funziona.
@@ -56,13 +56,19 @@ export async function POST(
   request: Request,
   { params }: { params: { id: string } }
 ) {
-  const negato = await richiediAdmin(request);
-  if (negato) return negato;
+  const auth = await richiediOperatore(request);
+  if (!auth.ok) return auth.risposta;
 
   try {
     const casella = await getCasella(params.id);
     if (!casella) {
       return NextResponse.json({ error: "Casella non trovata." }, { status: 404 });
+    }
+    if (!(await puoGestireCasella(auth.operatore, casella))) {
+      return NextResponse.json(
+        { error: "Puoi testare solo le caselle che hai creato (o essere admin)." },
+        { status: 403 }
+      );
     }
 
     // Casella collegata via OAuth: nessun IMAP/SMTP da provare.

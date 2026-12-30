@@ -39,6 +39,7 @@ interface CasellaRow {
   triage_priorita: string | null;
   triage_operatore: string | null;
   triage_osservazione: number;
+  creata_da: string | null;
   data_creazione: string;
   data_aggiornamento: string;
 }
@@ -47,7 +48,7 @@ const SELECT_CASELLE = `SELECT id, etichetta, indirizzo, tipo, imap_host, imap_p
   smtp_host, smtp_port, smtp_secure, utente, password_cifrata, oauth_refresh_token_cifrata,
   gmail_da_epoch, abilitata, predefinita, tls_non_verificato,
   triage_attivo, triage_soglia, triage_priorita, triage_operatore, triage_osservazione,
-  data_creazione, data_aggiornamento FROM caselle_email`;
+  creata_da, data_creazione, data_aggiornamento FROM caselle_email`;
 
 function aTipo(r: CasellaRow): CasellaEmail {
   return {
@@ -74,6 +75,7 @@ function aTipo(r: CasellaRow): CasellaEmail {
     triage_operatore: r.triage_operatore ?? null,
     triage_osservazione: Number(r.triage_osservazione ?? 0) === 1,
     ha_password: Boolean(r.password_cifrata),
+    creata_da: r.creata_da ?? null,
     data_creazione: r.data_creazione,
     data_aggiornamento: r.data_aggiornamento,
   };
@@ -186,6 +188,7 @@ export async function collegaGmail(input: {
   indirizzo: string;
   etichetta?: string;
   refreshToken: string;
+  creataDa?: string | null;
 }): Promise<{ ok: boolean; error?: string; id?: string }> {
   if (!encryptionKeyConfigurata()) {
     return { ok: false, error: "ENCRYPTION_KEY non configurata." };
@@ -218,10 +221,18 @@ export async function collegaGmail(input: {
              password_cifrata = '',
              utente = @utente,
              abilitata = 1,
+             creata_da = COALESCE(creata_da, @creataDa),
              data_aggiornamento = @now
          WHERE id = @id`
       )
-      .run({ token: tokenCifrato, epoch: daEpoch, utente: indirizzo, now, id: esistente.id });
+      .run({
+        token: tokenCifrato,
+        epoch: daEpoch,
+        utente: indirizzo,
+        now,
+        id: esistente.id,
+        creataDa: input.creataDa ?? null,
+      });
     return { ok: true, id: esistente.id };
   }
 
@@ -231,11 +242,11 @@ export async function collegaGmail(input: {
       `INSERT INTO caselle_email (id, etichetta, indirizzo, tipo, imap_host, imap_port, imap_secure,
         smtp_host, smtp_port, smtp_secure, utente, password_cifrata,
         oauth_refresh_token_cifrata, gmail_da_epoch, abilitata, predefinita,
-        data_creazione, data_aggiornamento)
+        creata_da, data_creazione, data_aggiornamento)
        VALUES (@id, @etichetta, @indirizzo, 'gmail', 'imap.gmail.com', 993, 1,
         'smtp.gmail.com', 587, 0, @utente, '',
         @token, @epoch, 1, 0,
-        @now, @now)`
+        @creataDa, @now, @now)`
     )
     .run({
       id,
@@ -245,6 +256,7 @@ export async function collegaGmail(input: {
       token: tokenCifrato,
       epoch: daEpoch,
       now,
+      creataDa: input.creataDa ?? null,
     });
   return { ok: true, id };
 }
@@ -347,14 +359,17 @@ async function impostaDefault(idDaSalvare: string | null): Promise<void> {
   }
 }
 
-export async function creaCasella(input: CasellaEmailInput): Promise<EsitoSalvataggio> {
+export async function creaCasella(
+  input: CasellaEmailInput,
+  creataDa?: string | null
+): Promise<EsitoSalvataggio> {
   const errore = validaInput(input, true);
   if (errore) return { ok: false, error: errore };
 
   const esistente = await db
     .prepare("SELECT id FROM caselle_email WHERE indirizzo = ?")
     .get(input.indirizzo.trim().toLowerCase());
-  if (esistente) return { ok: false, error: "Esiste già una casella con questo indirizzo." };
+  if (esistente) return { ok: false, error: "Esiste gi� una casella con questo indirizzo." };
 
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
@@ -366,13 +381,14 @@ export async function creaCasella(input: CasellaEmailInput): Promise<EsitoSalvat
       `INSERT INTO caselle_email (id, etichetta, indirizzo, imap_host, imap_port, imap_secure,
         smtp_host, smtp_port, smtp_secure, utente, password_cifrata, abilitata, predefinita,
         tls_non_verificato, triage_attivo, triage_soglia, triage_priorita, triage_operatore, triage_osservazione,
-        data_creazione, data_aggiornamento)
+        creata_da, data_creazione, data_aggiornamento)
        VALUES (@id, @etichetta, @indirizzo, @imap_host, @imap_port, @imap_secure,
         @smtp_host, @smtp_port, @smtp_secure, @utente, @password_cifrata, @abilitata, @predefinita,
         @tls_non_verificato, @triage_attivo, @triage_soglia, @triage_priorita, @triage_operatore, @triage_osservazione,
-        @data_creazione, @data_aggiornamento)`
+        @creata_da, @data_creazione, @data_aggiornamento)`
     )
     .run({
+      creata_da: creataDa ?? null,
       id,
       etichetta: input.etichetta.trim(),
       indirizzo: input.indirizzo.trim().toLowerCase(),
@@ -542,6 +558,17 @@ export async function caselleVisibili(operatore: {
     indirizzo: String(r.indirizzo),
     abilitata: Number(r.abilitata) === 1,
   }));
+}
+
+// Modifica/eliminazione della casella: admin sempre; un operatore solo se
+// l'ha creata lui (le caselle storiche o assegnate dall'admin restano in
+// carico all'admin).
+export async function puoGestireCasella(
+  operatore: { id: string; ruolo: string },
+  casella: { creata_da?: string | null }
+): Promise<boolean> {
+  if (operatore.ruolo === "admin") return true;
+  return Boolean(casella.creata_da && casella.creata_da === operatore.id);
 }
 
 // Un admin vede tutto; un operatore solo le caselle assegnate. Una email

@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 // Controllo manuale della posta: utile subito dopo aver collegato una casella,
-// senza aspettare il ciclo del worker. Admin-only.
+// senza aspettare il ciclo del worker. Disponibile a qualsiasi operatore.
 export async function POST(request: Request) {
-  const auth = await richiediOperatore(request, { ruolo: "admin" });
+  const auth = await richiediOperatore(request);
   if (!auth.ok) return auth.risposta;
 
   const [imap, gmail] = await Promise.allSettled([pollImap(), pollGmail()]);

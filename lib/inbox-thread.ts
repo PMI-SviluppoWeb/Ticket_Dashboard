@@ -1,6 +1,6 @@
 import "server-only";
 import { db } from "./db";
-import { analizzaCorpoEmail } from "./email-body";
+import { htmlToPlainText } from "./email-body";
 import { allegatiInboxPerMessaggi, type AllegatoInbox } from "./allegati-inbox";
 import { suggerisciTicketPerInbox, type TicketSuggeritoInbox } from "./threading";
 
@@ -26,13 +26,15 @@ export interface RigaThreadInbox {
   riferimenti: string | null;
   correzione_umana: string | null;
   corretto_da: string | null;
+  gestita_il?: string | null;
+  gestito_da?: string | null;
   data_creazione: string;
 }
 
 const CAMPI_THREAD = `id, message_id, from_email, from_nome, subject, body_preview,
   body_text, body_html, ticket_id, ticket_suggerito_id, thread_root_id, casella_id,
   stato, stato_triage, esito_ai, confidenza, motivo, in_reply_to, riferimenti,
-  correzione_umana, corretto_da, data_creazione`;
+  correzione_umana, corretto_da, gestita_il, gestito_da, data_creazione`;
 
 export async function leggiRigaInbox(id: string): Promise<RigaThreadInbox | null> {
   const row = await db
@@ -70,6 +72,7 @@ export interface DettaglioThreadMessaggio {
   data_creazione: string;
   allegati: AllegatoInbox[];
   e_risposta: boolean;
+  inviata?: boolean;
 }
 
 export async function dettaglioThreadInbox(righe: RigaThreadInbox[]): Promise<{
@@ -78,15 +81,20 @@ export async function dettaglioThreadInbox(righe: RigaThreadInbox[]): Promise<{
 }> {
   const allegati = await allegatiInboxPerMessaggi(righe.map((r) => r.message_id));
   const messaggi: DettaglioThreadMessaggio[] = righe.map((r) => {
-    const raw = String(r.body_text ?? r.body_preview ?? r.subject ?? "(nessun contenuto)");
-    const pulito = analizzaCorpoEmail(raw).testo || raw;
+    // Nel client Posta si mostra il corpo COMPLETO: nessun taglio delle
+    // citazioni/inoltri (la pulizia resta solo per la creazione ticket).
+    const raw = String(
+      r.body_text ??
+        (r.body_html ? htmlToPlainText(r.body_html) : r.body_preview ?? r.subject) ??
+        "(nessun contenuto)"
+    );
     return {
       id: r.id,
       message_id: r.message_id,
       from_email: r.from_email,
       from_nome: r.from_nome,
       subject: r.subject,
-      body_text: pulito,
+      body_text: raw,
       body_preview: r.body_preview,
       data_creazione: r.data_creazione,
       allegati: allegati.get(r.message_id) ?? [],

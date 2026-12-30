@@ -1357,6 +1357,7 @@ export interface CasellaEmail {
   triage_operatore: string | null;
   triage_osservazione: boolean;
   ha_password: boolean;
+  creata_da?: string | null;
   data_creazione: string;
   data_aggiornamento: string;
 }

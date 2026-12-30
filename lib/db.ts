@@ -185,6 +185,33 @@ CREATE TABLE IF NOT EXISTS email_log (
 CREATE INDEX IF NOT EXISTS idx_email_log_ticket ON email_log (ticket_id);
 CREATE INDEX IF NOT EXISTS idx_email_log_tipo   ON email_log (tipo);
 
+-- Email inviate dal client Posta (non necessariamente legate a un ticket).
+-- Una riga per messaggio inviato: alimenta la cartella Inviati e il thread
+-- nella vista a destra. I riferimenti RFC permettono di ricostruire le
+-- conversazioni anche per le risposte ricevute successivamente.
+CREATE TABLE IF NOT EXISTS email_uscita (
+  id             TEXT PRIMARY KEY,
+  casella_id     TEXT,
+  operatore_id   TEXT,
+  destinatario   TEXT NOT NULL,
+  oggetto        TEXT NOT NULL,
+  corpo_testo    TEXT,
+  corpo_html     TEXT,
+  thread_root_id TEXT,
+  in_reply_to    TEXT,
+  riferimenti    TEXT,
+  message_id     TEXT,
+  ticket_id      TEXT,
+  stato          TEXT NOT NULL DEFAULT 'inviata' CHECK (stato IN ('inviata','errore')),
+  errore         TEXT,
+  data_creazione TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_uscita_casella
+  ON email_uscita (casella_id, data_creazione DESC);
+CREATE INDEX IF NOT EXISTS idx_email_uscita_thread
+  ON email_uscita (thread_root_id);
+
 CREATE TABLE IF NOT EXISTS clienti (
   id               TEXT PRIMARY KEY,
   ragione_sociale  TEXT NOT NULL,
@@ -1145,6 +1172,13 @@ async function initSchema(): Promise<void> {
     // Anagrafica collegata alla richiesta di contatto (colonna aggiunta dopo
     // la creazione iniziale della tabella).
     "ALTER TABLE richieste_contatto ADD COLUMN cliente_id TEXT",
+    // Client Posta: archivio reversibile di una email (sparisce da In arrivo
+    // e finisce in Gestite senza toccare lo stato del triage).
+    "ALTER TABLE email_inbox ADD COLUMN gestita_il TEXT",
+    "ALTER TABLE email_inbox ADD COLUMN gestito_da TEXT",
+    // Chi ha creato la casella: un operatore puo' modificarla/eliminarla
+    // solo se e' sua; le caselle storiche (NULL) restano in carico all'admin.
+    "ALTER TABLE caselle_email ADD COLUMN creata_da TEXT",
   ];
   for (const sql of colonneAggiuntive) {
     try {
@@ -1171,6 +1205,8 @@ async function initSchema(): Promise<void> {
     "CREATE INDEX IF NOT EXISTS idx_email_inbox_thread ON email_inbox (thread_root_id)",
     // Threading delle risposte: lookup per In-Reply-To e per Message-ID inviato.
     "CREATE INDEX IF NOT EXISTS idx_email_inbox_in_reply_to ON email_inbox (in_reply_to)",
+    "CREATE INDEX IF NOT EXISTS idx_email_inbox_gestita ON email_inbox (gestita_il, data_creazione DESC)",
+    "CREATE INDEX IF NOT EXISTS idx_email_inbox_casella_data ON email_inbox (casella_id, data_creazione DESC)",
     "CREATE INDEX IF NOT EXISTS idx_email_log_message_id ON email_log (message_id)",
     // Task personali/team: filtro per assegnatario e stato, ordine per data.
     "CREATE INDEX IF NOT EXISTS idx_attivita_assegnatario ON attivita (assegnatario, stato, data_scadenza)",

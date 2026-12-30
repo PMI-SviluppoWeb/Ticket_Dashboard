@@ -141,11 +141,13 @@ function CaselleEmailPageContent() {
 
   const { operatore: sessione, caricamento: caricamentoSessione } = useOperatore();
   const isAdmin = sessione?.ruolo === "admin";
+  const puoGestire = (c: CasellaEmail) =>
+    isAdmin || Boolean(sessione?.id && c.creata_da === sessione.id);
 
   const fetchCaselle = useCallback(async () => {
     const seq = ++seqRef.current;
     try {
-      const res = await fetch("/api/caselle");
+      const res = await fetch("/api/caselle", { cache: "no-store" });
       if (!res.ok) throw new Error("Errore nel caricamento");
       const data = await res.json();
       if (seq === seqRef.current) {
@@ -160,8 +162,8 @@ function CaselleEmailPageContent() {
   }, []);
 
   useEffect(() => {
-    if (isAdmin) fetchCaselle();
-  }, [isAdmin, fetchCaselle]);
+    if (sessione) void fetchCaselle();
+  }, [sessione, fetchCaselle]);
 
   const caricaInterni = useCallback(async () => {
     try {
@@ -660,28 +662,12 @@ function CaselleEmailPageContent() {
     );
   }
 
-  if (!isAdmin) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-card border border-crema-contorno bg-white p-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-stato-attesa-bordo bg-stato-attesa-bg">
-            <LockClosedIcon className="h-6 w-6 text-stato-attesa-testo" />
-          </div>
-          <h2 className="text-lg font-semibold text-inchiostro">Area riservata agli amministratori</h2>
-          <p className="mt-2 text-sm text-caldo-testo">
-            La gestione delle caselle email è accessibile solo con un account amministratore.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="flex-1 overflow-y-auto px-6 py-5">
       <div className="mx-auto max-w-5xl">
         <PageHeader
           titolo="Caselle Email"
-          sottotitolo="Collega una o più caselle: ogni messaggio ricevuto diventa un ticket, con risposte dallo stesso account."
+          sottotitolo="Collega e gestisci le caselle email dell'applicazione: puoi aggiungere una nuova casella e usarla subito nella Posta."
           azioni={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -724,7 +710,7 @@ function CaselleEmailPageContent() {
           }
         />
 
-        <AreaTabs areaId="admin" />
+        <AreaTabs areaId="email" />
 
         {error && (
           <div className="mb-4 flex items-center gap-2 rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg p-3 text-sm text-stato-urgenza-testo">
@@ -774,6 +760,7 @@ function CaselleEmailPageContent() {
           </div>
         )}
 
+        {isAdmin && (
         <section className="mb-4 rounded-card border border-crema-contorno bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-caldo-testo">
             Mittenti interni
@@ -826,7 +813,9 @@ function CaselleEmailPageContent() {
             indirizzi o un dominio (es. @pmisoftware.it).
           </p>
         </section>
+        )}
 
+        {isAdmin && (
         <section className="mb-4 rounded-card border border-crema-contorno bg-white p-4">
           <p className="text-xs font-semibold uppercase tracking-wide text-caldo-testo">
             Mittenti da ignorare
@@ -867,6 +856,7 @@ function CaselleEmailPageContent() {
             con la chiocciola davanti (es. @server.local).
           </p>
         </section>
+        )}
 
         {showForm && (
           <div className="mb-6 overflow-hidden rounded-card border border-crema-contorno bg-white">
@@ -1117,15 +1107,17 @@ function CaselleEmailPageContent() {
                       />
                       Abilitata (il worker la polla)
                     </label>
-                    <label className="flex items-center gap-2 text-sm text-caldo-testo">
-                      <input
-                        type="checkbox"
-                        checked={form.predefinita}
-                        onChange={(e) => setForm({ ...form, predefinita: e.target.checked })}
-                        className="h-4 w-4 cursor-pointer accent-inchiostro"
-                      />
-                      Predefinita (mittente per ticket manuali e notifiche)
-                    </label>
+                    {isAdmin && (
+                      <label className="flex items-center gap-2 text-sm text-caldo-testo">
+                        <input
+                          type="checkbox"
+                          checked={form.predefinita}
+                          onChange={(e) => setForm({ ...form, predefinita: e.target.checked })}
+                          className="h-4 w-4 cursor-pointer accent-inchiostro"
+                        />
+                        Predefinita (mittente per ticket manuali e notifiche)
+                      </label>
+                    )}
                   </div>
                 )}
 
@@ -1308,35 +1300,41 @@ function CaselleEmailPageContent() {
                       </td>
                       <td className="px-5 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button
-                            onClick={() => setAccessiCasella(c)}
-                            className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-info-bordo hover:bg-stato-info-bg hover:text-stato-info-testo"
-                            title="Accessi operatori"
-                            aria-label={`Gestisci gli accessi di ${c.indirizzo}`}
-                          >
-                            <UserPlusIcon className="h-4 w-4" />
-                          </button>
-                          <button
-                            onClick={() => handleTest(c.id)}
-                            disabled={testingId !== null}
-                            className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-ok-bordo hover:bg-stato-ok-bg hover:text-stato-ok-testo disabled:cursor-not-allowed disabled:opacity-50"
-                            title="Verifica connessione"
-                            aria-label={`Verifica la connessione di ${c.indirizzo}`}
-                          >
-                            {testingId === c.id ? (
-                              <LoaderIcon className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <RefreshIcon className="h-4 w-4" />
-                            )}
-                          </button>
-                          <button
-                            onClick={() => handleToggleAbilitata(c)}
-                            className="cursor-pointer rounded-control border border-crema-contorno px-2 py-1.5 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:border-stato-info-bordo hover:bg-stato-info-bg hover:text-stato-info-testo"
-                            title={c.abilitata ? "Disabilita" : "Abilita"}
-                          >
-                            {c.abilitata ? "Disabilita" : "Abilita"}
-                          </button>
-                          {!c.predefinita && (
+                          {isAdmin && (
+                            <button
+                              onClick={() => setAccessiCasella(c)}
+                              className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-info-bordo hover:bg-stato-info-bg hover:text-stato-info-testo"
+                              title="Accessi operatori"
+                              aria-label={`Gestisci gli accessi di ${c.indirizzo}`}
+                            >
+                              <UserPlusIcon className="h-4 w-4" />
+                            </button>
+                          )}
+                          {puoGestire(c) && (
+                            <>
+                              <button
+                                onClick={() => handleTest(c.id)}
+                                disabled={testingId !== null}
+                                className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-ok-bordo hover:bg-stato-ok-bg hover:text-stato-ok-testo disabled:cursor-not-allowed disabled:opacity-50"
+                                title="Verifica connessione"
+                                aria-label={`Verifica la connessione di ${c.indirizzo}`}
+                              >
+                                {testingId === c.id ? (
+                                  <LoaderIcon className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <RefreshIcon className="h-4 w-4" />
+                                )}
+                              </button>
+                              <button
+                                onClick={() => handleToggleAbilitata(c)}
+                                className="cursor-pointer rounded-control border border-crema-contorno px-2 py-1.5 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:border-stato-info-bordo hover:bg-stato-info-bg hover:text-stato-info-testo"
+                                title={c.abilitata ? "Disabilita" : "Abilita"}
+                              >
+                                {c.abilitata ? "Disabilita" : "Abilita"}
+                              </button>
+                            </>
+                          )}
+                          {isAdmin && !c.predefinita && (
                             <button
                               onClick={() => handleSetDefault(c)}
                               className="cursor-pointer rounded-control border border-crema-contorno px-2 py-1.5 text-xs font-medium text-caldo-testo transition-colors duration-200 hover:border-stato-ok-bordo hover:bg-stato-ok-bg hover:text-stato-ok-testo"
@@ -1345,7 +1343,7 @@ function CaselleEmailPageContent() {
                               Default
                             </button>
                           )}
-                          {c.tipo !== "gmail" && (
+                          {puoGestire(c) && c.tipo !== "gmail" && (
                             <button
                               onClick={() => handleEdit(c)}
                               className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-info-bordo hover:bg-stato-info-bg hover:text-stato-info-testo"
@@ -1355,23 +1353,25 @@ function CaselleEmailPageContent() {
                               <EditIcon className="h-4 w-4" />
                             </button>
                           )}
-                          {confirmDelete === c.id ? (
-                            <button
-                              onClick={() => handleDelete(c.id)}
-                              className="cursor-pointer rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg px-2 py-1.5 text-xs font-semibold text-stato-urgenza-testo"
-                              title="Conferma eliminazione"
-                            >
-                              Conferma
-                            </button>
-                          ) : (
-                            <button
-                              onClick={() => setConfirmDelete(c.id)}
-                              className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-urgenza-bordo hover:bg-stato-urgenza-bg hover:text-stato-urgenza-testo"
-                              title="Elimina"
-                              aria-label={`Elimina ${c.indirizzo}`}
-                            >
-                              <TrashIcon className="h-4 w-4" />
-                            </button>
+                          {puoGestire(c) && (
+                            confirmDelete === c.id ? (
+                              <button
+                                onClick={() => handleDelete(c.id)}
+                                className="cursor-pointer rounded-control border border-stato-urgenza-bordo bg-stato-urgenza-bg px-2 py-1.5 text-xs font-semibold text-stato-urgenza-testo"
+                                title="Conferma eliminazione"
+                              >
+                                Conferma
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => setConfirmDelete(c.id)}
+                                className="cursor-pointer rounded-control border border-crema-contorno p-1.5 text-caldo-testo transition-colors duration-200 hover:border-stato-urgenza-bordo hover:bg-stato-urgenza-bg hover:text-stato-urgenza-testo"
+                                title="Elimina"
+                                aria-label={`Elimina ${c.indirizzo}`}
+                              >
+                                <TrashIcon className="h-4 w-4" />
+                              </button>
+                            )
                           )}
                         </div>
                       </td>
@@ -1383,7 +1383,7 @@ function CaselleEmailPageContent() {
           )}
         </div>
 
-        {accessiCasella && (
+        {isAdmin && accessiCasella && (
           <div className="mt-6">
             <AccessiCasellaPanel
               casella={accessiCasella}
@@ -1392,6 +1392,7 @@ function CaselleEmailPageContent() {
           </div>
         )}
 
+        {isAdmin && (
         <section className="mt-6 overflow-hidden rounded-card border border-crema-contorno bg-white">
           <SectionBar titolo="Polling del worker" icona={RefreshIcon} />
           <div className="p-4">
@@ -1444,6 +1445,7 @@ function CaselleEmailPageContent() {
             </div>
           </div>
         </section>
+        )}
 
         <p className="mt-4 text-xs text-caldo-testo">
           Le password sono cifrate nel database con{" "}

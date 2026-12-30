@@ -6,7 +6,7 @@ aliases:
   - Posta in arrivo
 tags:
   - area/email
-verificato_al_commit: 98bca87
+verificato_al_commit: 8f45d96
 created: 2026-11-25
 ---
 
@@ -19,15 +19,40 @@ Ricezione multi-casella (IMAP e Gmail OAuth), triage automatico, coda umana
 
 | Cosa | Dove |
 | --- | --- |
-| Posta in arrivo | `app/inbox/page.tsx` |
-| Dettaglio email | `components/InboxDettaglio.tsx` |
-| Configurazione caselle | `app/admin/email/page.tsx` |
+| Posta (client email) | `app/inbox/page.tsx` |
+| Lista e dettaglio Posta | `components/email/EmailDettaglio.tsx` |
+| Composer nuovo/risposta | `components/email/ComposerEmailModal.tsx` |
+| Dettaglio email modale (dashboard/notifiche) | `components/InboxDettaglio.tsx` |
+| Configurazione caselle | `app/admin/email/page.tsx` + alias `/caselle` |
 | Accessi per operatore | `components/caselle/AccessiCasellaPanel.tsx` |
 
-Tab inbox: **Da verificare / Ticket / Ignorate / Errori**. Un operatore vede solo
-le email delle caselle che gli sono assegnate; l'admin vede tutto. La pagina
-legge `?stato=da_verificare|processata|ignorata` e apre direttamente la tab
-(usato dai bottoni email della dashboard).
+### Client Posta
+
+La pagina `/inbox` è un client email a due colonne:
+
+- **Sinistra**: selettore casella (Tutte / singola, ricordato in
+  `localStorage`), cartelle **In arrivo / Da verificare / Ticket / Gestite /
+  Ignorate / Inviati / Errori** con contatori, ricerca, lista con **una riga per
+  email** (mittente/destinatario, oggetto, anteprima, data, badge stato,
+  casella, allegati, numero ticket), checkbox per selezione multipla e **Nuova
+  email**. In **In arrivo** compaiono tutte le email non ignorate e non gestite
+  (incluse quelle già diventate ticket, con badge **Ticket**).
+- **Destra**: dettaglio con corpo **completo** (nessun taglio di citazioni:
+  `analizzaCorpoEmail` non viene più applicato qui), eventuale vista HTML in
+  iframe sandboxato, allegati, conversazione con anche le risposte inviate,
+  dettagli triage, azioni **Crea ticket / Aggancia / Ignora / Recupera / Segna
+  gestita / Ripristina / Rispondi**.
+- **Segna gestita** (lista, bulk o dettaglio) imposta `email_inbox.gestita_il` e
+  `gestito_da`: l'email sparisce da In arrivo e finisce in **Gestite**;
+  **Ripristina** la riporta in In arrivo. Non cambia lo stato del triage.
+- **Rispondi / Nuova email** aprono `ComposerEmailModal` (casella mittente,
+  destinatario, oggetto, testo, allegati via upload temporaneo). L'invio passa
+  da `POST /api/email/invia`, salva in `email_uscita` (cartella **Inviati**),
+  usa lo stesso threading (`In-Reply-To`/`References`) e, se l'email origina da
+  un ticket, registra anche in `email_log`. Rispondendo si può segnare
+  automaticamente l'originale come gestita.
+- Link legacy `?stato=da_verificare|processata|ignorata` continuano a funzionare
+  e aprono la cartella corrispondente.
 
 Le notifiche **Email da verificare** del centro notifiche sono collegate alla
 riga `email_inbox` (`notifications.email_inbox_id`) e aprono lo stesso
@@ -39,9 +64,10 @@ dettagli in [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 | Route | Metodi |
 | --- | --- |
 | `/api/hooks/email` | POST (webhook worker) |
-| `/api/inbox` | GET lista |
-| `/api/inbox/[id]` | GET dettaglio |
-| `/api/inbox/[id]/azione` | POST `crea_ticket`, `aggancia`, `ignora`, `recupera` (sull'intero thread) |
+| `/api/inbox` | GET lista: legacy `?stato=` oppure client `?cartella=arrivo|da_verificare|ticket|gestite|ignorate|errori|inviati` + `casella_id`, `q`, `pagina`, `limit` |
+| `/api/inbox/[id]` | GET dettaglio con corpo completo, thread e risposte inviate (accetta anche id di `email_uscita`) |
+| `/api/inbox/[id]/azione` | POST `crea_ticket`, `aggancia`, `ignora`, `recupera` (thread), `gestisci`, `ripristina` (singola email) |
+| `/api/email/invia` | POST invio nuovo messaggio o risposta dal client Posta |
 | `/api/inbox/allegati/[id]` | GET download allegato di un'email in coda |
 | `/api/caselle` + `[id]` | CRUD caselle (admin) |
 | `/api/caselle/[id]/test`, `/poll`, `/accessi` | admin |
@@ -68,7 +94,7 @@ dettagli in [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
 - `lib/email-interni*.ts` — mittenti interni.
 - Tabelle: `email_inbox`, `caselle_email`, `caselle_operatori`, `tickets`,
   `messages`, `allegati_messaggi`, `allegati_inbox`, `email_log`,
-  `impostazioni`.
+  `email_uscita` (email inviate dal client Posta), `impostazioni`.
 
 ## Da quale indirizzo partono le email al cliente
 
@@ -201,7 +227,16 @@ sempre un refresh token.
 - Inbox: operatore solo per le caselle assegnate; admin tutto. Le email storiche
   senza `casella_id` sono visibili solo all'admin. Il dettaglio non accessibile
   risponde `404`.
-- CRUD caselle, test, poll, accessi, mittenti interni: **solo admin**.
+- **Impostazioni caselle** (`/caselle`, alias `/admin/email`): accessibili a
+  tutti gli operatori. Qualsiasi operatore può creare una casella (IMAP o Gmail
+  OAuth), testarla, usarla e viene assegnato automaticamente ad essa. Modifica,
+  abilitazione ed eliminazione restano al creatore (`caselle_email.creata_da`) o
+  all'admin; le caselle storiche senza `creata_da` sono gestibili solo
+  dall'admin.
+- Accessi per altri operatori (`/accessi`), mittenti interni/ignorati e
+  intervalli polling restano **solo admin**.
+- `/api/caselle/scopri`, `/api/caselle/[id]/test`, `/api/caselle/poll` sono
+  disponibili agli operatori (test solo per le caselle proprie o admin).
 - `/api/caselle/visibili`: tutti, senza host/credenziali.
 
 ## Mittenti da ignorare

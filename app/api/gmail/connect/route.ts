@@ -15,19 +15,13 @@ export const dynamic = "force-dynamic";
 // collegamento a meta'.
 const COOKIE_TTL_SEC = 600;
 
-// Stesso criterio di /api/caselle: solo amministratori.
-async function richiediAdmin(request: Request): Promise<NextResponse | null> {
-  const esito = await richiediOperatore(request, { ruolo: "admin" });
-  return esito.ok ? null : esito.risposta;
-}
-
 // GET /api/gmail/connect → genera state + code_verifier, li memorizza in un
 // cookie HttpOnly e reindirizza l'utente alla schermata ufficiale di consenso
 // di Google. Da li' in poi l'utente non tocca piu' nulla: nessuna porta,
 // nessun server, nessuna password (zero-configuration).
 export async function GET(request: Request) {
-  const negato = await richiediAdmin(request);
-  if (negato) return negato;
+  const auth = await richiediOperatore(request);
+  if (!auth.ok) return auth.risposta;
 
   if (!credenzialiGmailPresenti()) {
     return NextResponse.json(
@@ -42,7 +36,10 @@ export async function GET(request: Request) {
     const url = await costruisciUrlConnect(state, verifier);
 
     const response = NextResponse.redirect(url, 302);
-    response.cookies.set("gmail_oauth", JSON.stringify({ state, v: verifier }), {
+    response.cookies.set(
+      "gmail_oauth",
+      JSON.stringify({ state, v: verifier, o: auth.operatore.id }),
+      {
       httpOnly: true,
       sameSite: "lax",
       // Secure solo in produzione: in dev su http://localhost il flag
@@ -50,10 +47,11 @@ export async function GET(request: Request) {
       secure: process.env.NODE_ENV === "production",
       path: "/api/gmail",
       maxAge: COOKIE_TTL_SEC,
-    });
+    }
+    );
     return response;
   } catch (err) {
     console.error("GET /api/gmail/connect", err);
-    return NextResponse.redirect("/admin/email?gmail=errore", 302);
+    return NextResponse.redirect("/caselle?gmail=errore", 302);
   }
 }
