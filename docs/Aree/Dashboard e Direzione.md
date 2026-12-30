@@ -6,7 +6,7 @@ aliases:
   - Cruscotto
 tags:
   - area/dashboard
-verificato_al_commit: bc13d17
+verificato_al_commit: 8f45d96
 created: 2026-11-25
 ---
 
@@ -42,10 +42,19 @@ Tre viste diverse, spesso confuse tra loro:
     contatto** (`RichiesteContattoCard`, visibile quando ce ne sono da gestire),
     **Email da verificare** (`EmailDaVerificareCard`) ed **Eventi della
     settimana** (`EventiSettimanaCard`).
-- **Ticket in arrivo** ha il toggle **In arrivo / Del team** (`__UNASSIGNED__` /
-  `__ASSEGNATI__`) e sulle righe aperte l'azione **Assegna**: apre
+- **Ticket in arrivo** ha il toggle **Da prendere / Assegnati ad altri**
+  (`__UNASSIGNED__` / `__ASSEGNATI_ALTRI__:<nome>`): la seconda vista mostra
+  solo i ticket presi in carico da altri operatori, esclusi i miei (che restano
+  in **I miei ticket**). Il titolo del pannello cambia di conseguenza. Su tutte
+  le righe `mini` sono visibili stato e chip assegnatario (**Non assegnato**,
+  **Tu**, **Tu +N** o nome degli altri); gli stessi nomi sono nel tooltip. Sui
+  ticket `IN_CORSO` assegnati ad altri c'è l'azione **Collabora**: aggiunge
+  l'operatore corrente come co-assegnatario senza togliere gli altri
+  (`PATCH /api/tickets/[id]` con `stato: "IN_CORSO"`), poi il ticket passa in
+  **I miei ticket**. Le righe non ancora assegnate hanno anche **Assegna**: apre
   `AssegnaTicketModal` e assegna direttamente il ticket a uno o più operatori
-  senza doverlo prendere prima in carico (portandolo in `IN_CORSO`).
+  senza doverlo prendere prima in carico (portandolo in `IN_CORSO`). Sui ticket
+  già assegnati ad altri l'azione dalla dashboard è solo **Collabora**.
   **I miei ticket** ha il filtro locale **Aperti / Chiusi /
   Tutti** (`?includi_chiusi=1` per Tutti). Le liste usano `PannelloListaTicket` e
   `TicketTable` con varianti `mini` (sinistra) e `compatto` (centro), con

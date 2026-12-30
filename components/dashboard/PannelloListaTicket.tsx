@@ -24,6 +24,7 @@ interface Props {
   onReleaseTicket?: (id: string) => void;
   onDeleteTicket?: (id: string) => void;
   onAssignTicket?: (ticket: TicketListRow) => void;
+  onCollaborateTicket?: (id: string) => void;
   canDelete?: boolean;
   onRefresh?: () => void;
   onNuovoTicket?: () => void;
@@ -72,6 +73,7 @@ export default function PannelloListaTicket({
   onReleaseTicket,
   onDeleteTicket,
   onAssignTicket,
+  onCollaborateTicket,
   canDelete,
   onRefresh,
   onNuovoTicket,
@@ -108,27 +110,27 @@ export default function PannelloListaTicket({
                 type="button"
                 aria-pressed={vistaTicket === "arrivo"}
                 onClick={() => onCambiaVistaTicket("arrivo")}
-                title="Ticket non ancora assegnati"
+                title="Ticket non ancora assegnati, da prendere in carico"
                 className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 ${
                   vistaTicket === "arrivo"
                     ? "bg-inchiostro text-white"
                     : "text-caldo-testo hover:text-inchiostro"
                 }`}
               >
-                In arrivo
+                Da prendere
               </button>
               <button
                 type="button"
                 aria-pressed={vistaTicket === "team"}
                 onClick={() => onCambiaVistaTicket("team")}
-                title="Ticket già presi in carico da tutto il team"
+                title="Ticket già presi in carico da altri operatori"
                 className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors duration-200 ${
                   vistaTicket === "team"
                     ? "bg-inchiostro text-white"
                     : "text-caldo-testo hover:text-inchiostro"
                 }`}
               >
-                Del team
+                Assegnati ad altri
               </button>
             </div>
           )}
@@ -237,6 +239,7 @@ export default function PannelloListaTicket({
             onReleaseTicket={onReleaseTicket}
             onDeleteTicket={onDeleteTicket}
             onAssignTicket={onAssignTicket}
+            onCollaborateTicket={onCollaborateTicket}
             canDelete={canDelete}
             currentOperator={currentOperator}
             variante={variante}

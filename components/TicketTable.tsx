@@ -100,6 +100,7 @@ interface TicketTableProps {
   // controllo permessi restano al chiamante; qui e' solo l'azione visiva.
   onDeleteTicket?: (id: string) => void;
   onAssignTicket?: (ticket: TicketListRow) => void;
+  onCollaborateTicket?: (id: string) => void;
   canDelete?: boolean;
   currentOperator?: string;
   // "tabella" e' la vista larga con colonne a larghezza fissa, per pagine con
@@ -126,6 +127,7 @@ export default function TicketTable({
   onReleaseTicket,
   onDeleteTicket,
   onAssignTicket,
+  onCollaborateTicket,
   canDelete = false,
   currentOperator = "",
   variante = "tabella",
@@ -149,11 +151,45 @@ export default function TicketTable({
     const puoPrendere = isUnassigned(t) && t.stato !== "CHIUSO" && Boolean(onTakeTicket);
     const puoRilasciare = isAssignedToMe(t) && t.stato !== "CHIUSO" && Boolean(onReleaseTicket);
     const puoEliminare = canDelete && Boolean(onDeleteTicket);
-    const puoAssegnare = Boolean(onAssignTicket) && t.stato !== "CHIUSO";
-    if (!puoPrendere && !puoRilasciare && !puoEliminare && !puoAssegnare) return null;
+    // "Assegna" serve solo sui ticket ancora da prendere: se il ticket e' gia'
+    // in carico ad altri l'azione utile dalla dashboard e' "Collabora".
+    const puoAssegnare =
+      isUnassigned(t) && Boolean(onAssignTicket) && t.stato !== "CHIUSO";
+    // Collabora = aggiungiti come co-assegnatario a un ticket gia' in carico
+    // ad altri (stessa regola del dettaglio: solo ticket in corso).
+    const puoCollaborare =
+      !isUnassigned(t) &&
+      !isAssignedToMe(t) &&
+      t.stato === "IN_CORSO" &&
+      Boolean(onCollaborateTicket);
+    if (
+      !puoPrendere &&
+      !puoRilasciare &&
+      !puoEliminare &&
+      !puoAssegnare &&
+      !puoCollaborare
+    ) {
+      return null;
+    }
     if (mini) {
       return (
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          {puoCollaborare && onCollaborateTicket && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onCollaborateTicket(t.id);
+              }}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-stato-info-bordo bg-stato-info-bg px-2.5 py-1 text-[10px] font-semibold text-stato-info-testo shadow-sm transition hover:bg-stato-info-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro"
+              title="Aggiungiti come co-assegnatario per collaborare"
+              aria-label="Collabora a questo ticket"
+            >
+              <UserPlusIcon className="h-3 w-3" />
+              Collabora
+            </button>
+          )}
           {puoPrendere && onTakeTicket && (
             <button
               type="button"
@@ -221,6 +257,21 @@ export default function TicketTable({
     const dimIcona = "h-3.5 w-3.5";
     return (
       <div className="flex shrink-0 items-center gap-1">
+        {puoCollaborare && onCollaborateTicket && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onCollaborateTicket(t.id);
+            }}
+            className={`flex ${dimBtn} cursor-pointer items-center justify-center rounded-control border border-stato-info-bordo bg-stato-info-bg text-stato-info-testo transition-colors duration-200 hover:bg-stato-info-bordo focus:outline-none focus-visible:ring-2 focus-visible:ring-inchiostro`}
+            title="Collabora (aggiungiti come co-assegnatario)"
+            aria-label="Collabora a questo ticket"
+          >
+            <UserPlusIcon className={dimIcona} />
+          </button>
+        )}
         {puoPrendere && onTakeTicket && (
           <button
             type="button"
@@ -345,10 +396,19 @@ export default function TicketTable({
                     <p className="truncate text-[13px] font-semibold leading-4 text-inchiostro">
                       {t.sommario_problema}
                     </p>
-                    <p className="truncate text-[10px] leading-3 text-caldo-testo">
-                      {t.cliente}
-                      {t.contatto && t.contatto !== t.cliente ? ` · ${t.contatto}` : ""}
-                    </p>
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-3 text-caldo-testo">
+                      <p className="min-w-0 truncate">
+                        {t.cliente}
+                        {t.contatto && t.contatto !== t.cliente ? ` · ${t.contatto}` : ""}
+                      </p>
+                      <StatusBadge stato={t.stato} />
+                      <OperatoreChip
+                        ticket={t}
+                        assegnatoAMe={isAssignedToMe(t)}
+                        nonAssegnato={isUnassigned(t)}
+                        currentOperator={currentOperator}
+                      />
+                    </div>
                   </div>
                   {azioniTicket(t, true)}
                 </Link>
@@ -431,6 +491,7 @@ export default function TicketTable({
                       ticket={t}
                       assegnatoAMe={isAssignedToMe(t)}
                       nonAssegnato={isUnassigned(t)}
+                      currentOperator={currentOperator}
                     />
                   </div>
                 </Link>
@@ -604,16 +665,18 @@ function OperatoreChip({
   ticket,
   assegnatoAMe,
   nonAssegnato,
+  currentOperator = "",
 }: {
   ticket: TicketListRow;
   assegnatoAMe: boolean;
   nonAssegnato: boolean;
+  currentOperator?: string;
 }) {
   if (nonAssegnato) {
     return (
-      <span className="hidden shrink-0 items-center gap-1 rounded-full border border-dashed border-stato-attesa-bordo bg-stato-attesa-bg px-1.5 py-0.5 text-[10px] font-semibold text-stato-attesa-testo sm:inline-flex">
+      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed border-stato-attesa-bordo bg-stato-attesa-bg px-1.5 py-0.5 text-[10px] font-semibold text-stato-attesa-testo">
         <span className="h-1 w-1 rounded-full bg-stato-attesa-testo/60" />
-        Disponibile
+        Non assegnato
       </span>
     );
   }
@@ -623,22 +686,28 @@ function OperatoreChip({
     : ticket.operatore
       ? [ticket.operatore]
       : [];
-  const primo = nomi[0];
-  const altri = nomi.length - 1;
+  const nomiMostrati = nomi.map((nome) =>
+    currentOperator && nome === currentOperator ? "Tu" : nome
+  );
+  const ordinati = assegnatoAMe
+    ? [...nomiMostrati.filter((n) => n === "Tu"), ...nomiMostrati.filter((n) => n !== "Tu")]
+    : nomiMostrati;
+  const etichetta =
+    ordinati.length <= 2
+      ? ordinati.join(", ")
+      : `${ordinati[0]} +${ordinati.length - 1}`;
 
   return (
     <span
-      title={nomi.join(", ")}
-      className={`hidden shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold sm:inline-flex ${
+      title={ordinati.join(", ")}
+      className={`inline-flex max-w-[200px] shrink-0 items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${
         assegnatoAMe
           ? "border-stato-ok-bordo bg-stato-ok-bg text-stato-ok-testo"
           : "border-stato-neutro-bordo bg-stato-neutro-bg text-stato-neutro-testo"
       }`}
     >
-      <UserIcon className="h-2.5 w-2.5" />
-      {assegnatoAMe && nomi.length === 1
-        ? "Tu"
-        : `${primo}${altri > 0 ? ` +${altri}` : ""}`}
+      <UserIcon className="h-2.5 w-2.5 shrink-0" />
+      <span className="truncate">{etichetta}</span>
     </span>
   );
 }

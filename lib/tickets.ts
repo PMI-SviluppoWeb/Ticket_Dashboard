@@ -308,6 +308,12 @@ export async function listTickets(opts: {
     // con il toggle "Del team" per permettere ad altri operatori di aprire
     // il ticket e partecipare senza aspettare un invito.
     where.push(assegnato);
+  } else if (opts.operatore?.startsWith("__ASSEGNATI_ALTRI__:")) {
+    // Ticket presi in carico da altri operatori: esclude i miei (gia' nella
+    // colonna "I miei ticket") e alimenta la vista "Assegnati ad altri".
+    const operatorName = opts.operatore.slice("__ASSEGNATI_ALTRI__:".length);
+    where.push(`(${assegnato} AND NOT ${mioPerNome})`);
+    params.operatore = operatorName;
   } else if (opts.operatore?.startsWith("__MY_AND_UNASSIGNED__:")) {
     const operatorName = opts.operatore.replace("__MY_AND_UNASSIGNED__:", "");
     where.push(`(${mioPerNome} OR (${nonAssegnato} AND stato = 'NUOVO'))`);

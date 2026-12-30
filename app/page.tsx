@@ -121,13 +121,17 @@ export default function Dashboard() {
 
   const loadInArrivo = useCallback(
     async (forza = false) => {
+      if (vistaInArrivo === "team" && !currentOperator) return;
       const seq = ++seqInArrivo.current;
       const params = new URLSearchParams({
         stato: filtri.stato,
         priorita: filtri.priorita,
         q: qDebounce,
         ordina: filtri.ordina,
-        operatore: vistaInArrivo === "team" ? "__ASSEGNATI__" : "__UNASSIGNED__",
+        operatore:
+          vistaInArrivo === "team"
+            ? `__ASSEGNATI_ALTRI__:${currentOperator}`
+            : "__UNASSIGNED__",
         pagina: String(paginaInArrivo),
         paginaSize: String(PAGE_SIZE_IN_ARRIVO),
       });
@@ -176,6 +180,7 @@ export default function Dashboard() {
       paginaInArrivo,
       soloRisposteCliente,
       vistaInArrivo,
+      currentOperator,
     ]
   );
 
@@ -630,7 +635,11 @@ export default function Dashboard() {
             <TicketUrgentiBanner urgenti={dashboard?.ticket_urgenti ?? []} />
             <PannelloListaTicket
               id="ticket-in-arrivo"
-              titolo="Ticket in arrivo"
+              titolo={
+                vistaInArrivo === "team"
+                  ? "Ticket assegnati ad altri"
+                  : "Ticket in arrivo"
+              }
               icona={TicketIcon}
               tickets={inArrivo}
               totale={totaleInArrivo}
@@ -645,16 +654,19 @@ export default function Dashboard() {
               onToggleFiltroRisposteCliente={toggleRisposteCliente}
               vuotoTitolo={
                 vistaInArrivo === "team"
-                  ? "Nessun ticket preso in carico"
+                  ? "Nessun ticket assegnato ad altri"
                   : "Nessun ticket in arrivo"
               }
               vuotoTesto={
                 vistaInArrivo === "team"
-                  ? "Nessun ticket assegnato al team con questi filtri."
+                  ? "Nessun ticket preso in carico da altri operatori con questi filtri. I tuoi ticket sono nella colonna «I miei ticket»."
                   : "La coda dei ticket non assegnati è vuota."
               }
               currentOperator={currentOperator}
               onTakeTicket={(ticketId) => void aggiornaStatoTicket(ticketId, "IN_CORSO")}
+              onCollaborateTicket={(ticketId) =>
+                void aggiornaStatoTicket(ticketId, "IN_CORSO")
+              }
               onAssignTicket={(ticket) => setTicketDaAssegnare(ticket)}
               onDeleteTicket={eliminaTicket}
               canDelete
