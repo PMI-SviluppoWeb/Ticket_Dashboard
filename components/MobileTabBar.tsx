@@ -7,6 +7,7 @@ import { resetOperatore, useOperatore } from "@/lib/operatore-client";
 import { prefetchApi, svuotaCache } from "@/lib/api-cache";
 import { areeVisibili, areaAttiva, type NavArea } from "@/lib/nav";
 import { DownloadIcon, HelpCircleIcon, LayersIcon, LogOutIcon } from "@/components/icons";
+import { useNotifiche } from "@/components/NotificheProvider";
 
 // Sotto i 768px la sidebar (hidden md:flex) non esiste: senza questa barra la
 // navigazione era solo a link sparsi. Massimo 4 voci principali + "Altro" per
@@ -16,6 +17,7 @@ const N_PRINCIPALI = 4;
 export default function MobileTabBar() {
   const pathname = usePathname();
   const { operatore } = useOperatore();
+  const { count: notificheNonLette, nuoviTicket } = useNotifiche();
   const isAdmin = operatore?.ruolo === "admin";
   const [altroAperto, setAltroAperto] = useState(false);
 
@@ -46,6 +48,12 @@ export default function MobileTabBar() {
   const voce = (area: NavArea) => {
     const active = area.id === attiva?.id;
     const Icona = area.icon;
+    const badge =
+      area.id === "dashboard"
+        ? nuoviTicket
+        : area.id === "notifiche"
+          ? notificheNonLette
+          : 0;
     return (
       <Link
         key={area.id}
@@ -57,7 +65,14 @@ export default function MobileTabBar() {
           active ? "bg-inchiostro text-lime" : "text-caldo-testo hover:text-inchiostro"
         }`}
       >
-        <Icona className="h-5 w-5" />
+        <span className="relative">
+          <Icona className="h-5 w-5" />
+          {badge > 0 && (
+            <span className="absolute -right-2 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-pericolo px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white">
+              {badge > 99 ? "99+" : badge}
+            </span>
+          )}
+        </span>
         <span className="max-w-full truncate px-1 text-[10px] font-semibold">{area.label}</span>
       </Link>
     );

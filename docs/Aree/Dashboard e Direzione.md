@@ -124,6 +124,11 @@ Tre viste diverse, spesso confuse tra loro:
   (`ha_aggiornamento`), mentre **Risposta cliente** evidenzia le risposte del
   cliente non ancora lette (`ha_risposta_cliente`). Vedi
   [[Flussi/Notifiche e comunicazioni|Notifiche e comunicazioni]].
+- **Pallino nuovi ticket**: l'icona Dashboard della sidebar (e della barra
+  mobile) mostra un badge rosso con il conteggio dei ticket `NUOVO` non
+  assegnati, stessa definizione della KPI **Ticket in arrivo**. Il dato arriva
+  da `GET /api/dashboard/badge`, interrogato da `NotificheProvider` insieme al
+  polling delle notifiche (30 s), così il pallino è visibile da ogni pagina.
 - Aggiornamento periodico con `usePolling` (dashboard, liste, progetti).
 - Dati in `lib/dashboard.ts`: un solo `db.batchRead`, confini giorno/settimana
   calcolati in **Europe/Rome**.

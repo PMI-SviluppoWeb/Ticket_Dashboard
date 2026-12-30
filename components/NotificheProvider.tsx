@@ -34,6 +34,8 @@ export interface Notifica extends NotificaDesktop {
 interface ContestoNotifiche {
   notifications: Notifica[];
   count: number;
+  // Ticket nuovi non ancora presi in carico: pallino sull'icona Dashboard.
+  nuoviTicket: number;
   loading: boolean;
   refresh: () => Promise<void>;
   markRead: (id: string) => Promise<void>;
@@ -58,6 +60,7 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
 
   const [notifications, setNotifications] = useState<Notifica[]>([]);
   const [count, setCount] = useState(0);
+  const [nuoviTicket, setNuoviTicket] = useState(0);
   const [loading, setLoading] = useState(true);
   const [toasts, setToasts] = useState<Notifica[]>([]);
 
@@ -78,6 +81,16 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
 
   const fetchData = useCallback(async () => {
     const seq = ++seqRef.current;
+    // Conteggio leggero e indipendente dal feed notifiche: un errore qui non
+    // deve fermare campanella, toast o pagina Notifiche.
+    fetch("/api/dashboard/badge", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { nuovi?: number } | null) => {
+        if (data && typeof data.nuovi === "number") setNuoviTicket(data.nuovi);
+      })
+      .catch(() => {
+        /* il pallino resta al valore precedente */
+      });
     try {
       const res = await fetch("/api/notifications");
       if (!res.ok) return;
@@ -258,6 +271,7 @@ export function NotificheProvider({ children }: { children: ReactNode }) {
       value={{
         notifications,
         count,
+        nuoviTicket,
         loading,
         refresh: fetchData,
         markRead,
